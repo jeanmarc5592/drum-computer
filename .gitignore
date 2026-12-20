@@ -1,0 +1,26 @@
+# Build output
+build/
+cmake-build-*/
+out/
+
+# CPM cache (if placed inside the repo)
+.cpm-cache/
+
+# UI
+ui/node_modules/
+ui/dist/
+ui/coverage/
+*.tsbuildinfo
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local drum kits and audio for manual testing (never commit samples)
+kits/
+*.local.*
+
+# Claude Code local settings
+.claude/settings.local.json
