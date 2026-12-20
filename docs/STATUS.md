@@ -45,6 +45,8 @@ cmake --build build/release
 open "build/release/app/DrumComputer_artefacts/Release/Drum Computer.app"
 ```
 
+Release builds of the app use link-time optimisation. For faster builds where runtime speed does not matter (for example in CI), add `-DDC_ENABLE_LTO=OFF`. Tests and benchmarks never use LTO.
+
 ### Tests and checks
 
 ```sh

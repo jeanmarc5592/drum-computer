@@ -43,8 +43,11 @@ target_link_libraries (DrumComputer PRIVATE
     dc::engine
     juce::juce_audio_utils
     juce::juce_gui_extra
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags)
+    juce::juce_recommended_config_flags)
+
+if (DC_ENABLE_LTO)
+    target_link_libraries (DrumComputer PRIVATE juce::juce_recommended_lto_flags)
+endif()
 
 dc_apply_warnings (DrumComputer)
 dc_apply_sanitizers (DrumComputer)
