@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+/* Placeholder tokens until docs/BRAND.md is defined. */
+@theme {
+  --color-surface: #111113;
+  --color-surface-raised: #1c1c20;
+  --color-ink: #ececf1;
+  --color-ink-muted: #9a9aa6;
+  --color-accent: #e5484d;
+  --color-danger: #ff6b6b;
+}
+
+:root {
+  color-scheme: dark;
+}
