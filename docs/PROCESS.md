@@ -22,7 +22,13 @@ Exempt: pure layout and styling. Everything else (engine, bridge, stores, compon
 
 - `main` is protected. All work happens on a **feature branch** (`feat/…`, `fix/…`, `chore/…`).
 - **Conventional Commits**: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`, `ci:`, `build:`.
-- Small, focused commits; each one passes the pre-commit hook.
+- **Commit early and in small steps, never one big-bang commit at the end.** Commit as soon as a coherent slice is green. Typical slices: one TDD cycle (test + implementation), one
+  config change, one docs update. Each commit:
+  - does one thing that its Conventional Commit message describes,
+  - builds and passes the pre-commit hook on its own,
+  - leaves the repository in a working state, so it can be reviewed, reverted or bisected on its own.
+  - Plan the commit points before starting a step, for example in the milestone plan. If a change grew too large, split it into several commits before pushing, each green through the
+    hook. Do not squash unrelated work together.
 - Commit messages end with the Claude co-author line when an agent wrote the change.
 
 ### Identity: the user's private GitHub account
@@ -64,12 +70,12 @@ GH_TOKEN=$(gh auth token -u jeanmarc5592) gh <command>
 
 Runs before every commit; **all jobs must pass**:
 
-| Step | C++ | UI |
-|---|---|---|
-| Identity | `git config user.email` is the private noreply address | |
-| Format | `clang-format --dry-run -Werror` on staged files | `prettier --check` on staged files |
-| Lint | `clang-tidy` on staged own `.cpp`/`.h` | `eslint --max-warnings 0` on staged files, `tsc --noEmit` |
-| Tests | incremental build of `engine` + `tests`, then `ctest --output-on-failure` | `vitest related --run` on staged files |
+| Step     | C++                                                                       | UI                                                        |
+| -------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Identity | `git config user.email` is the private noreply address                    |                                                           |
+| Format   | `clang-format --dry-run -Werror` on staged files                          | `prettier --check` on staged files                        |
+| Lint     | `clang-tidy` on staged own `.cpp`/`.h`                                    | `eslint --max-warnings 0` on staged files, `tsc --noEmit` |
+| Tests    | incremental build of `engine` + `tests`, then `ctest --output-on-failure` | `vitest related --run` on staged files                    |
 
 The formatter only checks. If formatting fails, run the formatter yourself, review the change, and stage the files again.
 
