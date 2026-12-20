@@ -1,6 +1,6 @@
-# Format, lint, tests and builds on macOS and Windows. Runs on every push to a PR (drafts
-# included), again when a PR is marked ready for review, and on pushes to main.
-# Branch protection on main requires these checks. Only the user changes this file.
+# Format, lint, tests and builds on macOS and Windows. Runs when a PR is marked ready for
+# review, on every push to a ready PR, and on pushes to main. Draft PRs are skipped to save
+# CI minutes. Only the user changes this file.
 name: CI
 
 on:
@@ -22,8 +22,9 @@ env:
 
 jobs:
   ui:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: UI (format, lint, types, tests, build)
+    # NEW: skip draft PRs
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,16 +52,18 @@ jobs:
           if-no-files-found: error
 
   guard:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Guard hook self-test
+    # NEW: skip draft PRs
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: scripts/hooks/test-guard.sh
 
   cpp-quality:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: C++ format and clang-tidy
+    # NEW: skip draft PRs
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -78,6 +81,7 @@ jobs:
 
   build:
     name: Build and test (${{ matrix.os }})
+    # Skipped automatically when "ui" is skipped (draft PRs).
     needs: ui
     strategy:
       fail-fast: false
@@ -105,16 +109,29 @@ jobs:
           nuget install Microsoft.Web.WebView2 -OutputDirectory $dir -NonInteractive
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
+      # NEW: compiler cache for Windows (JUCE is rebuilt from scratch on every run otherwise).
+      # CMakeLists.txt finds ccache on the PATH and uses it as the compiler launcher.
+      - name: Compiler cache (Windows)
+        if: runner.os == 'Windows'
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          key: build-${{ runner.os }}-release
+          max-size: 1G
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDC_BUILD_BENCHMARKS=ON
       - name: Build
         run: cmake --build build
+      # NEW: shows whether the cache is hit (should be high from the second run on)
+      - name: Compiler cache statistics (Windows)
+        if: runner.os == 'Windows'
+        run: ccache --show-stats
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
   sanitizers:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Sanitizers (${{ matrix.name }})
+    # NEW: skip draft PRs
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-latest
     strategy:
       fail-fast: false
