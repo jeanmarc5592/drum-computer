@@ -9,7 +9,6 @@ target_compile_definitions (EngineBenchmarks PRIVATE
 target_link_libraries (EngineBenchmarks PRIVATE
     dc::engine
     Catch2::Catch2WithMain
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags)
+    juce::juce_recommended_config_flags)
 
 dc_apply_warnings (EngineBenchmarks)

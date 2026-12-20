@@ -12,8 +12,7 @@ target_compile_definitions (EngineTests PRIVATE
 target_link_libraries (EngineTests PRIVATE
     dc::engine
     Catch2::Catch2WithMain
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags)
+    juce::juce_recommended_config_flags)
 
 dc_apply_warnings (EngineTests)
 dc_apply_sanitizers (EngineTests)
