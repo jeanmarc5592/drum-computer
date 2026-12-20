@@ -118,7 +118,7 @@ jobs:
           key: build-${{ runner.os }}-release
           max-size: 1G
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDC_BUILD_BENCHMARKS=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDC_BUILD_BENCHMARKS=ON -DDC_ENABLE_LTO=OFF
       - name: Build
         run: cmake --build build
       # NEW: shows whether the cache is hit (should be high from the second run on)
