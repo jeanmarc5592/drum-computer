@@ -1,0 +1,41 @@
+# Pre-commit gate: format, lint and tests must all pass. See docs/PROCESS.md.
+# Never bypass this hook. Only the user changes this file.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: identity
+      run: scripts/hooks/check-identity.sh
+
+    - name: forbidden-patterns
+      run: scripts/hooks/check-forbidden-patterns.sh
+
+    - name: cpp-format
+      glob: "{engine,app,tests,benchmarks}/**/*.{cpp,h}"
+      run: scripts/hooks/cpp-format.sh {staged_files}
+
+    - name: cpp-build-test-tidy
+      glob:
+        - "{engine,app,tests,benchmarks}/**/*.{cpp,h}"
+        - "**/CMakeLists.txt"
+        - "cmake/*.cmake"
+      run: scripts/hooks/cpp-test.sh {staged_files}
+
+    - name: ui-format
+      root: ui/
+      glob: "ui/**/*.{ts,tsx,js,json,css,html}"
+      run: pnpm exec prettier --check {staged_files}
+
+    - name: ui-lint
+      root: ui/
+      glob: "ui/**/*.{ts,tsx,js}"
+      run: pnpm exec eslint --max-warnings 0 {staged_files}
+
+    - name: ui-typecheck
+      root: ui/
+      glob: "ui/**/*.{ts,tsx,json}"
+      run: pnpm exec tsc -b
+
+    - name: ui-test
+      root: ui/
+      glob: "ui/**/*.{ts,tsx,js,json,css}"
+      run: pnpm exec vitest related --run --passWithNoTests {staged_files}

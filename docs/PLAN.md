@@ -18,7 +18,7 @@ Goal: the MVP described in `docs/SPEC.md`, built milestone by milestone. Each mi
 ## M0 – steps
 
 1. `git init` with repo-local identity and remote as in `docs/PROCESS.md`; `.gitignore`, `LICENSE` (AGPLv3), `README.md`.
-2. CMake skeleton with CPM (JUCE 9.x and Catch2 v3, pinned tags): targets `engine` (static lib), `DrumComputer` (app), `tests`, `benchmarks`; `CMAKE_EXPORT_COMPILE_COMMANDS=ON`, Ninja, ccache.
+2. CMake skeleton with CPM (JUCE 9.x and Catch2 v3, pinned tags): targets `engine` (INTERFACE library, see `docs/TECH_STACK.md`), `DrumComputer` (app), `tests`, `benchmarks`; `CMAKE_EXPORT_COMPILE_COMMANDS=ON`, Ninja, ccache.
 3. First TDD test in `tests/` (e.g. bar/beat position → sample position) and its implementation in `engine/`.
 4. `ui/` with Vite (React + TS), Tailwind v4, Zustand, ESLint/Prettier/Vitest as in `docs/CODE_STANDARDS.md`; first test for a store slice.
 5. WebView integration: Debug loads the Vite dev server, Release serves the built files through the resource provider; a `ping` native function round-trip between C++ and JS.

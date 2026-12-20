@@ -1,0 +1,16 @@
+# The engine is an INTERFACE target: its sources are compiled into each consumer (app, tests,
+# benchmarks). JUCE modules must be linked PRIVATE into real targets; a static library would
+# compile JUCE a second time into the app (see JUCE's "CMake API.md", juce_add_module).
+# Only non-GUI modules are allowed here, so GUI code in the engine breaks the test build.
+add_library (engine INTERFACE)
+add_library (dc::engine ALIAS engine)
+
+target_sources (engine INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp")
+
+target_include_directories (engine INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+
+target_link_libraries (engine INTERFACE
+    juce::juce_core
+    juce::juce_audio_basics
+    juce::juce_audio_formats)
