@@ -136,10 +136,7 @@ namespace dc::sfz
             std::string_view handleDirective (std::string_view text, const SourceLocation& location, int depth)
             {
                 if (text.starts_with ("#define"))
-                {
-                    handleDefine (trim (text.substr (7)), location); // takes the rest of the line
-                    return {};
-                }
+                    return handleDefine (trimLeft (text.substr (7)), location);
 
                 if (text.starts_with ("#include"))
                     return handleInclude (trimLeft (text.substr (8)), location, depth);
@@ -148,7 +145,9 @@ namespace dc::sfz
                 return {};
             }
 
-            void handleDefine (std::string_view rest, const SourceLocation& location)
+            /** As in ARIA and sfizz, the name and the value are single words, so several defines
+                can share a line. Returns the text after the value. */
+            std::string_view handleDefine (std::string_view rest, const SourceLocation& location)
             {
                 std::size_t nameEnd = 1;
 
@@ -161,10 +160,16 @@ namespace dc::sfz
                 if (! validName)
                 {
                     warn (location, "malformed #define is ignored (expected: #define $NAME value)");
-                    return;
+                    return {};
                 }
 
-                Define define { .name = std::string (rest.substr (0, nameEnd)), .value = std::string (trim (rest.substr (nameEnd))) };
+                const auto afterName = trimLeft (rest.substr (nameEnd));
+                std::size_t valueEnd = 0;
+
+                while (valueEnd < afterName.size() && ! isSpace (afterName[valueEnd]))
+                    ++valueEnd;
+
+                Define define { .name = std::string (rest.substr (0, nameEnd)), .value = std::string (afterName.substr (0, valueEnd)) };
 
                 std::erase_if (defines, [&define] (const Define& d)
                                { return d.name == define.name; });
@@ -172,6 +177,7 @@ namespace dc::sfz
                 const auto position = std::ranges::find_if (defines, [&define] (const Define& d)
                                                             { return d.name.size() < define.name.size(); });
                 defines.insert (position, std::move (define));
+                return afterName.substr (valueEnd);
             }
 
             /** Returns the text after the closing quote; a malformed include takes the rest of the line. */

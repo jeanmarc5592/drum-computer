@@ -167,3 +167,11 @@ TEST_CASE ("preprocess ignores directives inside comments and '#' inside other t
     CHECK (result.warnings.empty());
     CHECK (texts (result) == std::vector<std::string> { "<region> key=36 // #include \"missing.sfz\"", "<region> sample=snare#1.wav" });
 }
+
+TEST_CASE ("preprocess takes a single word as the value of a define, as ARIA and sfizz do", "[sfz][preprocessor]")
+{
+    const auto result = preprocess ("#define $LO 1        #define $HI 25\n<region> lovel=$LO hivel=$HI\n", "kit.sfz", readerFor ({}));
+
+    CHECK (result.warnings.empty());
+    CHECK (result.lines.back().text == "<region> lovel=1 hivel=25");
+}
