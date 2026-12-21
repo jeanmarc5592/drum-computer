@@ -128,7 +128,8 @@ namespace dc
 
         for (std::size_t i = 0; i < files.paths.size(); ++i)
         {
-            decoded[i] = decode (formats, resolveInKitFolder (folder, files.paths[i]));
+            decoded[i] = files.paths[i] == sfz::silentSample ? std::make_shared<const SampleData>()
+                                                             : decode (formats, resolveInKitFolder (folder, files.paths[i]));
 
             if (decoded[i] == nullptr)
                 result.warnings.push_back ({ .location = files.firstUse[i],

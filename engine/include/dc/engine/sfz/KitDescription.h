@@ -17,6 +17,12 @@ namespace dc::sfz
         normal // choked voices use their ampeg_release
     };
 
+    /** The built-in sample that plays nothing. Kits use it for regions that only choke others. */
+    inline constexpr std::string_view silentSample = "*silence";
+
+    /** Controller numbers go up to 511: 128 and above are the extended controllers of ARIA and sfizz. */
+    inline constexpr int controllerCount = 512;
+
     struct VelocityCurvePoint
     {
         int velocity = 0;
@@ -26,7 +32,7 @@ namespace dc::sfz
     /** One region with all inherited opcodes applied. Defaults follow the SFZ specification. */
     struct RegionDescription
     {
-        std::string sample; // relative to the kit folder, '/' separators, default_path applied
+        std::string sample; // relative to the kit folder, '/' separators, default_path applied; or silentSample
 
         int lokey = 0;
         int hikey = 127;
@@ -48,7 +54,8 @@ namespace dc::sfz
         OffMode offMode = OffMode::fast;
 
         float volume = 0.0f; // dB
-        float pan = 0.0f; // -100 (left) … 100 (right)
+        float amplitude = 100.0f; // percent; amplitude_onccN at the controller defaults is applied
+        float pan = 0.0f; // -100 (left) … 100 (right); pan_onccN at the controller defaults is applied
         float tune = 0.0f; // cents
         int transpose = 0; // semitones
         float ampegRelease = 0.001f; // seconds

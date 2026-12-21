@@ -141,6 +141,26 @@ TEST_CASE ("Sampler applies velocity, volume and pan", "[sampler][sampler-core]"
     CHECK (block.getSample (1, 0) == Approx (std::sqrt (2.0f)));
 }
 
+TEST_CASE ("Sampler applies the amplitude of a region", "[sampler][sampler-core]")
+{
+    auto quarter = regionFor (36);
+    quarter.amplitude = 25.0f;
+    auto silent = regionFor (38);
+    silent.amplitude = 0.0f;
+
+    const auto kit = KitBuilder().add (quarter, constant (1)).add (silent, constant (1)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (36, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.25f));
+
+    sampler.noteOn (38, 127);
+    const auto block = renderBlock (sampler, 1);
+    CHECK (block.getSample (0, 0) == 0.0f);
+    CHECK (block.getSample (1, 0) == 0.0f);
+}
+
 TEST_CASE ("Sampler ignores notes without a region", "[sampler][sampler-core]")
 {
     const auto kit = KitBuilder().add (regionFor (36), constant (4)).build();
@@ -213,6 +233,26 @@ TEST_CASE ("Sampler chokes voices whose off_by matches the new note's group", "[
     // open hat fades over 5 samples, closed hat plays at 0.5
     checkApprox (channel (renderBlock (sampler, 6), 0), { 1.3f, 1.1f, 0.9f, 0.7f, 0.5f, 0.5f });
     CHECK (sampler.activeVoiceCount() == 1);
+}
+
+TEST_CASE ("Sampler chokes with a region whose sample is empty", "[sampler][sampler-core]")
+{
+    auto pedal = regionFor (44);
+    pedal.group = 1;
+    auto openHat = regionFor (46);
+    openHat.group = 2;
+    openHat.offBy = 1;
+
+    const auto kit = KitBuilder().add (pedal, std::make_shared<const SampleData>()).add (openHat, constant (100, 1.0f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (46, 127);
+    static_cast<void> (renderBlock (sampler, 2));
+
+    sampler.noteOn (44, 127);
+    checkApprox (channel (renderBlock (sampler, 6), 0), { 0.8f, 0.6f, 0.4f, 0.2f, 0.0f, 0.0f });
+    CHECK (sampler.activeVoiceCount() == 0);
 }
 
 TEST_CASE ("Sampler uses the region release for off_mode=normal", "[sampler][sampler-core]")
