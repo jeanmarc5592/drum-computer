@@ -216,4 +216,19 @@ describe('PatternEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(useAppStore.getState().pattern?.hits.find((hit) => hit.tick === 250)?.velocity).toBe(64);
   });
+
+  it('hides the playhead while a library groove is previewed', () => {
+    const bridge = renderEditor();
+    const playheadLine = () => document.querySelector('line.stroke-ink.stroke-2');
+
+    act(() => {
+      bridge.emitPlayhead({ playing: true, countingIn: false, bar: 0, beat: 1, tick: 960 });
+    });
+    expect(playheadLine()).not.toBeNull();
+
+    act(() => {
+      bridge.emitLibraryPreview({ id: 'blast' });
+    });
+    expect(playheadLine()).toBeNull();
+  });
 });

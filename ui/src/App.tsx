@@ -2,6 +2,7 @@ import { ConnectionPanel } from './features/connection/ConnectionPanel';
 import { PatternEditor } from './features/editor/PatternEditor';
 import { GroovePanel } from './features/groove/GroovePanel';
 import { KitPanel } from './features/kit/KitPanel';
+import { GrooveLibrary } from './features/library/GrooveLibrary';
 import { PadGrid } from './features/kit/PadGrid';
 import { TransportBar } from './features/transport/TransportBar';
 
@@ -14,6 +15,7 @@ export function App() {
         <GroovePanel />
         <KitPanel />
       </div>
+      <GrooveLibrary />
       <PatternEditor />
       <PadGrid />
       <ConnectionPanel />
