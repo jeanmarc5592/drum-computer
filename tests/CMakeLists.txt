@@ -8,6 +8,7 @@ add_executable (EngineTests
     engine/DrumEngineTests.cpp
     engine/DrumEngineTransportTests.cpp
     engine/GmDrumMapTests.cpp
+    engine/library/GrooveTextTests.cpp
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
     engine/sequencer/HumanizeTests.cpp
