@@ -17,6 +17,24 @@ namespace dc
             return a.numerator != b.numerator || a.denominator != b.denominator;
         }
 
+        /** splitmix64: a well-mixed 64-bit hash, the same on every platform. */
+        std::uint64_t mix (std::uint64_t value) noexcept
+        {
+            value += 0x9E37'79B9'7F4A'7C15ULL;
+            value = (value ^ (value >> 30U)) * 0xBF58'476D'1CE4'E5B9ULL;
+            value = (value ^ (value >> 27U)) * 0x94D0'49BB'1331'11EBULL;
+            return value ^ (value >> 31U);
+        }
+
+        /** A value in (-1, 1) from a triangular distribution: small values are the most likely. */
+        double triangular (std::uint64_t hash) noexcept
+        {
+            constexpr auto scale = 1.0 / 4294967296.0; // 2^-32
+            const auto first = static_cast<double> (hash & 0xFFFF'FFFFULL) * scale;
+            const auto second = static_cast<double> (hash >> 32U) * scale;
+            return first + second - 1.0;
+        }
+
         std::int64_t floorDiv (std::int64_t value, std::int64_t divisor) noexcept
         {
             const auto quotient = value / divisor;
@@ -55,6 +73,15 @@ namespace dc
         return groove != nullptr ? groove->lengthInTicks : 0; // without a groove the metronome runs on
     }
 
+    void Sequencer::setHumanize (double timingAmount, double velocityAmount) noexcept
+    {
+        const auto amount = [] (double value)
+        { return std::isfinite (value) ? std::clamp (value, 0.0, 1.0) : 0.0; };
+
+        humanizeTiming = amount (timingAmount);
+        humanizeVelocity = amount (velocityAmount);
+    }
+
     void Sequencer::setGroove (const Groove* newGroove) noexcept
     {
         groove = (newGroove != nullptr && newGroove->lengthInTicks > 0) ? newGroove : nullptr;
@@ -66,7 +93,9 @@ namespace dc
     void Sequencer::placeCursor (double tick) noexcept
     {
         pass = 0;
-        cursor = 0;
+        hitPass = 0;
+        hitCursor = 0;
+        pendingCount = 0; // hits of the previous groove
 
         if (tick < 0.0)
             return; // counting in: the groove starts at its beginning
@@ -76,11 +105,12 @@ namespace dc
         if (length > 0)
         {
             pass = static_cast<std::int64_t> (std::floor (tick / static_cast<double> (length)));
+            hitPass = pass;
             const auto start = static_cast<double> (loopStart());
 
             // The first hit that has not reached its sample yet.
-            while (cursor < groove->hits.size() && sampleAt (start + static_cast<double> (groove->hits[cursor].tick)) < sampleCounter)
-                ++cursor;
+            while (hitCursor < groove->hits.size() && sampleAt (start + static_cast<double> (groove->hits[hitCursor].tick)) < sampleCounter)
+                ++hitCursor;
         }
 
         // Restart the metronome grid at the loop start and find the next beat.
@@ -105,7 +135,9 @@ namespace dc
         setTempo (settings.bpm);
 
         pass = 0;
-        cursor = 0;
+        hitPass = 0;
+        hitCursor = 0;
+        pendingCount = 0;
         gridOrigin = startTick;
         originBar = settings.countIn ? -1 : 0;
         nextClick = startTick;
@@ -115,6 +147,67 @@ namespace dc
     void Sequencer::stop() noexcept
     {
         playing = false;
+    }
+
+    void Sequencer::scheduleHits (std::int64_t blockEnd, bool loop) noexcept
+    {
+        if (groove == nullptr || groove->hits.empty())
+            return;
+
+        const auto& hits = groove->hits;
+        const auto length = static_cast<double> (groove->lengthInTicks);
+        const auto maxShift = humanizeTiming * maxHumanizeSeconds * sampleRate;
+        const auto lookAhead = static_cast<std::int64_t> (std::ceil (maxShift));
+
+        while (pendingCount < pending.size())
+        {
+            if (hitCursor == hits.size())
+            {
+                if (! loop)
+                    return; // the transport ends at the loop end
+
+                ++hitPass;
+                hitCursor = 0;
+            }
+
+            const auto& hit = hits[hitCursor];
+            const auto tick = static_cast<double> (hitPass) * length + static_cast<double> (hit.tick);
+
+            if (sampleAt (tick) - lookAhead >= blockEnd)
+                return;
+
+            const auto hash = mix (humanizeSeed ^ mix ((static_cast<std::uint64_t> (hitPass) << 20U) ^ static_cast<std::uint64_t> (hitCursor)));
+            const auto velocityFactor = 1.0 + triangular (mix (hash)) * humanizeVelocity * maxHumanizeVelocity;
+
+            pending[pendingCount++] = { .tick = tick,
+                                        .shift = static_cast<std::int64_t> (std::llround (triangular (hash) * maxShift)),
+                                        .order = nextOrder++,
+                                        .note = hit.note,
+                                        .velocity = std::clamp (static_cast<int> (std::lround (hit.velocity * velocityFactor)), 1, 127) };
+            ++hitCursor;
+        }
+    }
+
+    std::int64_t Sequencer::pendingSample (const PendingHit& hit, std::int64_t blockStart) const noexcept
+    {
+        // Computed when needed, so a tempo change still applies to hits scheduled ahead.
+        return std::max (sampleAt (hit.tick) + hit.shift, blockStart);
+    }
+
+    std::size_t Sequencer::earliestPending (std::int64_t blockStart) const noexcept
+    {
+        std::size_t earliest = 0;
+
+        for (std::size_t i = 1; i < pendingCount; ++i)
+        {
+            const auto sample = pendingSample (pending[i], blockStart);
+            const auto best = pendingSample (pending[earliest], blockStart);
+
+            if (sample < best || (sample == best && pending[i].order < pending[earliest].order))
+                earliest = i;
+        }
+
+        return earliest;
     }
 
     SequencerBlock Sequencer::advance (int numSamples, const TransportSettings& settings, std::span<SequencerEvent> out) noexcept
@@ -140,36 +233,38 @@ namespace dc
             click
         };
 
+        scheduleHits (blockEnd, settings.loop);
+
         for (;;)
         {
-            // The earliest pending event; at equal ticks the loop end comes first, then hits, then clicks.
+            // The earliest event; at equal samples the loop end comes first, then hits, then clicks.
             const auto length = loopLength();
             auto next = Next::click;
-            auto tick = static_cast<double> (nextClick);
+            auto sample = std::max (sampleAt (static_cast<double> (nextClick)), blockStart);
+            std::size_t hitIndex = 0;
 
-            if (groove != nullptr && cursor < groove->hits.size())
+            if (pendingCount > 0)
             {
-                const auto hitTick = static_cast<double> (loopStart() + groove->hits[cursor].tick);
+                hitIndex = earliestPending (blockStart);
+                const auto hitSample = pendingSample (pending[hitIndex], blockStart);
 
-                if (hitTick <= tick)
+                if (hitSample <= sample)
                 {
                     next = Next::hit;
-                    tick = hitTick;
+                    sample = hitSample;
                 }
             }
 
             if (length > 0)
             {
-                const auto loopEndTick = static_cast<double> (loopStart() + length);
+                const auto loopEndSample = std::max (sampleAt (static_cast<double> (loopStart() + length)), blockStart);
 
-                if (loopEndTick <= tick)
+                if (loopEndSample <= sample)
                 {
                     next = Next::loopEnd;
-                    tick = loopEndTick;
+                    sample = loopEndSample;
                 }
             }
-
-            const auto sample = std::max (sampleAt (tick), blockStart);
 
             if (sample >= blockEnd)
                 break;
@@ -178,13 +273,14 @@ namespace dc
             {
                 if (! settings.loop)
                 {
+                    // Hits humanized past the end are dropped with the transport.
                     playing = false;
+                    pendingCount = 0;
                     result.finished = true;
                     break;
                 }
 
                 ++pass;
-                cursor = 0;
                 gridOrigin = loopStart();
                 originBar = 0;
                 timeSignature = pendingTimeSignature; // the loop start is a bar line
@@ -205,7 +301,8 @@ namespace dc
 
             if (next == Next::hit)
             {
-                const auto& hit = groove->hits[cursor++];
+                const auto hit = pending[hitIndex];
+                pending[hitIndex] = pending[--pendingCount];
                 event.kind = SequencerEvent::Kind::hit;
                 event.note = hit.note;
                 event.velocity = hit.velocity;
