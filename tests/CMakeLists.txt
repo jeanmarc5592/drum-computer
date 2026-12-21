@@ -3,7 +3,8 @@ include (Catch)
 add_executable (EngineTests
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
-    engine/sfz/SfzParserTests.cpp)
+    engine/sfz/SfzParserTests.cpp
+    engine/sfz/SfzPreprocessorTests.cpp)
 
 target_compile_definitions (EngineTests PRIVATE
     JUCE_STANDALONE_APPLICATION=1

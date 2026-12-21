@@ -19,7 +19,7 @@ Goal: load an SFZ drum kit and play it by clicking pads in the UI. Velocity laye
 ## SFZ subset
 
 - **Headers:** `<control>`, `<global>`, `<master>`, `<group>`, `<region>`. Opcodes inherit control → global → master → group → region; a lower level overrides a higher one.
-- **Preprocessor:** `#define $NAME value`, `#include "file.sfz"` (relative to the including file, with a depth limit to stop include cycles), comments `//` and `/* */`.
+- **Preprocessor:** `#define $NAME value`, `#include "file.sfz"` (relative to the kit folder, as in sfizz, with a depth limit to stop include cycles), comments `//` and `/* */`.
 - **Paths:** `default_path` (in `<control>`), `sample` relative to the `.sfz` file. Backslashes are treated as path separators. Sample names may contain spaces.
 - **Mapping:** `key` (sets `lokey`, `hikey` and `pitch_keycenter`), `lokey`, `hikey`, `pitch_keycenter`, `pitch_keytrack`; note names (`c4`, `f#2`) as well as numbers.
 - **Velocity:** `lovel`, `hivel`, `amp_veltrack`, `amp_velcurve_N`.
