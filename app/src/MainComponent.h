@@ -3,9 +3,11 @@
 #include "AppSettings.h"
 #include "AudioHost.h"
 #include "BackgroundKitLoader.h"
+#include "ShippedGrooveData.h"
 
 #include <dc/engine/DrumEngine.h>
 #include <dc/engine/bridge/BridgeMessages.h>
+#include <dc/engine/library/GrooveLibrary.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include <optional>
@@ -39,6 +41,7 @@ namespace dc::app
         // Declaration order matters: the audio host stops the device before the engine goes away,
         // and the loader stops before the engine and the settings it reports to.
         AppSettings settings;
+        GrooveLibrary library { shippedGrooveIndex(), readShippedGroove, settings.folder().getChildFile ("Grooves") };
         DrumEngine engine;
         AudioHost audio { engine, settings };
         BackgroundKitLoader loader;
@@ -47,7 +50,14 @@ namespace dc::app
         std::unique_ptr<juce::FileChooser> kitChooser;
         std::unique_ptr<juce::FileChooser> grooveChooser;
         std::unique_ptr<juce::FileChooser> saveChooser;
-        std::optional<Groove> pattern; // the groove playing, kept for saving
+        std::unique_ptr<juce::FileChooser> importChooser;
+        std::optional<Groove> pattern; // the editor's groove, kept for saving and to come back after a preview
+
+        // Preview (docs/PLAN_M4.md): a library groove plays in place of the pattern until it ends.
+        std::string previewId; // empty when there is no preview
+        bool previewStartedTransport = false; // the preview started playback, so its end stops it
+        bool previewSawPlaying = false; // the transport ran during the preview, so a stop ends it
+        TimeSignature timeSignatureBeforePreview;
         PlayPosition lastPlayhead;
         bool lastPlayingSent = false;
         bool lastCountingInSent = false;
@@ -65,6 +75,12 @@ namespace dc::app
         void handleUpdateTransport (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetPattern (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSaveGroove (const Completion& complete);
+        void handlePreviewGroove (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleStopPreview (const Completion& complete);
+        void handleUseGroove (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleImportGrooves (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleRenameGroove (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleRemoveGroove (const juce::Array<juce::var>& args, const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
@@ -74,6 +90,11 @@ namespace dc::app
         void loadGroove (const juce::File& midiFile);
         void usePattern (Groove groove, bool edited);
         [[nodiscard]] std::string saveGroove (const juce::File& midiFile);
+        [[nodiscard]] std::string useLibraryGroove (const std::string& id, bool tempoFromGroove);
+        void endPreview();
+        void forgetPreview();
+        void emitGrooveLibrary();
+        void emitLibraryPreview();
         void restoreTransport();
         void saveTransportPreferences();
         void emitGrooveState();

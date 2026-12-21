@@ -9,6 +9,7 @@ namespace dc::app
         constexpr const char* audioDeviceStateKey = "audioDeviceState";
         constexpr const char* kitFileKey = "kitFile";
         constexpr const char* grooveFileKey = "grooveFile";
+        constexpr const char* grooveLibraryIdKey = "grooveLibraryId";
         constexpr const char* loopKey = "loop";
         constexpr const char* metronomeKey = "metronome";
         constexpr const char* countInKey = "countIn";
@@ -81,7 +82,25 @@ namespace dc::app
 
     void AppSettings::setGrooveFile (const juce::File& groove)
     {
+        file().removeValue (grooveLibraryIdKey);
         setFileSetting (grooveFileKey, groove);
+    }
+
+    std::string AppSettings::grooveLibraryId() const
+    {
+        return file().getValue (grooveLibraryIdKey).toStdString();
+    }
+
+    void AppSettings::setGrooveLibraryId (const std::string& id)
+    {
+        file().removeValue (grooveFileKey);
+        file().setValue (grooveLibraryIdKey, juce::String (id));
+        file().saveIfNeeded();
+    }
+
+    juce::File AppSettings::folder() const
+    {
+        return file().getFile().getParentDirectory();
     }
 
     TransportPreferences AppSettings::transportPreferences() const

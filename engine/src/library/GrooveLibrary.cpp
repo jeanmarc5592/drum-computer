@@ -150,6 +150,19 @@ namespace dc
         return readMidiGroove (*bytes, entry->name);
     }
 
+    std::optional<std::string> GrooveLibrary::checkImportCategory (std::string_view style, std::string_view part)
+    {
+        const auto cleanStyle = trimmed (style);
+
+        if (cleanStyle.empty() || cleanStyle.size() > maxStyleLength)
+            return "the style must have 1 to 40 characters";
+
+        if (std::ranges::find (songParts, part) == songParts.end())
+            return "unknown song part \"" + std::string (part) + "\"";
+
+        return std::nullopt;
+    }
+
     ImportResult GrooveLibrary::importFile (const juce::File& midiFile, std::string_view style, std::string_view part)
     {
         ImportResult result;
@@ -160,13 +173,10 @@ namespace dc
             return result;
         };
 
+        if (auto problem = checkImportCategory (style, part))
+            return fail (*problem);
+
         const auto cleanStyle = trimmed (style);
-
-        if (cleanStyle.empty() || cleanStyle.size() > maxStyleLength)
-            return fail ("the style must have 1 to 40 characters");
-
-        if (std::ranges::find (songParts, part) == songParts.end())
-            return fail ("unknown song part \"" + std::string (part) + "\"");
 
         if (userIndexDamaged)
             return fail ("the index of My grooves is damaged, so nothing can be added");

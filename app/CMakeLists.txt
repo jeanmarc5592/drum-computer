@@ -12,7 +12,21 @@ target_sources (DrumComputer PRIVATE
     src/BackgroundKitLoader.cpp
     src/Main.cpp
     src/MainComponent.cpp
+    src/ShippedGrooveData.cpp
     src/WebUi.cpp)
+
+# The shipped groove library (docs/PLAN_M4.md), embedded in every build type. GrooveTool and
+# tests/engine/library/ShippedLibraryTests.cpp keep these files in step with their sources.
+file (GLOB DC_GROOVE_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/grooves/midi/*.mid")
+
+juce_add_binary_data (DrumComputerGrooves
+    HEADER_NAME GrooveBinaryData.h
+    NAMESPACE GrooveBinaryData
+    SOURCES "${PROJECT_SOURCE_DIR}/grooves/library.json" ${DC_GROOVE_FILES})
+
+# Generated code: its header is included like a third-party one, as farbot and Catch2 are.
+set_target_properties (DrumComputerGrooves PROPERTIES SYSTEM TRUE)
+target_link_libraries (DrumComputer PRIVATE DrumComputerGrooves)
 
 # Debug builds load the Vite dev server (pnpm dev). Other builds embed ui/dist.
 set (DC_UI_DIST_DIR "${PROJECT_SOURCE_DIR}/ui/dist")

@@ -3,6 +3,7 @@
 #include <juce_data_structures/juce_data_structures.h>
 
 #include <memory>
+#include <string>
 
 namespace dc::app
 {
@@ -34,9 +35,18 @@ namespace dc::app
         [[nodiscard]] juce::File kitFile() const;
         void setKitFile (const juce::File& kit);
 
-        /** The last groove that loaded, or juce::File() if there is none. */
+        /** The last groove that loaded from a file, or juce::File() if there is none. Setting it
+            clears the library groove. */
         [[nodiscard]] juce::File grooveFile() const;
         void setGrooveFile (const juce::File& groove);
+
+        /** The id of the last groove used from the library, or an empty string. Setting it clears
+            the groove file. */
+        [[nodiscard]] std::string grooveLibraryId() const;
+        void setGrooveLibraryId (const std::string& id);
+
+        /** The folder of the settings file; My grooves lives in it (docs/PLAN_M4.md). */
+        [[nodiscard]] juce::File folder() const;
 
         /** Values out of range in the settings file fall back to the defaults. */
         [[nodiscard]] TransportPreferences transportPreferences() const;

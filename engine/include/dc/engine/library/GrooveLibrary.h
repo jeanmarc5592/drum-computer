@@ -50,6 +50,9 @@ namespace dc
         /** Reads a groove by id. Its name is the name in the library. */
         [[nodiscard]] GrooveReadResult read (std::string_view id) const;
 
+        /** Checks the style and part of an import: an error message, or nothing if both are fine. */
+        [[nodiscard]] static std::optional<std::string> checkImportCategory (std::string_view style, std::string_view part);
+
         /** Checks a MIDI file with the groove reader, copies it into the user folder and adds it to
             My grooves. The name is the file name; style must be 1–40 characters and part one of
             songParts. */

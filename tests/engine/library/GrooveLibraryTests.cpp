@@ -224,3 +224,11 @@ TEST_CASE ("GrooveLibrary refuses to import over a damaged index and skips inval
         CHECK (library.problems().size() == 3);
     }
 }
+
+TEST_CASE ("GrooveLibrary::checkImportCategory checks style and part", "[library][user]")
+{
+    CHECK_FALSE (GrooveLibrary::checkImportCategory ("Metal", "Breakdown").has_value());
+    CHECK_FALSE (GrooveLibrary::checkImportCategory (" My style ", "Intro").has_value());
+    CHECK (GrooveLibrary::checkImportCategory ("  ", "Verse").has_value());
+    CHECK (GrooveLibrary::checkImportCategory ("Metal", "verse").has_value());
+}
