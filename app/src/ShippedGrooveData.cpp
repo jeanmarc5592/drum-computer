@@ -1,47 +1,43 @@
 #include "ShippedGrooveData.h"
 
-#include <GrooveBinaryData.h>
+#include "ShippedGrooveFiles.h"
 
-#include <juce_core/juce_core.h>
+#include <algorithm>
 
 namespace dc::app
 {
     namespace
     {
-        /** JUCE's binary data keeps only file names; the groove ids, and so the file names, are unique. */
-        std::optional<std::vector<std::byte>> resource (const juce::String& fileName)
+        const EmbeddedFile* findFile (std::string_view path)
         {
-            for (int i = 0; i < GrooveBinaryData::namedResourceListSize; ++i)
-            {
-                if (fileName != GrooveBinaryData::originalFilenames[i])
-                    continue;
-
-                int size = 0;
-                const auto* data = GrooveBinaryData::getNamedResource (GrooveBinaryData::namedResourceList[i], size);
-
-                if (data == nullptr)
-                    return std::nullopt;
-
-                const auto* bytes = reinterpret_cast<const std::byte*> (data);
-                return std::vector<std::byte> { bytes, bytes + size };
-            }
-
-            return std::nullopt;
+            const auto files = shippedGrooveFiles();
+            const auto found = std::ranges::find (files, path, &EmbeddedFile::path);
+            return found == files.end() ? nullptr : &*found;
         }
     } // namespace
 
     std::string shippedGrooveIndex()
     {
-        const auto bytes = resource ("library.json");
+        const auto* file = findFile ("library.json");
 
-        if (! bytes.has_value())
+        if (file == nullptr)
             return {};
 
-        return { reinterpret_cast<const char*> (bytes->data()), bytes->size() };
+        const auto bytes = std::as_bytes (file->bytes);
+        std::string text (bytes.size(), '\0');
+        std::ranges::transform (bytes, text.begin(), [] (std::byte b)
+                                { return static_cast<char> (b); });
+        return text;
     }
 
     std::optional<std::vector<std::byte>> readShippedGroove (const std::string& file)
     {
-        return resource (juce::String (file).fromLastOccurrenceOf ("/", false, false));
+        const auto* found = findFile (file);
+
+        if (found == nullptr)
+            return std::nullopt;
+
+        const auto bytes = std::as_bytes (found->bytes);
+        return std::vector<std::byte> (bytes.begin(), bytes.end());
     }
 } // namespace dc::app
