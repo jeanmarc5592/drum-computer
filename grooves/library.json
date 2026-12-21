@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "grooves": [
+    {
+      "id": "blast-beat-traditional",
+      "name": "Blast beat (traditional)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-traditional.mid"
+    }
+  ]
+}

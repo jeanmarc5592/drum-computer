@@ -1,0 +1,11 @@
+# Snare and kick alternate on 16ths, the ride doubles the kick.
+name: Blast beat (traditional)
+style: Metal
+part: Chorus
+bpm: 200
+time: 4/4
+grid: 1/16
+
+ride  X.x.x.x.X.x.x.x. | X.x.x.x.X.x.x.x.
+snare .x.x.x.x.x.x.x.x | .x.x.x.x.x.x.x.x
+kick  x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.

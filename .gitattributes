@@ -1,0 +1,4 @@
+# Generated grooves are binary MIDI; sources and the index always use LF.
+*.mid binary
+grooves/**/*.groove text eol=lf
+grooves/**/*.json text eol=lf
