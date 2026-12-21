@@ -234,3 +234,20 @@ TEST_CASE ("readMidiGroove rejects grooves over the hit and bar limits", "[seque
     CHECK_FALSE (tooLong.groove.has_value());
     CHECK (tooLong.error.value_or ("").find ("64 bars") != std::string::npos);
 }
+
+TEST_CASE ("readMidiGroove accepts larger limits for long performances", "[sequencer][midi]")
+{
+    const auto file = midiFile ({ { { .tick = 64.0 * 1920.0 }, { .tick = 0.0 }, { .tick = 120.0 } } });
+
+    const auto wide = readMidiGroove (file, "a", { .maxFileBytes = maxMidiFileBytes, .maxHits = maxGrooveHits, .maxBars = 100 });
+    REQUIRE (wide.groove.has_value());
+    CHECK (wide.groove.value_or (Groove {}).lengthInTicks == 65 * ticksPerBar ({}));
+
+    const auto fewHits = readMidiGroove (file, "a", { .maxFileBytes = maxMidiFileBytes, .maxHits = 2, .maxBars = 100 });
+    CHECK (! fewHits.groove.has_value());
+    CHECK (fewHits.error.value_or ("").find ("more than 2 notes") != std::string::npos);
+
+    const auto small = readMidiGroove (file, "a", { .maxFileBytes = 10, .maxHits = maxGrooveHits, .maxBars = 100 });
+    CHECK (! small.groove.has_value());
+    CHECK (small.error.value_or ("").find ("too large") != std::string::npos);
+}

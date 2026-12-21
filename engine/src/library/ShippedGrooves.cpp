@@ -157,7 +157,9 @@ namespace dc
     {
         GenerateResult result;
         const auto prefix = clip.id + ": ";
-        auto performance = readMidiGroove (performanceFile, clip.file);
+        // Performances run for minutes, far beyond the limits of a groove in the app.
+        constexpr MidiReadLimits performanceLimits { .maxFileBytes = std::size_t { 8 } * 1024 * 1024, .maxHits = 1'000'000, .maxBars = 100'000 };
+        auto performance = readMidiGroove (performanceFile, clip.file, performanceLimits);
 
         for (const auto& warning : performance.warnings)
             result.warnings.push_back (prefix + warning);
