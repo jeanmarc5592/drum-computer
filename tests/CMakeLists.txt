@@ -3,6 +3,7 @@ include (Catch)
 add_executable (EngineTests
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
+    engine/sampler/RegionSelectorTests.cpp
     engine/sfz/KitDescriptionTests.cpp
     engine/sfz/SfzParserTests.cpp
     engine/sfz/SfzPreprocessorTests.cpp)
