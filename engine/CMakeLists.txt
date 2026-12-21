@@ -6,7 +6,8 @@ add_library (engine INTERFACE)
 add_library (dc::engine ALIAS engine)
 
 target_sources (engine INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/SfzParser.cpp")
 
 target_include_directories (engine INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
