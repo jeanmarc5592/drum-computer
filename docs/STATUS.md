@@ -26,7 +26,7 @@ _Last updated: 2026-12-21_
   - App and bridge: `chooseGroove`, `updateTransport` (validated, one object of optional fields), the events `grooveState`, `transportState` and `playhead` (at most 30 per second). The groove path, loop, metronome, count-in and both volumes are saved.
   - UI: a transport bar (Play/Stop, position, tempo, time signature, loop, metronome, count-in, volumes) and a groove panel that lists the groove notes the kit has no sound for. Space starts and stops playback; pads play with Enter.
   - A golden-file test (`tests/golden/engine_groove_metronome.wav`) and a transport benchmark (dense groove, 64 voices, 1024 samples: about 82 µs on an M-series Mac).
-- **M3 pattern editor** (in a draft PR, waiting for the check by ear):
+- **M3 pattern editor** (merged in PR #8):
   - Pattern editor: an SVG drum grid with selectable resolution (1/8, 1/16, 1/32 and triplets). Off-grid hits stay where they are. It has a velocity lane, a playhead line, keyboard editing, undo and redo (100 steps, one per velocity drag), a length setting and new patterns. Rows the kit has no sound for are dimmed.
   - The UI owns the pattern while editing and sends it with `setPattern` at most once per animation frame. "Save as MIDI…" writes it with `dc::writeMidiGroove`; the groove panel marks unsaved changes and asks before another groove replaces them.
   - Humanize: two sliders (timing up to ±20 ms, velocity up to ±20 %), applied live. The deviation is a hash of the loop pass and the hit, so it differs per pass but not per block size. Early hits come from a look-ahead with a fixed-size queue on the audio thread.
@@ -100,8 +100,8 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M0 Foundation & quality infrastructure | done (without branch protection, see known issues) |
 | M1 Make sound | done: `docs/PLAN_M1.md` |
 | M2 Sequencer core | done: `docs/PLAN_M2.md` |
-| M3 Pattern editor | in review: `docs/PLAN_M3.md` |
-| M4 Groove library | not started |
+| M3 Pattern editor | done: `docs/PLAN_M3.md` |
+| M4 Groove library | planned: `docs/PLAN_M4.md` |
 | M5 Song arranger | not started |
 | M6 Mixer, export, projects | not started |
 | M7 Release | not started |
