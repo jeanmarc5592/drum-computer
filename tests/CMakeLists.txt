@@ -1,6 +1,7 @@
 include (Catch)
 
 add_executable (EngineTests
+    engine/bridge/BridgeMessagesTests.cpp
     engine/DrumEngineTests.cpp
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
