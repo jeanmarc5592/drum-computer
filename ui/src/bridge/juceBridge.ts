@@ -2,11 +2,16 @@ import { getNativeFunction } from '@juce-framework/webview';
 import type { Bridge } from './bridge';
 import {
   engineEvents,
+  isChooseGrooveResult,
   isChooseKitResult,
   isEngineInfo,
+  isGrooveState,
   isKitState,
   isPingResult,
+  isPlayhead,
+  isTransportState,
   isTriggerPadResult,
+  isUpdateTransportResult,
   nativeFunctions,
 } from './messages';
 
@@ -30,6 +35,8 @@ export function createJuceBridge(): Bridge {
   const chooseKit = getNativeFunction(nativeFunctions.chooseKit);
   const triggerPad = getNativeFunction(nativeFunctions.triggerPad);
   const openAudioSettings = getNativeFunction(nativeFunctions.openAudioSettings);
+  const chooseGroove = getNativeFunction(nativeFunctions.chooseGroove);
+  const updateTransport = getNativeFunction(nativeFunctions.updateTransport);
 
   return {
     async ping(message) {
@@ -65,6 +72,32 @@ export function createJuceBridge(): Bridge {
 
     onKitState(listener) {
       return listen(engineEvents.kitState, isKitState, listener);
+    },
+
+    async chooseGroove() {
+      const result = await chooseGroove();
+      if (!isChooseGrooveResult(result))
+        throw new Error('Unexpected chooseGroove reply from the engine');
+      return result;
+    },
+
+    async updateTransport(update) {
+      const result = await updateTransport(update);
+      if (!isUpdateTransportResult(result))
+        throw new Error('Unexpected updateTransport reply from the engine');
+      return result;
+    },
+
+    onGrooveState(listener) {
+      return listen(engineEvents.grooveState, isGrooveState, listener);
+    },
+
+    onTransportState(listener) {
+      return listen(engineEvents.transportState, isTransportState, listener);
+    },
+
+    onPlayhead(listener) {
+      return listen(engineEvents.playhead, isPlayhead, listener);
     },
   };
 }

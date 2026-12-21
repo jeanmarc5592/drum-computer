@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isChooseGrooveResult,
   isChooseKitResult,
   isEngineInfo,
+  isGrooveState,
   isKitState,
   isPingResult,
+  isPlayhead,
+  isTransportState,
   isTriggerPadResult,
+  isUpdateTransportResult,
 } from './messages';
 
 describe('isPingResult', () => {
@@ -87,5 +92,105 @@ describe('isTriggerPadResult', () => {
 
   it.each([null, {}, { ok: false }, true])('rejects %j', (value) => {
     expect(isTriggerPadResult(value)).toBe(false);
+  });
+});
+
+const readyGroove = {
+  status: 'ready',
+  name: 'Rock 1',
+  bars: 2,
+  notes: [36, 38, 42],
+  warnings: ['tempo changes are ignored'],
+  error: '',
+};
+
+describe('isGrooveState', () => {
+  it.each(['idle', 'ready', 'error'])('accepts the status %s', (status) => {
+    expect(isGrooveState({ ...readyGroove, status })).toBe(true);
+  });
+
+  it.each([
+    null,
+    {},
+    { ...readyGroove, status: 'loading' },
+    { ...readyGroove, name: 1 },
+    { ...readyGroove, bars: '2' },
+    { ...readyGroove, notes: ['36'] },
+    { ...readyGroove, warnings: 'none' },
+    { ...readyGroove, error: undefined },
+  ])('rejects %j', (value) => {
+    expect(isGrooveState(value)).toBe(false);
+  });
+});
+
+const transport = {
+  playing: false,
+  countingIn: false,
+  bpm: 120,
+  timeSignature: { numerator: 4, denominator: 4 },
+  loop: true,
+  metronome: true,
+  countIn: false,
+  grooveVolume: 1,
+  metronomeVolume: 0.5,
+};
+
+describe('isTransportState', () => {
+  it('accepts a complete state', () => {
+    expect(isTransportState(transport)).toBe(true);
+  });
+
+  it.each([
+    null,
+    { ...transport, playing: 'no' },
+    { ...transport, countingIn: undefined },
+    { ...transport, bpm: '120' },
+    { ...transport, timeSignature: { numerator: 4 } },
+    { ...transport, timeSignature: '4/4' },
+    { ...transport, loop: 1 },
+    { ...transport, metronome: null },
+    { ...transport, countIn: 'off' },
+    { ...transport, grooveVolume: '1' },
+    { ...transport, metronomeVolume: undefined },
+  ])('rejects %j', (value) => {
+    expect(isTransportState(value)).toBe(false);
+  });
+});
+
+describe('isPlayhead', () => {
+  it('accepts a position', () => {
+    expect(isPlayhead({ playing: true, countingIn: false, bar: 3, beat: 1 })).toBe(true);
+  });
+
+  it.each([
+    null,
+    { playing: true, countingIn: false, bar: 3 },
+    { playing: 'yes', countingIn: false, bar: 3, beat: 1 },
+    { playing: true, countingIn: false, bar: '3', beat: 1 },
+  ])('rejects %j', (value) => {
+    expect(isPlayhead(value)).toBe(false);
+  });
+});
+
+describe('isChooseGrooveResult', () => {
+  it.each([
+    { ok: true, cancelled: true },
+    { ok: false, error: 'busy' },
+  ])('accepts %j', (value) => {
+    expect(isChooseGrooveResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true }, { ok: false }])('rejects %j', (value) => {
+    expect(isChooseGrooveResult(value)).toBe(false);
+  });
+});
+
+describe('isUpdateTransportResult', () => {
+  it.each([{ ok: true }, { ok: false, error: 'invalid bpm' }])('accepts %j', (value) => {
+    expect(isUpdateTransportResult(value)).toBe(true);
+  });
+
+  it.each([null, {}, { ok: false }])('rejects %j', (value) => {
+    expect(isUpdateTransportResult(value)).toBe(false);
   });
 });
