@@ -26,3 +26,6 @@ target_link_libraries (engine INTERFACE
     juce::juce_core
     juce::juce_audio_basics
     juce::juce_audio_formats)
+
+# Consumers compile the engine sources, so they need C++20 too.
+target_compile_features (engine INTERFACE cxx_std_20)
