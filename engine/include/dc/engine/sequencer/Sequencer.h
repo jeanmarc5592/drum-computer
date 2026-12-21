@@ -53,6 +53,7 @@ namespace dc
         bool countingIn = false;
         std::int64_t bar = 0; // zero-based, within the groove (during the count-in: 0)
         int beat = 0; // zero-based
+        double tick = 0.0; // within the groove's loop pass; negative during the count-in
     };
 
     /** Turns a groove and the transport settings into sample-accurate hits and metronome clicks

@@ -282,3 +282,70 @@ TEST_CASE ("DrumEngine reports its transport settings", "[engine][transport]")
     CHECK_FALSE (settings.loop);
     CHECK (settings.countIn);
 }
+
+TEST_CASE ("DrumEngine humanizes the groove when asked", "[engine][transport][humanize]")
+{
+    DrumEngine engine;
+    prepareWithGroove (engine);
+    REQUIRE (engine.setHumanizeTiming (1.0f));
+    REQUIRE (engine.play());
+
+    const auto hits = spikes (render (engine, 8 * quarterSamples - 2000));
+    REQUIRE (hits.size() == 8);
+
+    const auto maxShift = static_cast<int> (maxHumanizeSeconds * rate);
+    int moved = 0;
+
+    for (std::size_t i = 0; i < hits.size(); ++i)
+    {
+        const auto nominal = static_cast<int> (i) * quarterSamples;
+        CHECK (std::abs (hits[i] - nominal) <= maxShift);
+        if (hits[i] != nominal)
+            ++moved;
+    }
+
+    CHECK (moved >= 4);
+}
+
+TEST_CASE ("DrumEngine reports and range-checks the humanize amounts", "[engine][transport][humanize]")
+{
+    DrumEngine engine;
+    CHECK (engine.humanizeTiming() == 0.0f);
+    CHECK (engine.humanizeVelocity() == 0.0f);
+
+    CHECK (engine.setHumanizeTiming (0.3f));
+    CHECK (engine.setHumanizeVelocity (1.0f));
+    CHECK (engine.humanizeTiming() == Approx (0.3f));
+    CHECK (engine.humanizeVelocity() == Approx (1.0f));
+
+    CHECK_FALSE (engine.setHumanizeTiming (-0.1f));
+    CHECK_FALSE (engine.setHumanizeVelocity (1.5f));
+    CHECK_FALSE (engine.setHumanizeTiming (std::numeric_limits<float>::quiet_NaN()));
+    CHECK (engine.humanizeTiming() == Approx (0.3f));
+}
+
+TEST_CASE ("DrumEngine publishes the position in ticks within the groove", "[engine][transport]")
+{
+    DrumEngine engine;
+    prepareWithGroove (engine);
+    REQUIRE (engine.play());
+
+    static_cast<void> (render (engine, quarterSamples + quarterSamples / 2)); // one and a half beats
+    CHECK (engine.playPosition().tick == Approx (1.5 * ticksPerQuarterNote).margin (1.0));
+
+    static_cast<void> (render (engine, 3 * quarterSamples)); // past the loop end: half a beat into pass 2
+    CHECK (engine.playPosition().tick == Approx (0.5 * ticksPerQuarterNote).margin (1.0));
+}
+
+TEST_CASE ("DrumEngine reports negative ticks during the count-in", "[engine][transport]")
+{
+    DrumEngine engine;
+    prepareWithGroove (engine);
+    engine.setCountIn (true);
+    REQUIRE (engine.play());
+
+    static_cast<void> (render (engine, quarterSamples));
+    const auto position = engine.playPosition();
+    CHECK (position.countingIn);
+    CHECK (position.tick == Approx (-3.0 * ticksPerQuarterNote).margin (1.0));
+}

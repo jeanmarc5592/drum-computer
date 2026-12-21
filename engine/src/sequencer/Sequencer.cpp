@@ -354,6 +354,7 @@ namespace dc
         const auto barsSinceOrigin = std::floor (sinceOrigin / barTicks);
         const auto inBar = sinceOrigin - barsSinceOrigin * barTicks;
 
+        now.tick = now.countingIn ? tick : tick - static_cast<double> (loopStart());
         now.bar = now.countingIn ? 0 : originBar + static_cast<std::int64_t> (barsSinceOrigin);
         now.beat = static_cast<int> (std::floor (inBar / static_cast<double> (ticksPerBeat (timeSignature))));
         return now;
