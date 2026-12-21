@@ -3,6 +3,8 @@
 // C++ mirror of the bridge message types in ui/src/bridge/messages.ts. Keep both in sync.
 
 #include <dc/engine/sampler/Kit.h>
+#include <dc/engine/sequencer/Groove.h>
+#include <dc/engine/sequencer/Sequencer.h>
 
 #include <juce_core/juce_core.h>
 
@@ -19,13 +21,18 @@ namespace dc::bridge
         inline constexpr const char* chooseKit = "chooseKit";
         inline constexpr const char* triggerPad = "triggerPad";
         inline constexpr const char* openAudioSettings = "openAudioSettings";
+        inline constexpr const char* chooseGroove = "chooseGroove";
+        inline constexpr const char* updateTransport = "updateTransport";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
     namespace events
     {
         inline constexpr const char* kitState = "kitState";
-    }
+        inline constexpr const char* grooveState = "grooveState";
+        inline constexpr const char* transportState = "transportState";
+        inline constexpr const char* playhead = "playhead";
+    } // namespace events
 
     struct PadHit
     {
@@ -62,4 +69,64 @@ namespace dc::bridge
 
     /** The notes (0–127) that at least one region of the kit covers, ascending. */
     [[nodiscard]] std::vector<int> availableNotes (const Kit& kit);
+
+    //==============================================================================
+    // Groove and transport (M2)
+
+    /** The argument of updateTransport: every field is optional and changes only that setting. */
+    struct TransportUpdate
+    {
+        std::optional<bool> playing; // true starts from the beginning, false stops
+        std::optional<double> bpm;
+        std::optional<TimeSignature> timeSignature;
+        std::optional<bool> loop;
+        std::optional<bool> metronome;
+        std::optional<bool> countIn;
+        std::optional<float> grooveVolume;
+        std::optional<float> metronomeVolume;
+    };
+
+    struct TransportUpdateResult
+    {
+        std::optional<TransportUpdate> update;
+        std::string error; // names the field that was rejected
+    };
+
+    /** Validates the arguments of updateTransport: exactly one object whose fields are all known,
+        of the right type and in range (see docs/PLAN_M2.md). */
+    [[nodiscard]] TransportUpdateResult parseUpdateTransportArgs (const juce::Array<juce::var>& args);
+
+    enum class GrooveStatus : std::uint8_t
+    {
+        idle, // no groove loaded yet
+        ready, // the groove loaded
+        error // the last load failed; the previous groove (if any) stays
+    };
+
+    struct GrooveState
+    {
+        GrooveStatus status = GrooveStatus::idle;
+        std::string name; // the groove loaded or that failed to load
+        std::int64_t bars = 0; // in the file's time signature
+        std::vector<int> notes; // every note the groove plays, ascending
+        std::vector<std::string> warnings;
+        std::string error;
+    };
+
+    struct TransportState
+    {
+        bool playing = false;
+        bool countingIn = false;
+        TransportSettings settings;
+        bool metronome = true;
+        float grooveVolume = 1.0f;
+        float metronomeVolume = 1.0f;
+    };
+
+    [[nodiscard]] juce::var grooveStateToVar (const GrooveState& state);
+    [[nodiscard]] juce::var transportStateToVar (const TransportState& state);
+    [[nodiscard]] juce::var playheadToVar (const PlayPosition& position); // the playhead event
+
+    /** Every note the groove plays, once each, ascending. */
+    [[nodiscard]] std::vector<int> grooveNotes (const Groove& groove);
 } // namespace dc::bridge
