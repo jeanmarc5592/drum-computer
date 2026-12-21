@@ -74,13 +74,22 @@ describe('PadGrid', () => {
     expect(bridge.padHits).toHaveLength(1);
   });
 
-  it.each(['{Enter}', ' '])('plays a focused pad with %j at velocity 100', async (key) => {
+  it('plays a focused pad with Enter at velocity 100', async () => {
     const bridge = renderWithKit();
     screen.getByRole('button', { name: /hi-hat closed/i }).focus();
 
-    await userEvent.keyboard(key);
+    await userEvent.keyboard('{Enter}');
 
     expect(bridge.padHits).toEqual([{ note: 42, velocity: 100 }]);
+  });
+
+  it('leaves Space to the transport (docs/PLAN_M2.md)', async () => {
+    const bridge = renderWithKit();
+    screen.getByRole('button', { name: /hi-hat closed/i }).focus();
+
+    await userEvent.keyboard(' ');
+
+    expect(bridge.padHits).toEqual([]);
   });
 
   it('does not play a disabled pad', async () => {

@@ -11,7 +11,7 @@ export function PadGrid() {
         Pads
       </h2>
       <p className="text-sm text-ink-muted">
-        Click higher on a pad to play louder. Enter or Space plays a focused pad.
+        Click higher on a pad to play louder. Enter plays a focused pad.
       </p>
       <div className="grid max-w-3xl grid-cols-4 gap-3 sm:grid-cols-6">
         {gmPads.map((pad) => (
