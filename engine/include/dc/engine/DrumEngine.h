@@ -69,8 +69,8 @@ namespace dc
 
         /** Transport settings. The setters return false for values out of range (see
             docs/PLAN_M2.md) and leave the setting unchanged. */
-        [[nodiscard]] bool setTempo (double bpm);
-        [[nodiscard]] bool setTimeSignature (TimeSignature timeSignature);
+        [[nodiscard]] bool setTempo (double newBpm);
+        [[nodiscard]] bool setTimeSignature (TimeSignature newTimeSignature);
         void setLoop (bool shouldLoop);
         void setCountIn (bool shouldCountIn);
         void setMetronome (bool enabled);

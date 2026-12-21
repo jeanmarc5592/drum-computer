@@ -57,7 +57,7 @@ namespace dc
     class Sequencer
     {
     public:
-        void prepare (double sampleRate) noexcept;
+        void prepare (double newSampleRate) noexcept;
 
         /** The groove is not owned and must outlive its use. nullptr plays the metronome alone,
             looping one bar. While playing, the new groove continues at the same musical position. */

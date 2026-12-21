@@ -9,7 +9,7 @@ using Catch::Approx;
 
 namespace
 {
-    constexpr double sampleRate = 48000.0;
+    constexpr double metronomeRate = 48000.0;
     constexpr int clickLength = static_cast<int> (Metronome::clickSeconds * 48000.0);
 
     juce::AudioBuffer<float> render (Metronome& metronome, int numSamples, float gain = 1.0f, int blockSize = 512)
@@ -36,7 +36,7 @@ namespace
 TEST_CASE ("Metronome is silent until triggered", "[sequencer][metronome]")
 {
     Metronome metronome;
-    metronome.prepare (sampleRate);
+    metronome.prepare (metronomeRate);
 
     CHECK (render (metronome, 4800).getMagnitude (0, 4800) == 0.0f);
     CHECK_FALSE (metronome.isSounding());
@@ -45,7 +45,7 @@ TEST_CASE ("Metronome is silent until triggered", "[sequencer][metronome]")
 TEST_CASE ("Metronome plays a short click on both channels", "[sequencer][metronome]")
 {
     Metronome metronome;
-    metronome.prepare (sampleRate);
+    metronome.prepare (metronomeRate);
     metronome.trigger (false);
 
     const auto buffer = render (metronome, 2 * clickLength);
@@ -60,12 +60,12 @@ TEST_CASE ("Metronome plays a short click on both channels", "[sequencer][metron
 TEST_CASE ("Metronome accents are higher and louder", "[sequencer][metronome]")
 {
     Metronome normal;
-    normal.prepare (sampleRate);
+    normal.prepare (metronomeRate);
     normal.trigger (false);
     const auto normalClick = render (normal, clickLength);
 
     Metronome accented;
-    accented.prepare (sampleRate);
+    accented.prepare (metronomeRate);
     accented.trigger (true);
     const auto accentClick = render (accented, clickLength);
 
@@ -76,12 +76,12 @@ TEST_CASE ("Metronome accents are higher and louder", "[sequencer][metronome]")
 TEST_CASE ("Metronome scales the click with the gain", "[sequencer][metronome]")
 {
     Metronome full;
-    full.prepare (sampleRate);
+    full.prepare (metronomeRate);
     full.trigger (true);
     const auto loud = render (full, clickLength, 1.0f);
 
     Metronome half;
-    half.prepare (sampleRate);
+    half.prepare (metronomeRate);
     half.trigger (true);
     const auto quiet = render (half, clickLength, 0.5f);
 
@@ -91,12 +91,12 @@ TEST_CASE ("Metronome scales the click with the gain", "[sequencer][metronome]")
 TEST_CASE ("Metronome output does not depend on the block size", "[sequencer][metronome]")
 {
     Metronome reference;
-    reference.prepare (sampleRate);
+    reference.prepare (metronomeRate);
     reference.trigger (true);
     const auto expected = render (reference, clickLength + 10, 1.0f, clickLength + 10);
 
     Metronome metronome;
-    metronome.prepare (sampleRate);
+    metronome.prepare (metronomeRate);
     metronome.trigger (true);
     const auto actual = render (metronome, clickLength + 10, 1.0f, 7);
 
@@ -107,12 +107,12 @@ TEST_CASE ("Metronome output does not depend on the block size", "[sequencer][me
 TEST_CASE ("Metronome lets clicks overlap", "[sequencer][metronome]")
 {
     Metronome single;
-    single.prepare (sampleRate);
+    single.prepare (metronomeRate);
     single.trigger (false);
     const auto one = render (single, 100);
 
     Metronome both;
-    both.prepare (sampleRate);
+    both.prepare (metronomeRate);
     both.trigger (false);
     both.trigger (false);
     const auto two = render (both, 100);
