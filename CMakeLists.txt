@@ -41,6 +41,19 @@ CPMAddPackage (
     GIT_TAG 9.0.7
     GIT_SHALLOW ON)
 
+# farbot is header-only. Its own CMakeLists.txt changes global compiler flags, so we only download
+# it and wrap the headers in our own target. SYSTEM keeps its headers out of our strict warnings.
+# GIT_SUBMODULES names a non-submodule path so its googletest submodule is not cloned.
+CPMAddPackage (
+    NAME farbot
+    GITHUB_REPOSITORY hogliux/farbot
+    GIT_TAG 7a4c5d6199768bfc9c2fa5a4f53dfdbbedfbfcd7
+    GIT_SUBMODULES "include"
+    DOWNLOAD_ONLY YES)
+add_library (farbot INTERFACE)
+add_library (farbot::farbot ALIAS farbot)
+target_include_directories (farbot SYSTEM INTERFACE "${farbot_SOURCE_DIR}/include")
+
 add_subdirectory (engine)
 
 if (DC_BUILD_APP)

@@ -1,6 +1,7 @@
 include (Catch)
 
 add_executable (EngineTests
+    engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp)
 
 target_compile_definitions (EngineTests PRIVATE

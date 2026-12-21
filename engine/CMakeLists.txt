@@ -11,6 +11,7 @@ target_sources (engine INTERFACE
 target_include_directories (engine INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 target_link_libraries (engine INTERFACE
+    farbot::farbot
     juce::juce_core
     juce::juce_audio_basics
     juce::juce_audio_formats)
