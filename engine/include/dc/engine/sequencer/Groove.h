@@ -2,6 +2,7 @@
 
 #include <dc/engine/MusicalTime.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -27,6 +28,10 @@ namespace dc
 
     inline constexpr double minBpm = 20.0;
     inline constexpr double maxBpm = 300.0;
+
+    /** Limits for one groove (docs/PLAN_M3.md): the editor and the MIDI reader enforce them. */
+    inline constexpr std::size_t maxGrooveHits = 20000;
+    inline constexpr std::int64_t maxGrooveBars = 64;
 
     /** True for numerators 1–16 and denominators 2, 4, 8 or 16. */
     [[nodiscard]] bool isSupportedTimeSignature (TimeSignature timeSignature) noexcept;

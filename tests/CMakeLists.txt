@@ -11,6 +11,7 @@ add_executable (EngineTests
     engine/MusicalTimeTests.cpp
     engine/sequencer/MetronomeTests.cpp
     engine/sequencer/MidiGrooveReaderTests.cpp
+    engine/sequencer/MidiGrooveWriterTests.cpp
     engine/sequencer/SequencerTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/RegionSelectorTests.cpp
