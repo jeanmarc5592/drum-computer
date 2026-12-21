@@ -17,7 +17,7 @@ namespace dc::app
         const auto error = deviceManager.initialise (0, outputChannels, savedState.get(), true);
 
         if (error.isNotEmpty())
-            DBG ("Audio device: " << error);
+            juce::Logger::writeToLog ("Audio device: " + error);
 
         deviceManager.addAudioCallback (this);
         deviceManager.addChangeListener (this);

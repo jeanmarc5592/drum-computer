@@ -128,8 +128,8 @@ namespace dc::app
         const auto startFolder = settings.kitFile().getParentDirectory();
         kitChooser = std::make_unique<juce::FileChooser> ("Choose an SFZ drum kit", startFolder, "*.sfz");
 
-        constexpr auto flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
-        kitChooser->launchAsync (flags, [this, complete] (const juce::FileChooser& chooser)
+        constexpr auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+        kitChooser->launchAsync (chooserFlags, [this, complete] (const juce::FileChooser& chooser)
                                  {
             const auto file = chooser.getResult();
             const auto cancelled = file == juce::File();

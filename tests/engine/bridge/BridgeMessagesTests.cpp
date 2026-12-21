@@ -16,6 +16,13 @@ namespace
         return result;
     }
 
+    KitState stateWith (KitStatus status)
+    {
+        KitState state;
+        state.status = status;
+        return state;
+    }
+
     std::unique_ptr<Kit> kitWithRanges (std::initializer_list<std::pair<int, int>> ranges)
     {
         std::vector<sfz::RegionDescription> regions;
@@ -91,9 +98,9 @@ TEST_CASE ("toVar writes every field of the kit state", "[bridge]")
 
 TEST_CASE ("toVar names each status", "[bridge]")
 {
-    CHECK (toVar ({ .status = KitStatus::idle })["status"].toString() == "idle");
-    CHECK (toVar ({ .status = KitStatus::loading })["status"].toString() == "loading");
-    CHECK (toVar ({ .status = KitStatus::error })["status"].toString() == "error");
+    CHECK (toVar (stateWith (KitStatus::idle))["status"].toString() == "idle");
+    CHECK (toVar (stateWith (KitStatus::loading))["status"].toString() == "loading");
+    CHECK (toVar (stateWith (KitStatus::error))["status"].toString() == "error");
 
     const auto idle = toVar ({});
     CHECK (idle["availableNotes"].isArray());
