@@ -38,6 +38,10 @@ namespace dc
         [[nodiscard]] bool usesKit (const Kit* candidate) const noexcept;
         [[nodiscard]] int activeVoiceCount() const noexcept;
 
+        /** The smallest Kit::generation among the current kit and the kits of playing voices, or
+            noKitInUse. Kits with a smaller generation are no longer used. */
+        [[nodiscard]] std::uint64_t oldestKitGenerationInUse() const noexcept DC_NONBLOCKING;
+
     private:
         struct Slot
         {

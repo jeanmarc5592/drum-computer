@@ -346,3 +346,27 @@ TEST_CASE ("Sampler picks random regions over the whole range", "[sampler][sampl
     CHECK (lowCount > 50);
     CHECK (highCount > 50);
 }
+
+TEST_CASE ("Sampler reports the oldest kit generation still in use", "[sampler][sampler-core]")
+{
+    auto oldKit = KitBuilder().add (regionFor (36), constant (100)).build();
+    auto newKit = KitBuilder().add (regionFor (36), constant (100)).build();
+    oldKit->generation = 1;
+    newKit->generation = 2;
+
+    auto sampler = preparedSampler();
+    CHECK (sampler.oldestKitGenerationInUse() == noKitInUse);
+
+    sampler.setKit (oldKit.get());
+    CHECK (sampler.oldestKitGenerationInUse() == 1);
+
+    sampler.noteOn (36, 127);
+    sampler.setKit (newKit.get());
+    CHECK (sampler.oldestKitGenerationInUse() == 1); // the old kit's voice is still fading
+
+    static_cast<void> (renderBlock (sampler, 6));
+    CHECK (sampler.oldestKitGenerationInUse() == 2);
+
+    sampler.setKit (nullptr);
+    CHECK (sampler.oldestKitGenerationInUse() == noKitInUse);
+}

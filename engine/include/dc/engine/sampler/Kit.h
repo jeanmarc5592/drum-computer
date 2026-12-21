@@ -4,6 +4,8 @@
 #include <dc/engine/sampler/SampleData.h>
 #include <dc/engine/sfz/KitDescription.h>
 
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -34,5 +36,9 @@ namespace dc
         std::vector<std::shared_ptr<const SampleData>> regionSamples;
         std::vector<sfz::Diagnostic> warnings;
         RegionSelector selector;
+        std::uint64_t generation = 0; // set by DrumEngine when the kit is handed to the audio thread
     };
+
+    /** Returned by Sampler::oldestKitGenerationInUse when no kit is in use. */
+    inline constexpr std::uint64_t noKitInUse = std::numeric_limits<std::uint64_t>::max();
 } // namespace dc

@@ -147,4 +147,15 @@ namespace dc
         const auto value = static_cast<float> (static_cast<double> (random() - std::minstd_rand::min()) / range);
         return std::min (value, largestBelowOne); // rounding to float must not reach 1
     }
+
+    std::uint64_t Sampler::oldestKitGenerationInUse() const noexcept
+    {
+        auto oldest = currentKit != nullptr ? currentKit->generation : noKitInUse;
+
+        for (const auto& slot : slots)
+            if (slot.voice.isActive() && slot.kit != nullptr)
+                oldest = std::min (oldest, slot.kit->generation);
+
+        return oldest;
+    }
 } // namespace dc
