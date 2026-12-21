@@ -1,0 +1,106 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { connectEngine } from '../../bridge/engine';
+import type { GrooveState, KitState } from '../../bridge/messages';
+import { FakeBridge } from '../../test/fakeBridge';
+import { GroovePanel } from './GroovePanel';
+
+const ready: GrooveState = {
+  status: 'ready',
+  name: 'Rock 1',
+  bars: 2,
+  notes: [36, 38, 42, 39],
+  warnings: [],
+  error: '',
+};
+
+const kit: KitState = {
+  status: 'ready',
+  kitName: 'Rock Kit',
+  progress: 1,
+  availableNotes: [36, 38, 42],
+  warnings: [],
+  error: '',
+};
+
+let disconnect: (() => void) | undefined;
+
+afterEach(() => {
+  disconnect?.();
+  disconnect = undefined;
+});
+
+function renderConnected() {
+  const bridge = new FakeBridge();
+  disconnect = connectEngine(bridge);
+  render(<GroovePanel />);
+  return bridge;
+}
+
+function emit(bridge: FakeBridge, groove: GrooveState, kitState?: KitState) {
+  act(() => {
+    bridge.emitGrooveState(groove);
+    if (kitState !== undefined) bridge.emitKitState(kitState);
+  });
+}
+
+describe('GroovePanel', () => {
+  it('says that no groove is loaded yet', () => {
+    render(<GroovePanel />);
+    expect(screen.getByText(/no groove loaded/i)).toBeInTheDocument();
+  });
+
+  it('opens the groove dialog', async () => {
+    const bridge = renderConnected();
+    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    expect(bridge.chooseGrooveCalls).toBe(1);
+  });
+
+  it('shows the name and length of the groove', () => {
+    const bridge = renderConnected();
+    emit(bridge, ready);
+    expect(screen.getByText('Rock 1')).toBeInTheDocument();
+    expect(screen.getByText('2 bars')).toBeInTheDocument();
+  });
+
+  it('shows a load error', () => {
+    const bridge = renderConnected();
+    emit(bridge, { ...ready, status: 'error', error: 'contains no notes' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /could not load rock 1: contains no notes/i,
+    );
+  });
+
+  it('lists the warnings', async () => {
+    const bridge = renderConnected();
+    emit(bridge, { ...ready, warnings: ['tempo changes are ignored'] });
+    await userEvent.click(screen.getByText('1 warning'));
+    expect(screen.getByText('tempo changes are ignored')).toBeVisible();
+  });
+
+  it('lists the notes the kit has no sound for', () => {
+    const bridge = renderConnected();
+    emit(bridge, ready, kit);
+    expect(screen.getByText(/no sound in rock kit for/i)).toHaveTextContent('39');
+  });
+
+  it('names notes the pads know', () => {
+    const bridge = renderConnected();
+    emit(bridge, { ...ready, notes: [36, 51] }, kit);
+    expect(screen.getByText(/no sound in rock kit for/i)).toHaveTextContent('51 (Ride)');
+  });
+
+  it('does not list missing notes without a kit', () => {
+    const bridge = renderConnected();
+    emit(bridge, ready);
+    expect(screen.queryByText(/no sound in/i)).not.toBeInTheDocument();
+  });
+
+  it('shows a failed dialog', async () => {
+    const bridge = renderConnected();
+    bridge.chooseGrooveResult = { ok: false, error: 'a file dialog is already open' };
+    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent('a file dialog is already open');
+  });
+});

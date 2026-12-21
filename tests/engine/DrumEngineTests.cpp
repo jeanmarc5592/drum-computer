@@ -129,15 +129,15 @@ TEST_CASE ("DrumEngine frees a replaced kit after its voices faded out", "[engin
     engine.setKit (kitWith (constant (100, 0.5f)));
     CHECK (engine.kitsInMemory() == 2);
 
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
     CHECK (engine.kitsInMemory() == 2); // the audio thread has not switched yet
 
     static_cast<void> (process (engine, 2));
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
     CHECK (engine.kitsInMemory() == 2); // the old voice is still fading
 
     static_cast<void> (process (engine, 10));
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
     CHECK (engine.kitsInMemory() == 1);
 
     // the test's own reference keeps the sample; the kit has let go of it
@@ -157,7 +157,7 @@ TEST_CASE ("DrumEngine unloads the kit when given none", "[engine]")
     CHECK (engine.currentKit() == nullptr);
 
     static_cast<void> (process (engine, 1));
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
     CHECK (engine.kitsInMemory() == 0);
 }
 
@@ -167,9 +167,9 @@ TEST_CASE ("DrumEngine never frees the current kit", "[engine]")
     prepared (engine);
     engine.setKit (kitWith (constant (100)));
 
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
     static_cast<void> (process (engine, 50));
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
 
     CHECK (engine.kitsInMemory() == 1);
     CHECK (engine.hasKit());
@@ -193,13 +193,13 @@ TEST_CASE ("DrumEngine survives kit changes while the audio thread runs", "[engi
     {
         engine.setKit (i % 10 == 9 ? nullptr : kitWith (constant (50, 0.1f * static_cast<float> (i % 7))));
         static_cast<void> (engine.triggerNote (36, 100));
-        engine.releaseUnusedKits();
+        engine.releaseUnused();
         std::this_thread::yield();
     }
 
     running.store (false);
     audioThread.join();
 
-    engine.releaseUnusedKits();
+    engine.releaseUnused();
     CHECK (engine.kitsInMemory() <= 200);
 }

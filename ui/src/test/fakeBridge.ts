@@ -1,10 +1,16 @@
 import type { Bridge } from '../bridge/bridge';
 import type {
+  ChooseGrooveResult,
   ChooseKitResult,
   EngineInfo,
+  GrooveState,
   KitState,
   PingResult,
+  Playhead,
+  TransportState,
+  TransportUpdate,
   TriggerPadResult,
+  UpdateTransportResult,
 } from '../bridge/messages';
 
 /** In-memory Bridge for tests: records calls and lets tests emit engine events. */
@@ -14,15 +20,22 @@ export class FakeBridge implements Bridge {
   chooseKitCalls = 0;
   openAudioSettingsCalls = 0;
   padHits: { note: number; velocity: number }[] = [];
+  chooseGrooveCalls = 0;
+  transportUpdates: TransportUpdate[] = [];
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
   chooseKitResult: ChooseKitResult | Error = { ok: true, cancelled: false };
   triggerPadResult: TriggerPadResult | Error = { ok: true };
   openAudioSettingsError: Error | null = null;
+  chooseGrooveResult: ChooseGrooveResult | Error = { ok: true, cancelled: false };
+  updateTransportResult: UpdateTransportResult | Error = { ok: true };
 
   private engineInfoListeners = new Set<(info: EngineInfo) => void>();
   private kitStateListeners = new Set<(state: KitState) => void>();
+  private grooveStateListeners = new Set<(state: GrooveState) => void>();
+  private transportStateListeners = new Set<(state: TransportState) => void>();
+  private playheadListeners = new Set<(playhead: Playhead) => void>();
 
   ping(message: string): Promise<PingResult> {
     this.pingMessages.push(message);
@@ -60,6 +73,56 @@ export class FakeBridge implements Bridge {
 
   onKitState(listener: (state: KitState) => void): () => void {
     return subscribe(this.kitStateListeners, listener);
+  }
+
+  chooseGroove(): Promise<ChooseGrooveResult> {
+    this.chooseGrooveCalls += 1;
+    return settle(this.chooseGrooveResult);
+  }
+
+  updateTransport(update: TransportUpdate): Promise<UpdateTransportResult> {
+    this.transportUpdates.push(update);
+    return settle(this.updateTransportResult);
+  }
+
+  onGrooveState(listener: (state: GrooveState) => void): () => void {
+    return subscribe(this.grooveStateListeners, listener);
+  }
+
+  onTransportState(listener: (state: TransportState) => void): () => void {
+    return subscribe(this.transportStateListeners, listener);
+  }
+
+  onPlayhead(listener: (playhead: Playhead) => void): () => void {
+    return subscribe(this.playheadListeners, listener);
+  }
+
+  emitGrooveState(state: GrooveState): void {
+    this.grooveStateListeners.forEach((listener) => {
+      listener(state);
+    });
+  }
+
+  emitTransportState(state: TransportState): void {
+    this.transportStateListeners.forEach((listener) => {
+      listener(state);
+    });
+  }
+
+  emitPlayhead(playhead: Playhead): void {
+    this.playheadListeners.forEach((listener) => {
+      listener(playhead);
+    });
+  }
+
+  get eventListenerCount(): number {
+    return (
+      this.engineInfoListeners.size +
+      this.kitStateListeners.size +
+      this.grooveStateListeners.size +
+      this.transportStateListeners.size +
+      this.playheadListeners.size
+    );
   }
 
   emitEngineInfo(info: EngineInfo): void {

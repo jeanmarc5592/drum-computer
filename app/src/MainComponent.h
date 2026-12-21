@@ -40,7 +40,12 @@ namespace dc::app
         AudioHost audio { engine, settings };
         BackgroundKitLoader loader;
         bridge::KitState kitState;
+        bridge::GrooveState grooveState;
         std::unique_ptr<juce::FileChooser> kitChooser;
+        std::unique_ptr<juce::FileChooser> grooveChooser;
+        PlayPosition lastPlayhead;
+        bool lastPlayingSent = false;
+        bool lastCountingInSent = false;
         bool uiReady = false;
         UiBrowser browser;
 
@@ -51,11 +56,20 @@ namespace dc::app
         void handleChooseKit (const Completion& complete);
         void handleTriggerPad (const juce::Array<juce::var>& args, const Completion& complete);
         void handleOpenAudioSettings (const Completion& complete);
+        void handleChooseGroove (const Completion& complete);
+        void handleUpdateTransport (const juce::Array<juce::var>& args, const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
         void kitLoadFinished (const juce::File& sfzFile, KitLoadResult result);
         void emitKitState();
+
+        void loadGroove (const juce::File& midiFile);
+        void restoreTransport();
+        void saveTransportPreferences();
+        void emitGrooveState();
+        void emitTransportState();
+        void emitPlayhead (const PlayPosition& position);
 
         void timerCallback() override;
 

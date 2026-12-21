@@ -1,8 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { useAppStore } from '../store/appStore';
-import type { KitState } from './messages';
+import { defaultTransport } from '../store/transportSlice';
+import type { GrooveState, KitState } from './messages';
 import { FakeBridge } from '../test/fakeBridge';
-import { chooseKit, connectEngine, openAudioSettings, pingEngine, triggerPad } from './engine';
+import {
+  chooseGroove,
+  chooseKit,
+  connectEngine,
+  openAudioSettings,
+  pingEngine,
+  togglePlayback,
+  triggerPad,
+  updateTransport,
+} from './engine';
 
 const info = { appVersion: '0.0.1', juceVersion: 'JUCE v9.0.7' };
 
@@ -170,5 +180,100 @@ describe('openAudioSettings', () => {
     disconnect = connectEngine(bridge);
     await openAudioSettings();
     expect(useAppStore.getState().kitActionError).toBe('connection lost');
+  });
+});
+
+const grooveReady: GrooveState = {
+  status: 'ready',
+  name: 'Rock 1',
+  bars: 2,
+  notes: [36, 38],
+  warnings: [],
+  error: '',
+};
+
+describe('groove and transport events', () => {
+  it('stores groove states, transport states and playheads sent by the engine', () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    bridge.emitGrooveState(grooveReady);
+    bridge.emitTransportState({ ...defaultTransport, bpm: 96 });
+    bridge.emitPlayhead({ playing: true, countingIn: false, bar: 1, beat: 2 });
+
+    expect(useAppStore.getState().groove).toEqual(grooveReady);
+    expect(useAppStore.getState().transport.bpm).toBe(96);
+    expect(useAppStore.getState().playhead.bar).toBe(1);
+  });
+
+  it('stops listening to every event after disconnecting', () => {
+    const bridge = new FakeBridge();
+    connectEngine(bridge)();
+    expect(bridge.eventListenerCount).toBe(0);
+  });
+});
+
+describe('chooseGroove', () => {
+  it('asks the engine to open the groove dialog', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    await chooseGroove();
+    expect(bridge.chooseGrooveCalls).toBe(1);
+    expect(useAppStore.getState().grooveActionError).toBeNull();
+  });
+
+  it('stores an error reply', async () => {
+    const bridge = new FakeBridge();
+    bridge.chooseGrooveResult = { ok: false, error: 'a file dialog is already open' };
+    disconnect = connectEngine(bridge);
+    await chooseGroove();
+    expect(useAppStore.getState().grooveActionError).toBe('a file dialog is already open');
+  });
+
+  it('fails without a connected engine', async () => {
+    await chooseGroove();
+    expect(useAppStore.getState().grooveActionError).toBe('Engine not connected');
+  });
+});
+
+describe('updateTransport', () => {
+  it('sends the changed settings to the engine', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    await updateTransport({ bpm: 140, loop: false });
+    expect(bridge.transportUpdates).toEqual([{ bpm: 140, loop: false }]);
+    expect(useAppStore.getState().transportActionError).toBeNull();
+  });
+
+  it('stores an error reply', async () => {
+    const bridge = new FakeBridge();
+    bridge.updateTransportResult = { ok: false, error: "invalid or unknown field 'bpm'" };
+    disconnect = connectEngine(bridge);
+    await updateTransport({ bpm: 400 });
+    expect(useAppStore.getState().transportActionError).toBe("invalid or unknown field 'bpm'");
+  });
+
+  it('stores a rejected call', async () => {
+    const bridge = new FakeBridge();
+    bridge.updateTransportResult = new Error('connection lost');
+    disconnect = connectEngine(bridge);
+    await updateTransport({ playing: true });
+    expect(useAppStore.getState().transportActionError).toBe('connection lost');
+  });
+});
+
+describe('togglePlayback', () => {
+  it('starts playback while stopped', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    await togglePlayback();
+    expect(bridge.transportUpdates).toEqual([{ playing: true }]);
+  });
+
+  it('stops playback while playing', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    bridge.emitTransportState({ ...defaultTransport, playing: true });
+    await togglePlayback();
+    expect(bridge.transportUpdates).toEqual([{ playing: false }]);
   });
 });

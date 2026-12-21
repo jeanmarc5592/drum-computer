@@ -1,4 +1,5 @@
 add_executable (EngineBenchmarks
+    DrumEngineBenchmarks.cpp
     MusicalTimeBenchmarks.cpp
     SamplerBenchmarks.cpp)
 

@@ -1,4 +1,4 @@
-import type { MouseEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { triggerPad } from '../../bridge/engine';
 import { cn } from '../../lib/cn';
 import type { GmPad } from './gmPads';
@@ -18,7 +18,12 @@ export function Pad({ pad, enabled }: PadProps) {
     void triggerPad(pad.note, velocityFromPosition(event.clientY, rect));
   };
 
-  // A click without a pointer press (detail 0) comes from the keyboard: Enter or Space.
+  // Space belongs to the transport (Play/Stop), so it must not activate the pad.
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === ' ') event.preventDefault();
+  };
+
+  // A click without a pointer press (detail 0) comes from the keyboard: Enter.
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (event.detail === 0) void triggerPad(pad.note, keyboardVelocity);
   };
@@ -28,6 +33,7 @@ export function Pad({ pad, enabled }: PadProps) {
       type="button"
       disabled={!enabled}
       onPointerDown={handlePointerDown}
+      onKeyDown={handleKeyDown}
       onClick={handleClick}
       className={cn(
         'flex aspect-square flex-col items-center justify-end gap-1 rounded-lg bg-surface-raised p-3 text-sm font-medium select-none',

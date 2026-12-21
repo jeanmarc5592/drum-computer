@@ -2,12 +2,16 @@
 
 #include "WebUi.h"
 
+#include <dc/engine/sequencer/MidiGrooveReader.h>
+
+#include <span>
+
 namespace dc::app
 {
     namespace
     {
         constexpr int maxPingMessageLength = 256;
-        constexpr int releaseKitsIntervalMs = 250;
+        constexpr int timerHz = 30; // playhead updates and freeing replaced kits and grooves
 
         juce::var makeObject (std::initializer_list<std::pair<juce::Identifier, juce::var>> properties)
         {
@@ -51,10 +55,14 @@ namespace dc::app
         addAndMakeVisible (browser);
         browser.goToURL (getUiStartUrl());
         setSize (1100, 720);
-        startTimer (releaseKitsIntervalMs);
+        startTimerHz (timerHz);
+        restoreTransport();
 
         if (const auto lastKit = settings.kitFile(); lastKit.existsAsFile())
             startLoadingKit (lastKit);
+
+        if (const auto lastGroove = settings.grooveFile(); lastGroove != juce::File())
+            loadGroove (lastGroove);
     }
 
     MainComponent::~MainComponent()
@@ -89,6 +97,10 @@ namespace dc::app
                                  { handleTriggerPad (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::openAudioSettings, [this] (const juce::Array<juce::var>&, const auto& complete)
                                  { handleOpenAudioSettings (complete); })
+            .withNativeFunction (bridge::nativeFunctions::chooseGroove, [this] (const juce::Array<juce::var>&, const auto& complete)
+                                 { handleChooseGroove (complete); })
+            .withNativeFunction (bridge::nativeFunctions::updateTransport, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleUpdateTransport (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -115,6 +127,9 @@ namespace dc::app
                                              makeObject ({ { "appVersion", JUCE_APPLICATION_VERSION_STRING },
                                                            { "juceVersion", juce::SystemStats::getJUCEVersion() } }));
         emitKitState();
+        emitGrooveState();
+        emitTransportState();
+        emitPlayhead (engine.playPosition());
     }
 
     void MainComponent::handleChooseKit (const Completion& complete)
@@ -214,8 +229,195 @@ namespace dc::app
             browser.emitEventIfBrowserIsVisible (bridge::events::kitState, bridge::toVar (kitState));
     }
 
+    void MainComponent::handleChooseGroove (const Completion& complete)
+    {
+        if (grooveChooser != nullptr)
+        {
+            complete (failure ("a file dialog is already open"));
+            return;
+        }
+
+        const auto startFolder = settings.grooveFile().getParentDirectory();
+        grooveChooser = std::make_unique<juce::FileChooser> ("Choose a MIDI groove", startFolder, "*.mid;*.midi");
+
+        constexpr auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+        grooveChooser->launchAsync (chooserFlags, [this, complete] (const juce::FileChooser& chooser)
+                                    {
+            const auto file = chooser.getResult();
+            const auto cancelled = file == juce::File();
+
+            if (! cancelled)
+                loadGroove (file);
+
+            complete (makeObject ({ { "ok", true }, { "cancelled", cancelled } }));
+            grooveChooser.reset(); });
+    }
+
+    void MainComponent::handleUpdateTransport (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto parsed = bridge::parseUpdateTransportArgs (args);
+
+        if (! parsed.update.has_value())
+        {
+            complete (failure (parsed.error));
+            return;
+        }
+
+        const auto& update = *parsed.update;
+
+        // The values are validated, so the engine accepts them.
+        if (update.bpm.has_value())
+            static_cast<void> (engine.setTempo (*update.bpm));
+        if (update.timeSignature.has_value())
+            static_cast<void> (engine.setTimeSignature (*update.timeSignature));
+        if (update.loop.has_value())
+            engine.setLoop (*update.loop);
+        if (update.metronome.has_value())
+            engine.setMetronome (*update.metronome);
+        if (update.countIn.has_value())
+            engine.setCountIn (*update.countIn);
+        if (update.grooveVolume.has_value())
+            static_cast<void> (engine.setGrooveVolume (*update.grooveVolume));
+        if (update.metronomeVolume.has_value())
+            static_cast<void> (engine.setMetronomeVolume (*update.metronomeVolume));
+
+        saveTransportPreferences();
+
+        // Settings first, so a count-in switched on in the same update applies to this start.
+        if (update.playing.has_value() && ! (*update.playing ? engine.play() : engine.stop()))
+        {
+            complete (failure ("too many transport commands at once"));
+            return;
+        }
+
+        complete (makeObject ({ { "ok", true } }));
+        emitTransportState();
+    }
+
+    void MainComponent::loadGroove (const juce::File& midiFile)
+    {
+        const auto fail = [this, &midiFile] (const std::string& message)
+        {
+            grooveState.status = bridge::GrooveStatus::error;
+            grooveState.name = midiFile.getFileNameWithoutExtension().toStdString();
+            grooveState.warnings.clear();
+            grooveState.error = message;
+            emitGrooveState();
+        };
+
+        if (! midiFile.existsAsFile())
+        {
+            fail ("the file " + midiFile.getFullPathName().toStdString() + " does not exist");
+            return;
+        }
+
+        if (midiFile.getSize() > static_cast<juce::int64> (maxMidiFileBytes))
+        {
+            fail ("the file is too large (more than 1 MB)");
+            return;
+        }
+
+        juce::MemoryBlock data;
+
+        if (! midiFile.loadFileAsData (data))
+        {
+            fail ("the file could not be read");
+            return;
+        }
+
+        const auto bytes = std::span { static_cast<const std::byte*> (data.getData()), data.getSize() };
+        auto result = readMidiGroove (bytes, midiFile.getFileNameWithoutExtension().toStdString());
+
+        if (! result.groove.has_value())
+        {
+            fail (result.error.value_or ("the file could not be read"));
+            return;
+        }
+
+        auto groove = std::make_unique<Groove> (std::move (*result.groove));
+
+        grooveState.status = bridge::GrooveStatus::ready;
+        grooveState.name = groove->name;
+        grooveState.bars = groove->lengthInTicks / ticksPerBar (groove->timeSignature);
+        grooveState.notes = bridge::grooveNotes (*groove);
+        grooveState.warnings = std::move (result.warnings);
+        grooveState.error.clear();
+
+        // Tempo and time signature start from the file; the user changes them freely afterwards.
+        static_cast<void> (engine.setTempo (groove->bpm));
+        static_cast<void> (engine.setTimeSignature (groove->timeSignature));
+        engine.setGroove (std::move (groove));
+        settings.setGrooveFile (midiFile);
+
+        emitGrooveState();
+        emitTransportState();
+    }
+
+    void MainComponent::restoreTransport()
+    {
+        const auto preferences = settings.transportPreferences();
+        engine.setLoop (preferences.loop);
+        engine.setMetronome (preferences.metronome);
+        engine.setCountIn (preferences.countIn);
+        static_cast<void> (engine.setGrooveVolume (preferences.grooveVolume));
+        static_cast<void> (engine.setMetronomeVolume (preferences.metronomeVolume));
+    }
+
+    void MainComponent::saveTransportPreferences()
+    {
+        const auto transport = engine.transportSettings();
+        settings.setTransportPreferences ({ .loop = transport.loop,
+                                            .metronome = engine.metronomeEnabled(),
+                                            .countIn = transport.countIn,
+                                            .grooveVolume = engine.grooveVolume(),
+                                            .metronomeVolume = engine.metronomeVolume() });
+    }
+
+    void MainComponent::emitGrooveState()
+    {
+        if (uiReady)
+            browser.emitEventIfBrowserIsVisible (bridge::events::grooveState, bridge::grooveStateToVar (grooveState));
+    }
+
+    void MainComponent::emitTransportState()
+    {
+        const auto position = engine.playPosition();
+        lastPlayingSent = position.playing;
+        lastCountingInSent = position.countingIn;
+
+        if (! uiReady)
+            return;
+
+        const bridge::TransportState state { .playing = position.playing,
+                                             .countingIn = position.countingIn,
+                                             .settings = engine.transportSettings(),
+                                             .metronome = engine.metronomeEnabled(),
+                                             .grooveVolume = engine.grooveVolume(),
+                                             .metronomeVolume = engine.metronomeVolume() };
+        browser.emitEventIfBrowserIsVisible (bridge::events::transportState, bridge::transportStateToVar (state));
+    }
+
+    void MainComponent::emitPlayhead (const PlayPosition& position)
+    {
+        lastPlayhead = position;
+
+        if (uiReady)
+            browser.emitEventIfBrowserIsVisible (bridge::events::playhead, bridge::playheadToVar (position));
+    }
+
     void MainComponent::timerCallback()
     {
-        engine.releaseUnusedKits();
+        engine.releaseUnused();
+
+        // The audio thread starts and stops the transport (play, stop, the end of a groove with
+        // loop off), so the UI hears about it here.
+        const auto position = engine.playPosition();
+
+        if (position.playing != lastPlayingSent || position.countingIn != lastCountingInSent)
+            emitTransportState();
+
+        if (position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
+            || position.bar != lastPlayhead.bar || position.beat != lastPlayhead.beat)
+            emitPlayhead (position);
     }
 } // namespace dc::app

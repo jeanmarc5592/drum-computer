@@ -2,10 +2,16 @@ include (Catch)
 
 add_executable (EngineTests
     engine/bridge/BridgeMessagesTests.cpp
+    engine/bridge/TransportMessagesTests.cpp
+    engine/DrumEngineGoldenTests.cpp
     engine/DrumEngineTests.cpp
+    engine/DrumEngineTransportTests.cpp
     engine/GmDrumMapTests.cpp
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
+    engine/sequencer/MetronomeTests.cpp
+    engine/sequencer/MidiGrooveReaderTests.cpp
+    engine/sequencer/SequencerTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/RegionSelectorTests.cpp
     engine/sampler/SamplerGoldenTests.cpp
