@@ -3,8 +3,13 @@ import type {
   ChooseGrooveResult,
   ChooseKitResult,
   EngineInfo,
+  GrooveLibrary,
   GrooveState,
+  ImportGroovesResult,
+  ImportRequest,
   KitState,
+  LibraryActionResult,
+  LibraryPreview,
   Pattern,
   PingResult,
   Playhead,
@@ -27,6 +32,12 @@ export class FakeBridge implements Bridge {
   transportUpdates: TransportUpdate[] = [];
   patterns: Pattern[] = [];
   saveGrooveCalls = 0;
+  previewedIds: string[] = [];
+  stopPreviewCalls = 0;
+  usedIds: string[] = [];
+  importRequests: ImportRequest[] = [];
+  renames: { id: string; name: string }[] = [];
+  removedIds: string[] = [];
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
@@ -37,12 +48,21 @@ export class FakeBridge implements Bridge {
   updateTransportResult: UpdateTransportResult | Error = { ok: true };
   setPatternResult: SetPatternResult | Error = { ok: true };
   saveGrooveResult: SaveGrooveResult | Error = { ok: true, cancelled: false };
+  libraryActionResult: LibraryActionResult | Error = { ok: true };
+  importGroovesResult: ImportGroovesResult | Error = {
+    ok: true,
+    cancelled: false,
+    imported: 1,
+    errors: [],
+  };
 
   private engineInfoListeners = new Set<(info: EngineInfo) => void>();
   private kitStateListeners = new Set<(state: KitState) => void>();
   private grooveStateListeners = new Set<(state: GrooveState) => void>();
   private transportStateListeners = new Set<(state: TransportState) => void>();
   private playheadListeners = new Set<(playhead: Playhead) => void>();
+  private grooveLibraryListeners = new Set<(library: GrooveLibrary) => void>();
+  private libraryPreviewListeners = new Set<(preview: LibraryPreview) => void>();
 
   ping(message: string): Promise<PingResult> {
     this.pingMessages.push(message);
@@ -102,6 +122,56 @@ export class FakeBridge implements Bridge {
     return settle(this.saveGrooveResult);
   }
 
+  previewGroove(id: string): Promise<LibraryActionResult> {
+    this.previewedIds.push(id);
+    return settle(this.libraryActionResult);
+  }
+
+  stopPreview(): Promise<LibraryActionResult> {
+    this.stopPreviewCalls += 1;
+    return settle(this.libraryActionResult);
+  }
+
+  useGroove(id: string): Promise<LibraryActionResult> {
+    this.usedIds.push(id);
+    return settle(this.libraryActionResult);
+  }
+
+  importGrooves(request: ImportRequest): Promise<ImportGroovesResult> {
+    this.importRequests.push(request);
+    return settle(this.importGroovesResult);
+  }
+
+  renameGroove(id: string, name: string): Promise<LibraryActionResult> {
+    this.renames.push({ id, name });
+    return settle(this.libraryActionResult);
+  }
+
+  removeGroove(id: string): Promise<LibraryActionResult> {
+    this.removedIds.push(id);
+    return settle(this.libraryActionResult);
+  }
+
+  onGrooveLibrary(listener: (library: GrooveLibrary) => void): () => void {
+    return subscribe(this.grooveLibraryListeners, listener);
+  }
+
+  onLibraryPreview(listener: (preview: LibraryPreview) => void): () => void {
+    return subscribe(this.libraryPreviewListeners, listener);
+  }
+
+  emitGrooveLibrary(library: GrooveLibrary): void {
+    this.grooveLibraryListeners.forEach((listener) => {
+      listener(library);
+    });
+  }
+
+  emitLibraryPreview(preview: LibraryPreview): void {
+    this.libraryPreviewListeners.forEach((listener) => {
+      listener(preview);
+    });
+  }
+
   onGrooveState(listener: (state: GrooveState) => void): () => void {
     return subscribe(this.grooveStateListeners, listener);
   }
@@ -138,7 +208,9 @@ export class FakeBridge implements Bridge {
       this.kitStateListeners.size +
       this.grooveStateListeners.size +
       this.transportStateListeners.size +
-      this.playheadListeners.size
+      this.playheadListeners.size +
+      this.grooveLibraryListeners.size +
+      this.libraryPreviewListeners.size
     );
   }
 

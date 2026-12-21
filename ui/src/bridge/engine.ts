@@ -1,7 +1,7 @@
 import { useAppStore } from '../store/appStore';
 import type { Bridge } from './bridge';
 import { newPattern } from '../features/editor/gridModel';
-import type { Pattern, TransportUpdate } from './messages';
+import type { ImportRequest, Pattern, TransportUpdate } from './messages';
 
 // The bridge lives outside React and writes engine state into the store.
 let activeBridge: Bridge | null = null;
@@ -19,6 +19,8 @@ export function connectEngine(bridge: Bridge): () => void {
   const stopGrooveState = bridge.onGrooveState(store.grooveStateReceived);
   const stopTransportState = bridge.onTransportState(store.transportStateReceived);
   const stopPlayhead = bridge.onPlayhead(store.playheadReceived);
+  const stopGrooveLibrary = bridge.onGrooveLibrary(store.grooveLibraryReceived);
+  const stopLibraryPreview = bridge.onLibraryPreview(store.libraryPreviewReceived);
 
   bridge.notifyUiReady().catch(() => {
     store.engineUnavailable();
@@ -30,6 +32,8 @@ export function connectEngine(bridge: Bridge): () => void {
     stopGrooveState();
     stopTransportState();
     stopPlayhead();
+    stopGrooveLibrary();
+    stopLibraryPreview();
     if (activeBridge === bridge) activeBridge = null;
   };
 }
@@ -218,4 +222,66 @@ export async function saveGroove(): Promise<void> {
       return result.ok ? null : result.error;
     },
   );
+}
+
+/** Runs a library action and records its outcome in the store. */
+function runLibraryAction(action: (bridge: Bridge) => Promise<string | null>): Promise<void> {
+  const store = useAppStore.getState();
+  return runAction(
+    { succeeded: store.libraryActionSucceeded, failed: store.libraryActionFailed },
+    action,
+  );
+}
+
+/** Plays a library groove in place of the pattern, or ends the preview if it is already playing.
+    Pending edits go out first: an edit that arrives during a preview ends it. */
+export async function togglePreview(id: string): Promise<void> {
+  if (useAppStore.getState().previewId === id) return stopPreview();
+  await flushPatternSync();
+  return runLibraryAction(async (bridge) => {
+    const result = await bridge.previewGroove(id);
+    return result.ok ? null : result.error;
+  });
+}
+
+/** Ends the preview; the editor's pattern plays again. */
+export function stopPreview(): Promise<void> {
+  return runLibraryAction(async (bridge) => {
+    const result = await bridge.stopPreview();
+    return result.ok ? null : result.error;
+  });
+}
+
+/** Loads a library groove into the editor; the engine answers with a groove state event. */
+export async function loadLibraryGroove(id: string): Promise<void> {
+  await flushPatternSync();
+  return runLibraryAction(async (bridge) => {
+    const result = await bridge.useGroove(id);
+    return result.ok ? null : result.error;
+  });
+}
+
+/** Opens the file dialog and files the chosen MIDI files under the style and part. */
+export function importGrooves(request: ImportRequest): Promise<void> {
+  const store = useAppStore.getState();
+  return runLibraryAction(async (bridge) => {
+    const result = await bridge.importGrooves(request);
+    if (!result.ok) return result.error;
+    if (!result.cancelled) store.importFinished(result.imported, result.errors);
+    return null;
+  });
+}
+
+export function renameGroove(id: string, name: string): Promise<void> {
+  return runLibraryAction(async (bridge) => {
+    const result = await bridge.renameGroove(id, name);
+    return result.ok ? null : result.error;
+  });
+}
+
+export function removeGroove(id: string): Promise<void> {
+  return runLibraryAction(async (bridge) => {
+    const result = await bridge.removeGroove(id);
+    return result.ok ? null : result.error;
+  });
 }
