@@ -2,6 +2,7 @@ include (Catch)
 
 add_executable (EngineTests
     engine/bridge/BridgeMessagesTests.cpp
+    engine/bridge/PatternMessagesTests.cpp
     engine/bridge/TransportMessagesTests.cpp
     engine/DrumEngineGoldenTests.cpp
     engine/DrumEngineTests.cpp

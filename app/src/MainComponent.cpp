@@ -3,6 +3,7 @@
 #include "WebUi.h"
 
 #include <dc/engine/sequencer/MidiGrooveReader.h>
+#include <dc/engine/sequencer/MidiGrooveWriter.h>
 
 #include <span>
 
@@ -101,6 +102,10 @@ namespace dc::app
                                  { handleChooseGroove (complete); })
             .withNativeFunction (bridge::nativeFunctions::updateTransport, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleUpdateTransport (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setPattern, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetPattern (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::saveGroove, [this] (const juce::Array<juce::var>&, const auto& complete)
+                                 { handleSaveGroove (complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -280,6 +285,10 @@ namespace dc::app
             static_cast<void> (engine.setGrooveVolume (*update.grooveVolume));
         if (update.metronomeVolume.has_value())
             static_cast<void> (engine.setMetronomeVolume (*update.metronomeVolume));
+        if (update.humanizeTiming.has_value())
+            static_cast<void> (engine.setHumanizeTiming (*update.humanizeTiming));
+        if (update.humanizeVelocity.has_value())
+            static_cast<void> (engine.setHumanizeVelocity (*update.humanizeVelocity));
 
         saveTransportPreferences();
 
@@ -334,23 +343,97 @@ namespace dc::app
             return;
         }
 
-        auto groove = std::make_unique<Groove> (std::move (*result.groove));
-
-        grooveState.status = bridge::GrooveStatus::ready;
-        grooveState.name = groove->name;
-        grooveState.bars = groove->lengthInTicks / ticksPerBar (groove->timeSignature);
-        grooveState.notes = bridge::grooveNotes (*groove);
-        grooveState.warnings = std::move (result.warnings);
-        grooveState.error.clear();
-
         // Tempo and time signature start from the file; the user changes them freely afterwards.
-        static_cast<void> (engine.setTempo (groove->bpm));
-        static_cast<void> (engine.setTimeSignature (groove->timeSignature));
-        engine.setGroove (std::move (groove));
+        static_cast<void> (engine.setTempo (result.groove->bpm));
+        static_cast<void> (engine.setTimeSignature (result.groove->timeSignature));
+        usePattern (std::move (*result.groove), false);
+        grooveState.warnings = std::move (result.warnings);
         settings.setGrooveFile (midiFile);
 
         emitGrooveState();
         emitTransportState();
+    }
+
+    void MainComponent::usePattern (Groove groove, bool edited)
+    {
+        grooveState.status = bridge::GrooveStatus::ready;
+        grooveState.name = groove.name;
+        grooveState.bars = groove.lengthInTicks / ticksPerBar (groove.timeSignature);
+        grooveState.notes = bridge::grooveNotes (groove);
+        grooveState.warnings.clear();
+        grooveState.error.clear();
+        grooveState.hits = groove.hits;
+        grooveState.lengthInTicks = groove.lengthInTicks;
+        grooveState.timeSignature = groove.timeSignature;
+        grooveState.edited = edited;
+
+        engine.setGroove (std::make_unique<Groove> (groove));
+        pattern = std::move (groove);
+    }
+
+    void MainComponent::handleSetPattern (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        auto parsed = bridge::parseSetPatternArgs (args);
+
+        if (! parsed.groove.has_value())
+        {
+            complete (failure (parsed.error));
+            return;
+        }
+
+        // The UI owns the pattern while editing, so no grooveState goes back (docs/PLAN_M3.md).
+        usePattern (std::move (*parsed.groove), true);
+        complete (makeObject ({ { "ok", true } }));
+    }
+
+    void MainComponent::handleSaveGroove (const Completion& complete)
+    {
+        if (! pattern.has_value())
+        {
+            complete (failure ("there is no pattern to save"));
+            return;
+        }
+
+        if (saveChooser != nullptr)
+        {
+            complete (failure ("a file dialog is already open"));
+            return;
+        }
+
+        const auto folder = settings.grooveFile().getParentDirectory();
+        const auto suggestion = folder.getChildFile (juce::File::createLegalFileName (pattern->name.empty() ? "Untitled" : pattern->name)).withFileExtension ("mid");
+        saveChooser = std::make_unique<juce::FileChooser> ("Save the groove as a MIDI file", suggestion, "*.mid;*.midi");
+
+        constexpr auto chooserFlags = static_cast<int> (static_cast<unsigned> (juce::FileBrowserComponent::saveMode)
+                                                        | static_cast<unsigned> (juce::FileBrowserComponent::canSelectFiles)
+                                                        | static_cast<unsigned> (juce::FileBrowserComponent::warnAboutOverwriting));
+        saveChooser->launchAsync (chooserFlags, [this, complete] (const juce::FileChooser& chooser)
+                                  {
+            const auto file = chooser.getResult();
+            const auto cancelled = file == juce::File();
+            const auto error = cancelled ? std::string {} : saveGroove (file);
+
+            complete (error.empty() ? makeObject ({ { "ok", true }, { "cancelled", cancelled } }) : failure (error));
+            saveChooser.reset(); });
+    }
+
+    std::string MainComponent::saveGroove (const juce::File& midiFile)
+    {
+        if (! pattern.has_value())
+            return "there is no pattern to save";
+
+        const auto target = midiFile.hasFileExtension ("mid;midi") ? midiFile : midiFile.withFileExtension ("mid");
+        const auto bytes = writeMidiGroove (*pattern, engine.transportSettings().bpm);
+
+        if (! target.replaceWithData (bytes.data(), bytes.size()))
+            return "could not write " + target.getFullPathName().toStdString();
+
+        pattern->name = target.getFileNameWithoutExtension().toStdString();
+        grooveState.name = pattern->name;
+        grooveState.edited = false;
+        settings.setGrooveFile (target);
+        emitGrooveState();
+        return {};
     }
 
     void MainComponent::restoreTransport()
@@ -361,6 +444,8 @@ namespace dc::app
         engine.setCountIn (preferences.countIn);
         static_cast<void> (engine.setGrooveVolume (preferences.grooveVolume));
         static_cast<void> (engine.setMetronomeVolume (preferences.metronomeVolume));
+        static_cast<void> (engine.setHumanizeTiming (preferences.humanizeTiming));
+        static_cast<void> (engine.setHumanizeVelocity (preferences.humanizeVelocity));
     }
 
     void MainComponent::saveTransportPreferences()
@@ -370,7 +455,9 @@ namespace dc::app
                                             .metronome = engine.metronomeEnabled(),
                                             .countIn = transport.countIn,
                                             .grooveVolume = engine.grooveVolume(),
-                                            .metronomeVolume = engine.metronomeVolume() });
+                                            .metronomeVolume = engine.metronomeVolume(),
+                                            .humanizeTiming = engine.humanizeTiming(),
+                                            .humanizeVelocity = engine.humanizeVelocity() });
     }
 
     void MainComponent::emitGrooveState()
@@ -393,7 +480,9 @@ namespace dc::app
                                              .settings = engine.transportSettings(),
                                              .metronome = engine.metronomeEnabled(),
                                              .grooveVolume = engine.grooveVolume(),
-                                             .metronomeVolume = engine.metronomeVolume() };
+                                             .metronomeVolume = engine.metronomeVolume(),
+                                             .humanizeTiming = engine.humanizeTiming(),
+                                             .humanizeVelocity = engine.humanizeVelocity() };
         browser.emitEventIfBrowserIsVisible (bridge::events::transportState, bridge::transportStateToVar (state));
     }
 
@@ -416,7 +505,8 @@ namespace dc::app
         if (position.playing != lastPlayingSent || position.countingIn != lastCountingInSent)
             emitTransportState();
 
-        if (position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
+        // While playing, every tick moves the editor's playhead line; stopped, only changes count.
+        if (position.playing || position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
             || position.bar != lastPlayhead.bar || position.beat != lastPlayhead.beat)
             emitPlayhead (position);
     }

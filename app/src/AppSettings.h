@@ -15,6 +15,8 @@ namespace dc::app
         bool countIn = false;
         float grooveVolume = 1.0f;
         float metronomeVolume = 1.0f;
+        float humanizeTiming = 0.0f;
+        float humanizeVelocity = 0.0f;
     };
 
     /** Settings that survive a restart: the audio device setup, the last kit and groove, and the

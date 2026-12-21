@@ -14,6 +14,8 @@ namespace dc::app
         constexpr const char* countInKey = "countIn";
         constexpr const char* grooveVolumeKey = "grooveVolume";
         constexpr const char* metronomeVolumeKey = "metronomeVolume";
+        constexpr const char* humanizeTimingKey = "humanizeTiming";
+        constexpr const char* humanizeVelocityKey = "humanizeVelocity";
 
         float volumeOr (const juce::PropertiesFile& file, const char* key, float fallback)
         {
@@ -91,7 +93,9 @@ namespace dc::app
                  .metronome = settings.getBoolValue (metronomeKey, defaults.metronome),
                  .countIn = settings.getBoolValue (countInKey, defaults.countIn),
                  .grooveVolume = volumeOr (settings, grooveVolumeKey, defaults.grooveVolume),
-                 .metronomeVolume = volumeOr (settings, metronomeVolumeKey, defaults.metronomeVolume) };
+                 .metronomeVolume = volumeOr (settings, metronomeVolumeKey, defaults.metronomeVolume),
+                 .humanizeTiming = volumeOr (settings, humanizeTimingKey, defaults.humanizeTiming),
+                 .humanizeVelocity = volumeOr (settings, humanizeVelocityKey, defaults.humanizeVelocity) };
     }
 
     void AppSettings::setTransportPreferences (const TransportPreferences& preferences)
@@ -102,6 +106,8 @@ namespace dc::app
         settings.setValue (countInKey, preferences.countIn);
         settings.setValue (grooveVolumeKey, static_cast<double> (preferences.grooveVolume));
         settings.setValue (metronomeVolumeKey, static_cast<double> (preferences.metronomeVolume));
+        settings.setValue (humanizeTimingKey, static_cast<double> (preferences.humanizeTiming));
+        settings.setValue (humanizeVelocityKey, static_cast<double> (preferences.humanizeVelocity));
         settings.saveIfNeeded();
     }
 } // namespace dc::app

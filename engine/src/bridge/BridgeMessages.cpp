@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <set>
+#include <utility>
 
 namespace dc::bridge
 {
@@ -86,6 +87,10 @@ namespace dc::bridge
                 return volume (update.grooveVolume);
             if (name == juce::Identifier ("metronomeVolume"))
                 return volume (update.metronomeVolume);
+            if (name == juce::Identifier ("humanizeTiming"))
+                return volume (update.humanizeTiming);
+            if (name == juce::Identifier ("humanizeVelocity"))
+                return volume (update.humanizeVelocity);
 
             if (name == juce::Identifier ("bpm"))
             {
@@ -120,6 +125,45 @@ namespace dc::bridge
 
             if (warnings.size() > sent)
                 result.add ("... and " + juce::String (warnings.size() - sent) + " more warnings");
+
+            return result;
+        }
+
+        /** A whole number within [minimum, maximum] as a 64-bit value (ticks can exceed int). */
+        std::optional<std::int64_t> wholeTickInRange (const juce::var& value, std::int64_t minimum, std::int64_t maximum)
+        {
+            if (! isNumber (value))
+                return std::nullopt;
+
+            const auto number = static_cast<double> (value);
+
+            if (std::floor (number) != number || number < static_cast<double> (minimum) || number > static_cast<double> (maximum))
+                return std::nullopt;
+
+            return static_cast<std::int64_t> (number);
+        }
+
+        juce::var timeSignatureToVar (TimeSignature value)
+        {
+            const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+            object->setProperty ("numerator", value.numerator);
+            object->setProperty ("denominator", value.denominator);
+            return juce::var { object.get() };
+        }
+
+        juce::var hitsToVar (const std::vector<GrooveHit>& hits)
+        {
+            juce::Array<juce::var> result;
+            result.ensureStorageAllocated (static_cast<int> (hits.size()));
+
+            for (const auto& hit : hits)
+            {
+                const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+                object->setProperty ("tick", static_cast<juce::int64> (hit.tick));
+                object->setProperty ("note", hit.note);
+                object->setProperty ("velocity", hit.velocity);
+                result.add (juce::var { object.get() });
+            }
 
             return result;
         }
@@ -225,25 +269,27 @@ namespace dc::bridge
         object->setProperty ("notes", toArray (state.notes));
         object->setProperty ("warnings", warningsToArray (state.warnings));
         object->setProperty ("error", juce::String (state.error));
+        object->setProperty ("hits", hitsToVar (state.hits));
+        object->setProperty ("lengthInTicks", static_cast<juce::int64> (state.lengthInTicks));
+        object->setProperty ("timeSignature", timeSignatureToVar (state.timeSignature));
+        object->setProperty ("edited", state.edited);
         return juce::var { object.get() };
     }
 
     juce::var transportStateToVar (const TransportState& state)
     {
-        const juce::DynamicObject::Ptr timeSignature { new juce::DynamicObject() };
-        timeSignature->setProperty ("numerator", state.settings.timeSignature.numerator);
-        timeSignature->setProperty ("denominator", state.settings.timeSignature.denominator);
-
         const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
         object->setProperty ("playing", state.playing);
         object->setProperty ("countingIn", state.countingIn);
         object->setProperty ("bpm", state.settings.bpm);
-        object->setProperty ("timeSignature", juce::var { timeSignature.get() });
+        object->setProperty ("timeSignature", timeSignatureToVar (state.settings.timeSignature));
         object->setProperty ("loop", state.settings.loop);
         object->setProperty ("metronome", state.metronome);
         object->setProperty ("countIn", state.settings.countIn);
         object->setProperty ("grooveVolume", static_cast<double> (state.grooveVolume));
         object->setProperty ("metronomeVolume", static_cast<double> (state.metronomeVolume));
+        object->setProperty ("humanizeTiming", static_cast<double> (state.humanizeTiming));
+        object->setProperty ("humanizeVelocity", static_cast<double> (state.humanizeVelocity));
         return juce::var { object.get() };
     }
 
@@ -254,7 +300,64 @@ namespace dc::bridge
         object->setProperty ("countingIn", position.countingIn);
         object->setProperty ("bar", static_cast<juce::int64> (position.bar));
         object->setProperty ("beat", position.beat);
+        object->setProperty ("tick", position.tick);
         return juce::var { object.get() };
+    }
+
+    PatternParseResult parseSetPatternArgs (const juce::Array<juce::var>& args)
+    {
+        const auto fail = [] (const std::string& message)
+        { return PatternParseResult { .groove = std::nullopt, .error = "setPattern: " + message }; };
+
+        const auto* const object = args.size() == 1 ? args[0].getDynamicObject() : nullptr;
+
+        if (object == nullptr)
+            return fail ("expects one object");
+
+        const auto& name = object->getProperty ("name");
+
+        if (! name.isString() || name.toString().length() > maxPatternNameLength)
+            return fail ("the name must be a string of at most 200 characters");
+
+        const auto timeSignature = parseTimeSignature (object->getProperty ("timeSignature"));
+
+        if (! timeSignature.has_value())
+            return fail ("invalid time signature");
+
+        const auto bar = ticksPerBar (*timeSignature);
+        const auto length = wholeTickInRange (object->getProperty ("lengthInTicks"), bar, maxGrooveBars * bar);
+
+        if (! length.has_value() || *length % bar != 0)
+            return fail ("the length must be 1 to 64 whole bars");
+
+        const auto* const hitList = object->getProperty ("hits").getArray();
+
+        if (hitList == nullptr)
+            return fail ("hits must be an array");
+
+        if (std::cmp_greater (hitList->size(), maxGrooveHits))
+            return fail ("more than " + std::to_string (maxGrooveHits) + " hits");
+
+        Groove groove;
+        groove.name = name.toString().toStdString();
+        groove.lengthInTicks = *length;
+        groove.timeSignature = *timeSignature;
+        groove.hits.reserve (static_cast<std::size_t> (hitList->size()));
+
+        for (const auto& item : *hitList)
+        {
+            const auto tick = wholeTickInRange (item["tick"], 0, *length - 1);
+            const auto note = wholeNumberInRange (item["note"], 0, 127);
+            const auto velocity = wholeNumberInRange (item["velocity"], 1, 127);
+
+            if (! item.isObject() || ! tick.has_value() || ! note.has_value() || ! velocity.has_value())
+                return fail ("each hit needs a tick within the pattern, a note (0-127) and a velocity (1-127)");
+
+            groove.hits.push_back ({ .tick = *tick, .note = *note, .velocity = *velocity });
+        }
+
+        std::ranges::stable_sort (groove.hits, {}, &GrooveHit::tick);
+        return { .groove = std::move (groove), .error = {} };
     }
 
     std::vector<int> grooveNotes (const Groove& groove)
