@@ -11,6 +11,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Groove.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/MidiGrooveReader.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Sequencer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Kit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/KitLoader.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/RegionSelector.cpp"
