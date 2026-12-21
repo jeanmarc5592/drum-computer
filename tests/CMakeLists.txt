@@ -6,6 +6,7 @@ add_executable (EngineTests
     engine/GmDrumMapTests.cpp
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
+    engine/sequencer/MidiGrooveReaderTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/RegionSelectorTests.cpp
     engine/sampler/SamplerGoldenTests.cpp
