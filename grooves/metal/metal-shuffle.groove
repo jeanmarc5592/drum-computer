@@ -1,0 +1,10 @@
+name: Metal shuffle
+style: Metal
+part: Verse
+bpm: 120
+time: 4/4
+grid: 1/8T
+
+hihat x.x x.x x.x x.x | x.x x.x x.x x.x
+snare ... X.. ... X.. | ... X.. ... X..
+kick  x.. ..x x.. ..x | x.. ..x x.. ..x

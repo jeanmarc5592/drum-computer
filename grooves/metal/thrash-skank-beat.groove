@@ -1,0 +1,11 @@
+# Kick on the beat, snare on the offbeat 8ths.
+name: Thrash skank beat
+style: Metal
+part: Verse
+bpm: 200
+time: 4/4
+grid: 1/16
+
+hihat x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare ..X. ..X. ..X. ..X. | ..X. ..X. ..X. ..X.
+kick  x... x... x... x... | x... x... x... x...

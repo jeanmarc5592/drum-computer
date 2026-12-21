@@ -1,0 +1,12 @@
+name: Tom run with double kick
+style: Metal
+part: Fill
+bpm: 160
+time: 4/4
+grid: 1/16
+
+tom1  .... xxxx .... ....
+tom2  .... .... xxxx ....
+floor .... .... .... xxxX
+snare xxxx .... .... ....
+kick  xxxx xxxx xxxx xxxx

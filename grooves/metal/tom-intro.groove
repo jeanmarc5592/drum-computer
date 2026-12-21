@@ -1,0 +1,10 @@
+name: Tom intro
+style: Metal
+part: Intro
+bpm: 110
+time: 4/4
+grid: 1/16
+
+tom2  ..x. ..x. ..x. ..x. | ..x. ..x. ..x. ..x.
+floor x... x... x... x... | x... x... x... x...
+kick  x... .... x... .... | x... .... x... ....

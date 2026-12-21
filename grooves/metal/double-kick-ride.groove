@@ -1,0 +1,11 @@
+name: Double kick with ride
+style: Metal
+part: Chorus
+bpm: 170
+time: 4/4
+grid: 1/16
+
+crash1 x... .... .... .... | .... .... .... ....
+ride   .... x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare  .... X... .... X... | .... X... .... X...
+kick   xxxx xxxx xxxx xxxx | xxxx xxxx xxxx xxxx

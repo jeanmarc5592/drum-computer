@@ -1,0 +1,10 @@
+name: Blast beat (ride with snare)
+style: Metal
+part: Chorus
+bpm: 200
+time: 4/4
+grid: 1/16
+
+ride  .x.x .x.x .x.x .x.x | .x.x .x.x .x.x .x.x
+snare .x.x .x.x .x.x .x.x | .x.x .x.x .x.x .x.x
+kick  x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.

@@ -1,0 +1,11 @@
+name: Triplet tom fill
+style: Metal
+part: Fill
+bpm: 130
+time: 4/4
+grid: 1/16T
+
+tom1  ...... xxxxxx ...... ......
+tom2  ...... ...... xxxxxx ......
+floor ...... ...... ...... xxxxxX
+snare xxxxxx ...... ...... ......

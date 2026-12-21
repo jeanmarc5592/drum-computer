@@ -1,0 +1,10 @@
+name: Snare and floor unison
+style: Metal
+part: Fill
+bpm: 130
+time: 4/4
+grid: 1/16
+
+floor x.x. x.x. xxxx xxxX
+snare x.x. x.x. xxxx xxxX
+kick  x... x... x... x...

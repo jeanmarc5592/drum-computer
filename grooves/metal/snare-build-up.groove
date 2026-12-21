@@ -1,0 +1,9 @@
+name: Snare build-up
+style: Metal
+part: Intro
+bpm: 120
+time: 4/4
+grid: 1/16
+
+snare x... x... x... x... | x.x. x.x. xxxx XXXX
+kick  x... .... .... .... | x... .... .... ....

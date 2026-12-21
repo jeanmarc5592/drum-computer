@@ -1,0 +1,9 @@
+name: Crash ending
+style: Metal
+part: Ending
+bpm: 120
+time: 4/4
+grid: 1/16
+
+crash1 X... .... .... ....
+kick   X... .... .... ....

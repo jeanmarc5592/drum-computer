@@ -1,0 +1,10 @@
+name: Double kick 16ths
+style: Metal
+part: Verse
+bpm: 160
+time: 4/4
+grid: 1/16
+
+hihat x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare .... X... .... X... | .... X... .... X...
+kick  xxxx xxxx xxxx xxxx | xxxx xxxx xxxx xxxx

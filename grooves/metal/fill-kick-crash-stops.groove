@@ -1,0 +1,10 @@
+name: Kick and crash stops
+style: Metal
+part: Fill
+bpm: 120
+time: 4/4
+grid: 1/16
+
+crash1 x... ..x. .... x...
+snare  .... .... xxxx ....
+kick   x... ..x. .... x...

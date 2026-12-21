@@ -2,6 +2,146 @@
   "version": 1,
   "grooves": [
     {
+      "id": "crash-accent-breakdown",
+      "name": "Breakdown with crash accents",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 95.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/crash-accent-breakdown.mid"
+    },
+    {
+      "id": "chug-breakdown",
+      "name": "Chug breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/chug-breakdown.mid"
+    },
+    {
+      "id": "double-kick-breakdown",
+      "name": "Double kick breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-breakdown.mid"
+    },
+    {
+      "id": "half-time-breakdown",
+      "name": "Half-time breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 80.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-breakdown.mid"
+    },
+    {
+      "id": "stop-start-breakdown",
+      "name": "Stop-start breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/stop-start-breakdown.mid"
+    },
+    {
+      "id": "floor-tom-bridge",
+      "name": "Floor tom bridge",
+      "style": "Metal",
+      "part": "Bridge",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/floor-tom-bridge.mid"
+    },
+    {
+      "id": "ghost-note-bridge",
+      "name": "Ghost note bridge",
+      "style": "Metal",
+      "part": "Bridge",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ghost-note-bridge.mid"
+    },
+    {
+      "id": "tom-pulse-bridge",
+      "name": "Tom pulse bridge",
+      "style": "Metal",
+      "part": "Bridge",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/tom-pulse-bridge.mid"
+    },
+    {
+      "id": "big-chorus",
+      "name": "Big chorus",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/big-chorus.mid"
+    },
+    {
+      "id": "blast-beat-ride-with-snare",
+      "name": "Blast beat (ride with snare)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-ride-with-snare.mid"
+    },
+    {
       "id": "blast-beat-traditional",
       "name": "Blast beat (traditional)",
       "style": "Metal",
@@ -14,6 +154,580 @@
       "bars": 2,
       "source": "own",
       "file": "midi/blast-beat-traditional.mid"
+    },
+    {
+      "id": "blast-beat-bomb",
+      "name": "Bomb blast",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 190.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-bomb.mid"
+    },
+    {
+      "id": "china-groove",
+      "name": "China groove",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/china-groove.mid"
+    },
+    {
+      "id": "d-beat-crash",
+      "name": "D-beat (crash)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 190.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/d-beat-crash.mid"
+    },
+    {
+      "id": "double-kick-ride",
+      "name": "Double kick with ride",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-ride.mid"
+    },
+    {
+      "id": "gallop-crash",
+      "name": "Gallop (crash)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 180.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/gallop-crash.mid"
+    },
+    {
+      "id": "half-time-chorus",
+      "name": "Half-time chorus",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 90.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-chorus.mid"
+    },
+    {
+      "id": "blast-beat-hammer",
+      "name": "Hammer blast",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 220.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-hammer.mid"
+    },
+    {
+      "id": "open-hat-drive",
+      "name": "Open hi-hat drive",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 150.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/open-hat-drive.mid"
+    },
+    {
+      "id": "thrash-skank-crash",
+      "name": "Thrash skank beat (crash)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/thrash-skank-crash.mid"
+    },
+    {
+      "id": "ending-big",
+      "name": "Big ending",
+      "style": "Metal",
+      "part": "Ending",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ending-big.mid"
+    },
+    {
+      "id": "ending-crash",
+      "name": "Crash ending",
+      "style": "Metal",
+      "part": "Ending",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/ending-crash.mid"
+    },
+    {
+      "id": "fill-double-kick-snare",
+      "name": "Double kick under snare accents",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-double-kick-snare.mid"
+    },
+    {
+      "id": "fill-half-bar",
+      "name": "Half-bar fill",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-half-bar.mid"
+    },
+    {
+      "id": "fill-kick-crash-stops",
+      "name": "Kick and crash stops",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-kick-crash-stops.mid"
+    },
+    {
+      "id": "fill-snare-16ths",
+      "name": "Snare 16ths",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-snare-16ths.mid"
+    },
+    {
+      "id": "fill-snare-floor-unison",
+      "name": "Snare and floor unison",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-snare-floor-unison.mid"
+    },
+    {
+      "id": "fill-tom-run",
+      "name": "Tom run",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-tom-run.mid"
+    },
+    {
+      "id": "fill-tom-run-double-kick",
+      "name": "Tom run with double kick",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 160.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-tom-run-double-kick.mid"
+    },
+    {
+      "id": "fill-triplets",
+      "name": "Triplet tom fill",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-triplets.mid"
+    },
+    {
+      "id": "hihat-count-in",
+      "name": "Hi-hat count-in",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/hihat-count-in.mid"
+    },
+    {
+      "id": "ride-intro",
+      "name": "Ride intro",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ride-intro.mid"
+    },
+    {
+      "id": "snare-build-up",
+      "name": "Snare build-up",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/snare-build-up.mid"
+    },
+    {
+      "id": "tom-intro",
+      "name": "Tom intro",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/tom-intro.mid"
+    },
+    {
+      "id": "d-beat",
+      "name": "D-beat",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 180.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/d-beat.mid"
+    },
+    {
+      "id": "doom-6-8",
+      "name": "Doom in 6/8",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 70.0,
+      "timeSignature": {
+        "numerator": 6,
+        "denominator": 8
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/doom-6-8.mid"
+    },
+    {
+      "id": "double-kick-16ths",
+      "name": "Double kick 16ths",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 160.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-16ths.mid"
+    },
+    {
+      "id": "double-kick-skank",
+      "name": "Double kick skank",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 190.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-skank.mid"
+    },
+    {
+      "id": "double-kick-triplets",
+      "name": "Double kick triplets",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-triplets.mid"
+    },
+    {
+      "id": "gallop",
+      "name": "Gallop",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/gallop.mid"
+    },
+    {
+      "id": "groove-metal-syncopation",
+      "name": "Groove metal syncopation",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/groove-metal-syncopation.mid"
+    },
+    {
+      "id": "half-time-sludge",
+      "name": "Half-time sludge",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 80.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-sludge.mid"
+    },
+    {
+      "id": "half-time-double-kick",
+      "name": "Half-time with double kick",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-double-kick.mid"
+    },
+    {
+      "id": "heavy-groove",
+      "name": "Heavy groove",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/heavy-groove.mid"
+    },
+    {
+      "id": "metal-shuffle",
+      "name": "Metal shuffle",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/metal-shuffle.mid"
+    },
+    {
+      "id": "metal-waltz",
+      "name": "Metal waltz",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 160.0,
+      "timeSignature": {
+        "numerator": 3,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/metal-waltz.mid"
+    },
+    {
+      "id": "prog-7-8-double-kick",
+      "name": "Prog 7/8 with double kick",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 7,
+        "denominator": 8
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/prog-7-8-double-kick.mid"
+    },
+    {
+      "id": "prog-7-8",
+      "name": "Prog groove in 7/8",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 7,
+        "denominator": 8
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/prog-7-8.mid"
+    },
+    {
+      "id": "reverse-gallop",
+      "name": "Reverse gallop",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/reverse-gallop.mid"
+    },
+    {
+      "id": "ride-groove",
+      "name": "Ride groove",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ride-groove.mid"
+    },
+    {
+      "id": "thrash-skank-beat",
+      "name": "Thrash skank beat",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/thrash-skank-beat.mid"
+    },
+    {
+      "id": "waltz-double-kick",
+      "name": "Waltz with double kick",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 150.0,
+      "timeSignature": {
+        "numerator": 3,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/waltz-double-kick.mid"
     }
   ]
 }

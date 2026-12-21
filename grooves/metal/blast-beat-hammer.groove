@@ -1,0 +1,11 @@
+# Cymbal, snare and kick together on every 8th.
+name: Hammer blast
+style: Metal
+part: Chorus
+bpm: 220
+time: 4/4
+grid: 1/8
+
+crash1 xxxxxxxx | xxxxxxxx
+snare  xxxxxxxx | xxxxxxxx
+kick   xxxxxxxx | xxxxxxxx

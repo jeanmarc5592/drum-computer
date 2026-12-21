@@ -1,0 +1,11 @@
+# Counted 2 + 2 + 3 eighths.
+name: Prog groove in 7/8
+style: Metal
+part: Verse
+bpm: 130
+time: 7/8
+grid: 1/16
+
+hihat x.x. x.x. x.x.x. | x.x. x.x. x.x.x.
+snare .... X... .... X. | .... X... .... X.
+kick  x... .... x.x. .. | x... .... x.x. ..

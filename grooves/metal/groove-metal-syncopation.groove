@@ -1,0 +1,10 @@
+name: Groove metal syncopation
+style: Metal
+part: Verse
+bpm: 100
+time: 4/4
+grid: 1/16
+
+hihat x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare .... X... .... X... | .... X... .... X...
+kick  x.xx ...x .xx. x... | x... .xx. ..x. xx.x

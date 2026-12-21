@@ -1,0 +1,10 @@
+name: Double kick triplets
+style: Metal
+part: Verse
+bpm: 140
+time: 4/4
+grid: 1/16T
+
+hihat x..... x..... x..... x..... | x..... x..... x..... x.....
+snare ...... X..... ...... X..... | ...... X..... ...... X.....
+kick  xxxxxx xxxxxx xxxxxx xxxxxx | xxxxxx xxxxxx xxxxxx xxxxxx

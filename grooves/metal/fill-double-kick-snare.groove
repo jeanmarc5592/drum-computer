@@ -1,0 +1,9 @@
+name: Double kick under snare accents
+style: Metal
+part: Fill
+bpm: 170
+time: 4/4
+grid: 1/16
+
+snare X..X ..X. .X.. X.X.
+kick  xxxx xxxx xxxx xxxx

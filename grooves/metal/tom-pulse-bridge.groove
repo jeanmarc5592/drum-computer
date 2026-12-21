@@ -1,0 +1,10 @@
+name: Tom pulse bridge
+style: Metal
+part: Bridge
+bpm: 100
+time: 4/4
+grid: 1/16
+
+tom2  .... x... .... x... | .... x... .... x...
+floor x..x ..x. x..x ..x. | x..x ..x. x..x ..x.
+kick  x... ..x. x... ..x. | x... ..x. x... ..x.
