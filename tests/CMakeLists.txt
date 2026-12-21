@@ -5,6 +5,7 @@ add_executable (EngineTests
     engine/MusicalTimeTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/RegionSelectorTests.cpp
+    engine/sampler/SamplerGoldenTests.cpp
     engine/sampler/SamplerTests.cpp
     engine/sampler/SoundMathTests.cpp
     engine/sampler/VoiceTests.cpp
@@ -17,6 +18,8 @@ target_compile_definitions (EngineTests PRIVATE
     JUCE_USE_CURL=0
     JUCE_WEB_BROWSER=0
     DC_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
+
+target_include_directories (EngineTests PRIVATE support)
 
 target_link_libraries (EngineTests PRIVATE
     dc::engine
