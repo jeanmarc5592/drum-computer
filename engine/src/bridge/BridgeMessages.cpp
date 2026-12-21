@@ -367,4 +367,103 @@ namespace dc::bridge
             notes.insert (hit.note);
         return { notes.begin(), notes.end() };
     }
+    namespace
+    {
+        constexpr int maxRequestTextLength = 200;
+
+        /** The properties of the single object argument, if it has exactly the given names. */
+        const juce::DynamicObject* objectWithExactly (const juce::Array<juce::var>& args, std::initializer_list<const char*> names)
+        {
+            const auto* const object = args.size() == 1 ? args[0].getDynamicObject() : nullptr;
+
+            if (object == nullptr || object->getProperties().size() != static_cast<int> (names.size()))
+                return nullptr;
+
+            for (const auto* const name : names)
+                if (! object->hasProperty (name))
+                    return nullptr;
+
+            return object;
+        }
+
+        std::optional<std::string> shortString (const juce::var& value)
+        {
+            if (! value.isString() || value.toString().length() > maxRequestTextLength)
+                return std::nullopt;
+
+            return value.toString().toStdString();
+        }
+    } // namespace
+
+    std::optional<std::string> parseGrooveIdArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1)
+            return std::nullopt;
+
+        const auto id = shortString (args[0]);
+        return id.has_value() && isValidGrooveId (*id) ? id : std::nullopt;
+    }
+
+    std::optional<ImportRequest> parseImportGroovesArgs (const juce::Array<juce::var>& args)
+    {
+        const auto* const object = objectWithExactly (args, { "style", "part" });
+
+        if (object == nullptr)
+            return std::nullopt;
+
+        auto style = shortString (object->getProperty ("style"));
+        auto part = shortString (object->getProperty ("part"));
+
+        if (! style.has_value() || ! part.has_value())
+            return std::nullopt;
+
+        return ImportRequest { .style = std::move (*style), .part = std::move (*part) };
+    }
+
+    std::optional<RenameRequest> parseRenameGrooveArgs (const juce::Array<juce::var>& args)
+    {
+        const auto* const object = objectWithExactly (args, { "id", "name" });
+
+        if (object == nullptr)
+            return std::nullopt;
+
+        auto id = shortString (object->getProperty ("id"));
+        auto name = shortString (object->getProperty ("name"));
+
+        if (! id.has_value() || ! isValidGrooveId (*id) || ! name.has_value())
+            return std::nullopt;
+
+        return RenameRequest { .id = std::move (*id), .name = std::move (*name) };
+    }
+
+    juce::var grooveLibraryToVar (const std::vector<LibraryEntry>& entries, const std::vector<std::string>& problems)
+    {
+        juce::Array<juce::var> grooves;
+
+        for (const auto& entry : entries)
+        {
+            const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+            object->setProperty ("id", juce::String (entry.id));
+            object->setProperty ("name", juce::String (entry.name));
+            object->setProperty ("style", juce::String (entry.style));
+            object->setProperty ("part", juce::String (entry.part));
+            object->setProperty ("bpm", entry.bpm);
+            object->setProperty ("timeSignature", timeSignatureToVar (entry.timeSignature));
+            object->setProperty ("bars", static_cast<juce::int64> (entry.bars));
+            object->setProperty ("source", juce::String (entry.source));
+            grooves.add (juce::var { object.get() });
+        }
+
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("grooves", grooves);
+        object->setProperty ("problems", warningsToArray (problems));
+        return juce::var { object.get() };
+    }
+
+    juce::var libraryPreviewToVar (const std::string& previewId)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("id", juce::String (previewId));
+        return juce::var { object.get() };
+    }
 } // namespace dc::bridge
