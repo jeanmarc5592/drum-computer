@@ -18,7 +18,7 @@ _Last updated: 2026-12-21_
   - App: the audio output through `AudioDeviceManager`, with the device dialog and the setup saved. Kits load in the background with progress, and the last kit loads again on start.
   - Bridge: `chooseKit`, `triggerPad`, `openAudioSettings` and the `kitState` event. The UI has a kit panel and a GM pad grid with velocity from the click position.
   - A golden-file test (`tests/golden/sampler_synthetic_kit.wav`) and a sampler benchmark (64 voices, 256 samples: about 17 µs on an M-series Mac).
-- **M2 sequencer core** (in a draft PR, waiting for the check by ear):
+- **M2 sequencer core** (merged in PR #6):
   - MIDI groove import (`dc::readMidiGroove`): note-ons of all tracks (only channel 10 if it is used), converted to 960 PPQ; tempo and time signature from the file; length rounded up to whole bars. Files over 1 MB, SMPTE files and files without notes are rejected.
   - `Sequencer`: hits and metronome clicks on the exact sample, from the sample counter as the master clock. Loop on/off, a one-bar count-in, tempo changes that keep the musical position, time signature changes at the next bar line. Tested for block-size invariance and one hour without drift.
   - `Metronome`: synthesized clicks (1760 Hz accent, 1320 Hz beat).
@@ -94,8 +94,8 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 |---|---|
 | M0 Foundation & quality infrastructure | done (without branch protection, see known issues) |
 | M1 Make sound | done: `docs/PLAN_M1.md` |
-| M2 Sequencer core | in review: `docs/PLAN_M2.md` |
-| M3 Pattern editor | not started |
+| M2 Sequencer core | done: `docs/PLAN_M2.md` |
+| M3 Pattern editor | planned: `docs/PLAN_M3.md` |
 | M4 Groove library | not started |
 | M5 Song arranger | not started |
 | M6 Mixer, export, projects | not started |
