@@ -7,6 +7,8 @@ import {
   isKitState,
   isPingResult,
   isPlayhead,
+  isSaveGrooveResult,
+  isSetPatternResult,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -102,6 +104,10 @@ const readyGroove = {
   notes: [36, 38, 42],
   warnings: ['tempo changes are ignored'],
   error: '',
+  hits: [{ tick: 0, note: 36, velocity: 127 }],
+  lengthInTicks: 7680,
+  timeSignature: { numerator: 4, denominator: 4 },
+  edited: false,
 };
 
 describe('isGrooveState', () => {
@@ -118,6 +124,10 @@ describe('isGrooveState', () => {
     { ...readyGroove, notes: ['36'] },
     { ...readyGroove, warnings: 'none' },
     { ...readyGroove, error: undefined },
+    { ...readyGroove, hits: [{ tick: 0, note: 36 }] },
+    { ...readyGroove, lengthInTicks: '7680' },
+    { ...readyGroove, timeSignature: undefined },
+    { ...readyGroove, edited: 'no' },
   ])('rejects %j', (value) => {
     expect(isGrooveState(value)).toBe(false);
   });
@@ -133,6 +143,8 @@ const transport = {
   countIn: false,
   grooveVolume: 1,
   metronomeVolume: 0.5,
+  humanizeTiming: 0,
+  humanizeVelocity: 0.3,
 };
 
 describe('isTransportState', () => {
@@ -152,6 +164,8 @@ describe('isTransportState', () => {
     { ...transport, countIn: 'off' },
     { ...transport, grooveVolume: '1' },
     { ...transport, metronomeVolume: undefined },
+    { ...transport, humanizeTiming: '0' },
+    { ...transport, humanizeVelocity: undefined },
   ])('rejects %j', (value) => {
     expect(isTransportState(value)).toBe(false);
   });
@@ -159,14 +173,15 @@ describe('isTransportState', () => {
 
 describe('isPlayhead', () => {
   it('accepts a position', () => {
-    expect(isPlayhead({ playing: true, countingIn: false, bar: 3, beat: 1 })).toBe(true);
+    expect(isPlayhead({ playing: true, countingIn: false, bar: 3, beat: 1, tick: 960 })).toBe(true);
   });
 
   it.each([
     null,
-    { playing: true, countingIn: false, bar: 3 },
-    { playing: 'yes', countingIn: false, bar: 3, beat: 1 },
-    { playing: true, countingIn: false, bar: '3', beat: 1 },
+    { playing: true, countingIn: false, bar: 3, tick: 0 },
+    { playing: 'yes', countingIn: false, bar: 3, beat: 1, tick: 0 },
+    { playing: true, countingIn: false, bar: '3', beat: 1, tick: 0 },
+    { playing: true, countingIn: false, bar: 3, beat: 1 },
   ])('rejects %j', (value) => {
     expect(isPlayhead(value)).toBe(false);
   });
@@ -192,5 +207,28 @@ describe('isUpdateTransportResult', () => {
 
   it.each([null, {}, { ok: false }])('rejects %j', (value) => {
     expect(isUpdateTransportResult(value)).toBe(false);
+  });
+});
+
+describe('isSetPatternResult', () => {
+  it.each([{ ok: true }, { ok: false, error: 'invalid time signature' }])('accepts %j', (value) => {
+    expect(isSetPatternResult(value)).toBe(true);
+  });
+
+  it.each([null, {}, { ok: false }])('rejects %j', (value) => {
+    expect(isSetPatternResult(value)).toBe(false);
+  });
+});
+
+describe('isSaveGrooveResult', () => {
+  it.each([
+    { ok: true, cancelled: false },
+    { ok: false, error: 'could not write' },
+  ])('accepts %j', (value) => {
+    expect(isSaveGrooveResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true }, { ok: false }])('rejects %j', (value) => {
+    expect(isSaveGrooveResult(value)).toBe(false);
   });
 });

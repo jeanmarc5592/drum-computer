@@ -13,6 +13,15 @@ const ready: GrooveState = {
   notes: [36, 38, 42, 39],
   warnings: [],
   error: '',
+  hits: [
+    { tick: 0, note: 36, velocity: 100 },
+    { tick: 0, note: 42, velocity: 100 },
+    { tick: 960, note: 38, velocity: 100 },
+    { tick: 960, note: 39, velocity: 100 },
+  ],
+  lengthInTicks: 7680,
+  timeSignature: { numerator: 4, denominator: 4 },
+  edited: false,
 };
 
 const kit: KitState = {

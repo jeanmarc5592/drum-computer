@@ -190,6 +190,10 @@ const grooveReady: GrooveState = {
   notes: [36, 38],
   warnings: [],
   error: '',
+  hits: [],
+  lengthInTicks: 7680,
+  timeSignature: { numerator: 4, denominator: 4 },
+  edited: false,
 };
 
 describe('groove and transport events', () => {
@@ -198,7 +202,7 @@ describe('groove and transport events', () => {
     disconnect = connectEngine(bridge);
     bridge.emitGrooveState(grooveReady);
     bridge.emitTransportState({ ...defaultTransport, bpm: 96 });
-    bridge.emitPlayhead({ playing: true, countingIn: false, bar: 1, beat: 2 });
+    bridge.emitPlayhead({ playing: true, countingIn: false, bar: 1, beat: 2, tick: 0 });
 
     expect(useAppStore.getState().groove).toEqual(grooveReady);
     expect(useAppStore.getState().transport.bpm).toBe(96);

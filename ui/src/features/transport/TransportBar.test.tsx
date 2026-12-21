@@ -128,13 +128,13 @@ describe('TransportBar', () => {
 
   it('shows the position while playing', () => {
     const bridge = renderConnected({ playing: true });
-    emitPlayhead(bridge, { playing: true, countingIn: false, bar: 1, beat: 2 });
+    emitPlayhead(bridge, { playing: true, countingIn: false, bar: 1, beat: 2, tick: 0 });
     expect(screen.getByRole('status')).toHaveTextContent('Bar 2 · Beat 3');
   });
 
   it('shows the count-in', () => {
     const bridge = renderConnected({ playing: true, countingIn: true });
-    emitPlayhead(bridge, { playing: true, countingIn: true, bar: 0, beat: 1 });
+    emitPlayhead(bridge, { playing: true, countingIn: true, bar: 0, beat: 1, tick: 0 });
     expect(screen.getByRole('status')).toHaveTextContent('Count-in · Beat 2');
   });
 

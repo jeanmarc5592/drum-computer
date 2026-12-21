@@ -17,6 +17,10 @@ describe('groove slice', () => {
       notes: [36],
       warnings: [],
       error: '',
+      hits: [{ tick: 0, note: 36, velocity: 100 }],
+      lengthInTicks: 7680,
+      timeSignature: { numerator: 4, denominator: 4 },
+      edited: false,
     };
     useAppStore.getState().grooveStateReceived(state);
     expect(useAppStore.getState().groove).toEqual(state);

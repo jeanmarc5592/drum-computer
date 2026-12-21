@@ -19,6 +19,10 @@ export const noGroove: GrooveState = {
   notes: [],
   warnings: [],
   error: '',
+  hits: [],
+  lengthInTicks: 0,
+  timeSignature: { numerator: 4, denominator: 4 },
+  edited: false,
 };
 
 export const createGrooveSlice: StateCreator<AppState, [], [], GrooveSlice> = (set) => ({

@@ -4,8 +4,11 @@ import type {
   EngineInfo,
   GrooveState,
   KitState,
+  Pattern,
   PingResult,
   Playhead,
+  SaveGrooveResult,
+  SetPatternResult,
   TransportState,
   TransportUpdate,
   TriggerPadResult,
@@ -26,4 +29,6 @@ export interface Bridge {
   onGrooveState(listener: (state: GrooveState) => void): () => void;
   onTransportState(listener: (state: TransportState) => void): () => void;
   onPlayhead(listener: (playhead: Playhead) => void): () => void;
+  setPattern(pattern: Pattern): Promise<SetPatternResult>;
+  saveGroove(): Promise<SaveGrooveResult>;
 }
