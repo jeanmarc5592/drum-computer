@@ -216,6 +216,6 @@ namespace dc::app
 
     void MainComponent::timerCallback()
     {
-        engine.releaseUnusedKits();
+        engine.releaseUnused();
     }
 } // namespace dc::app
