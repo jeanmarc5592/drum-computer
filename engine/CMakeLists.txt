@@ -9,6 +9,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/RegionSelector.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/SoundMath.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Voice.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/KitDescription.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/SfzParser.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/SfzPreprocessor.cpp")

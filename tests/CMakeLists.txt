@@ -5,6 +5,7 @@ add_executable (EngineTests
     engine/MusicalTimeTests.cpp
     engine/sampler/RegionSelectorTests.cpp
     engine/sampler/SoundMathTests.cpp
+    engine/sampler/VoiceTests.cpp
     engine/sfz/KitDescriptionTests.cpp
     engine/sfz/SfzParserTests.cpp
     engine/sfz/SfzPreprocessorTests.cpp)
