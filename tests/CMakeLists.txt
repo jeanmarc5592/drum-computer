@@ -1,6 +1,7 @@
 include (Catch)
 
 add_executable (EngineTests
+    engine/DrumEngineTests.cpp
     engine/FarbotTests.cpp
     engine/MusicalTimeTests.cpp
     engine/sampler/KitLoaderTests.cpp

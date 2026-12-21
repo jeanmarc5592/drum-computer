@@ -6,6 +6,7 @@ add_library (engine INTERFACE)
 add_library (dc::engine ALIAS engine)
 
 target_sources (engine INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/DrumEngine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Kit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/KitLoader.cpp"
