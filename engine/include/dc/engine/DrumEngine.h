@@ -76,13 +76,18 @@ namespace dc
         void setMetronome (bool enabled);
         [[nodiscard]] bool setGrooveVolume (float volume); // linear gain 0–1, applies to every kit hit
         [[nodiscard]] bool setMetronomeVolume (float volume); // linear gain 0–1
+        [[nodiscard]] bool setHumanizeTiming (float amount); // 0–1 (docs/PLAN_M3.md)
+        [[nodiscard]] bool setHumanizeVelocity (float amount); // 0–1
 
         [[nodiscard]] TransportSettings transportSettings() const noexcept;
         [[nodiscard]] bool metronomeEnabled() const noexcept { return metronomeOn.load (std::memory_order_relaxed); }
         [[nodiscard]] float grooveVolume() const noexcept { return grooveGainTarget.load (std::memory_order_relaxed); }
         [[nodiscard]] float metronomeVolume() const noexcept { return metronomeGain.load (std::memory_order_relaxed); }
+        [[nodiscard]] float humanizeTiming() const noexcept { return humanizeTimingAmount.load (std::memory_order_relaxed); }
+        [[nodiscard]] float humanizeVelocity() const noexcept { return humanizeVelocityAmount.load (std::memory_order_relaxed); }
 
-        /** Where the transport was at the end of the last audio block. */
+        /** Where the transport was at the end of the last audio block. The tick is published
+            separately from bar and beat, so the two may be one block apart. */
         [[nodiscard]] PlayPosition playPosition() const noexcept;
 
         /** Frees replaced kits and grooves that the audio thread no longer uses. Call it regularly. */
@@ -178,9 +183,12 @@ namespace dc
         std::atomic<bool> metronomeOn { true };
         std::atomic<float> grooveGainTarget { 1.0f };
         std::atomic<float> metronomeGain { 1.0f };
+        std::atomic<float> humanizeTimingAmount { 0.0f };
+        std::atomic<float> humanizeVelocityAmount { 0.0f };
 
         // Written by the audio thread after every block (see packPosition).
         std::atomic<std::uint64_t> position { 0 };
+        std::atomic<double> positionTick { 0.0 };
 
         static constexpr std::uint32_t packTimeSignature (TimeSignature value) noexcept
         {

@@ -11,7 +11,9 @@ describe('transport slice', () => {
 
   it('stores the transport state and the playhead', () => {
     useAppStore.getState().transportStateReceived({ ...defaultTransport, playing: true, bpm: 90 });
-    useAppStore.getState().playheadReceived({ playing: true, countingIn: false, bar: 1, beat: 3 });
+    useAppStore
+      .getState()
+      .playheadReceived({ playing: true, countingIn: false, bar: 1, beat: 3, tick: 0 });
     expect(useAppStore.getState().transport.bpm).toBe(90);
     expect(useAppStore.getState().playhead.beat).toBe(3);
   });

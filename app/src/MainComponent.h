@@ -8,6 +8,9 @@
 #include <dc/engine/bridge/BridgeMessages.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <optional>
+#include <string>
+
 namespace dc::app
 {
     /** A WebBrowserComponent that refuses to navigate away from our own UI. */
@@ -43,6 +46,8 @@ namespace dc::app
         bridge::GrooveState grooveState;
         std::unique_ptr<juce::FileChooser> kitChooser;
         std::unique_ptr<juce::FileChooser> grooveChooser;
+        std::unique_ptr<juce::FileChooser> saveChooser;
+        std::optional<Groove> pattern; // the groove playing, kept for saving
         PlayPosition lastPlayhead;
         bool lastPlayingSent = false;
         bool lastCountingInSent = false;
@@ -58,6 +63,8 @@ namespace dc::app
         void handleOpenAudioSettings (const Completion& complete);
         void handleChooseGroove (const Completion& complete);
         void handleUpdateTransport (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetPattern (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSaveGroove (const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
@@ -65,6 +72,8 @@ namespace dc::app
         void emitKitState();
 
         void loadGroove (const juce::File& midiFile);
+        void usePattern (Groove groove, bool edited);
+        [[nodiscard]] std::string saveGroove (const juce::File& midiFile);
         void restoreTransport();
         void saveTransportPreferences();
         void emitGrooveState();

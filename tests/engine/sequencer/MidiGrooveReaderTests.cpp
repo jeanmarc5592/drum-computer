@@ -214,3 +214,23 @@ TEST_CASE ("readMidiGroove rejects files over the size limit", "[sequencer][midi
     CHECK_FALSE (result.groove.has_value());
     CHECK (result.error.value_or ("").find ("large") != std::string::npos);
 }
+
+TEST_CASE ("readMidiGroove rejects grooves over the hit and bar limits", "[sequencer][midi]")
+{
+    std::vector<Note> tooMany;
+    tooMany.reserve (maxGrooveHits + 1);
+    for (std::size_t i = 0; i <= maxGrooveHits; ++i)
+        tooMany.push_back ({ .tick = static_cast<double> (i % 16) * 120.0 });
+
+    const auto dense = readMidiGroove (midiFile ({ tooMany }), "a");
+    CHECK_FALSE (dense.groove.has_value());
+    CHECK (dense.error.value_or ("").find ("20000") != std::string::npos);
+
+    // 480 ticks per quarter in the file: bar 65 starts at 64 * 1920.
+    const auto longest = readMidiGroove (midiFile ({ { { .tick = 63.0 * 1920.0 } } }), "a");
+    CHECK (longest.groove.has_value());
+
+    const auto tooLong = readMidiGroove (midiFile ({ { { .tick = 64.0 * 1920.0 } } }), "a");
+    CHECK_FALSE (tooLong.groove.has_value());
+    CHECK (tooLong.error.value_or ("").find ("64 bars") != std::string::npos);
+}

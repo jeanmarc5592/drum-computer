@@ -25,9 +25,17 @@ export const defaultTransport: TransportState = {
   countIn: false,
   grooveVolume: 1,
   metronomeVolume: 1,
+  humanizeTiming: 0,
+  humanizeVelocity: 0,
 };
 
-export const stoppedPlayhead: Playhead = { playing: false, countingIn: false, bar: 0, beat: 0 };
+export const stoppedPlayhead: Playhead = {
+  playing: false,
+  countingIn: false,
+  bar: 0,
+  beat: 0,
+  tick: 0,
+};
 
 export const createTransportSlice: StateCreator<AppState, [], [], TransportSlice> = (set) => ({
   transport: defaultTransport,

@@ -12,6 +12,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Groove.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Metronome.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/MidiGrooveReader.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/MidiGrooveWriter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Sequencer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Kit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/KitLoader.cpp"

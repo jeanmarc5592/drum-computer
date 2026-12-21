@@ -3,12 +3,18 @@
 #include <dc/engine/Realtime.h>
 #include <dc/engine/sequencer/Groove.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
 namespace dc
 {
+    /** Humanize at full amount (docs/PLAN_M3.md): hits move by up to ±20 ms and their velocity by
+        up to ±20 %. */
+    inline constexpr double maxHumanizeSeconds = 0.020;
+    inline constexpr double maxHumanizeVelocity = 0.20;
+
     /** Settings the transport reads at the start of every block. */
     struct TransportSettings
     {
@@ -47,6 +53,7 @@ namespace dc
         bool countingIn = false;
         std::int64_t bar = 0; // zero-based, within the groove (during the count-in: 0)
         int beat = 0; // zero-based
+        double tick = 0.0; // within the groove's loop pass; negative during the count-in
     };
 
     /** Turns a groove and the transport settings into sample-accurate hits and metronome clicks
@@ -67,6 +74,11 @@ namespace dc
         void stop() noexcept DC_NONBLOCKING;
         [[nodiscard]] bool isPlaying() const noexcept { return playing; }
 
+        /** Humanize amounts, 0–1 each (values outside are clamped). 0 plays the groove exactly.
+            Each hit's deviation is a pure function of the seed, the loop pass and the hit, so the
+            output does not depend on the block size and differs from pass to pass. */
+        void setHumanize (double timingAmount, double velocityAmount) noexcept DC_NONBLOCKING;
+
         /** Advances by up to numSamples and writes the events that fall inside into out. */
         SequencerBlock advance (int numSamples, const TransportSettings& settings, std::span<SequencerEvent> out) noexcept DC_NONBLOCKING;
 
@@ -85,9 +97,33 @@ namespace dc
         double ticksPerSample = 0.0;
         double samplesPerTick = 0.0;
 
-        // Groove cursor: the next hit is hits[cursor] in loop pass `pass`.
+        // Loop pass of the metronome grid and the position display.
         std::int64_t pass = 0;
-        std::size_t cursor = 0;
+
+        // Hit cursor: the next hit to schedule is hits[hitCursor] in loop pass hitPass. With
+        // humanize it runs ahead of the grid by the largest possible shift, because a hit may
+        // sound before its grid position.
+        std::int64_t hitPass = 0;
+        std::size_t hitCursor = 0;
+
+        // Scheduled hits that have not played yet, kept until their shifted sample is reached.
+        struct PendingHit
+        {
+            double tick = 0.0; // absolute grid position
+            std::int64_t shift = 0; // in samples
+            std::uint64_t order = 0; // ties keep the scheduling order
+            int note = 0;
+            int velocity = 0;
+        };
+
+        static constexpr std::size_t maxPendingHits = 256;
+        std::array<PendingHit, maxPendingHits> pending {};
+        std::size_t pendingCount = 0;
+        std::uint64_t nextOrder = 0;
+
+        double humanizeTiming = 0.0;
+        double humanizeVelocity = 0.0;
+        std::uint64_t humanizeSeed = 0x5EED'D2C3'0F1E'A5B7ULL;
 
         // Metronome grid: bar lines at gridOrigin + n * ticksPerBar (timeSignature).
         TimeSignature timeSignature;
@@ -102,5 +138,8 @@ namespace dc
         [[nodiscard]] std::int64_t loopLength() const noexcept;
         [[nodiscard]] std::int64_t loopStart() const noexcept { return pass * loopLength(); }
         void placeCursor (double tick) noexcept;
+        void scheduleHits (std::int64_t blockEnd, bool loop) noexcept;
+        [[nodiscard]] std::int64_t pendingSample (const PendingHit& hit, std::int64_t blockStart) const noexcept;
+        [[nodiscard]] std::size_t earliestPending (std::int64_t blockStart) const noexcept;
     };
 } // namespace dc

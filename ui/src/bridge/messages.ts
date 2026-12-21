@@ -10,6 +10,8 @@ export const nativeFunctions = {
   openAudioSettings: 'openAudioSettings',
   chooseGroove: 'chooseGroove',
   updateTransport: 'updateTransport',
+  setPattern: 'setPattern',
+  saveGroove: 'saveGroove',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -51,6 +53,13 @@ export type TriggerPadResult = { ok: true } | { ok: false; error: string };
 
 export type GrooveStatus = 'idle' | 'ready' | 'error';
 
+export interface PatternHit {
+  /** 960 ticks per quarter note, from the start of the pattern. */
+  tick: number;
+  note: number;
+  velocity: number;
+}
+
 /** The groove as the engine sees it. After an error the previous groove (if any) stays. */
 export interface GrooveState {
   status: GrooveStatus;
@@ -63,6 +72,12 @@ export interface GrooveState {
   /** At most 50, plus one line that counts the rest. */
   warnings: string[];
   error: string;
+  /** Sorted by tick. */
+  hits: PatternHit[];
+  lengthInTicks: number;
+  timeSignature: TimeSignature;
+  /** Changed in the editor since it was loaded or saved. */
+  edited: boolean;
 }
 
 export interface TimeSignature {
@@ -82,14 +97,30 @@ export interface TransportState {
   grooveVolume: number;
   /** Linear gain 0–1. */
   metronomeVolume: number;
+  /** 0–1; at 1 hits move by up to ±20 ms. */
+  humanizeTiming: number;
+  /** 0–1; at 1 velocities vary by up to ±20 %. */
+  humanizeVelocity: number;
 }
 
-/** Zero-based bar (within the groove) and beat; sent at most 30 times a second. */
+/** Zero-based bar (within the groove) and beat; sent 30 times a second while playing. */
 export interface Playhead {
   playing: boolean;
   countingIn: boolean;
   bar: number;
   beat: number;
+  /** Position within the groove's loop pass; negative during the count-in. */
+  tick: number;
+}
+
+/** The argument of setPattern: the whole pattern the editor shows. */
+export interface Pattern {
+  name: string;
+  /** Sorted by tick, each before lengthInTicks. */
+  hits: PatternHit[];
+  /** Whole bars of timeSignature. */
+  lengthInTicks: number;
+  timeSignature: TimeSignature;
 }
 
 /** The argument of updateTransport: each field changes only that setting. playing: true starts
@@ -99,6 +130,17 @@ export type TransportUpdate = Partial<Omit<TransportState, 'countingIn'>>;
 export type ChooseGrooveResult = { ok: true; cancelled: boolean } | { ok: false; error: string };
 
 export type UpdateTransportResult = { ok: true } | { ok: false; error: string };
+
+export type SetPatternResult = { ok: true } | { ok: false; error: string };
+
+export type SaveGrooveResult = { ok: true; cancelled: boolean } | { ok: false; error: string };
+
+/** Limits the engine enforces for one pattern (docs/PLAN_M3.md). */
+export const patternLimits = {
+  maxBars: 64,
+  maxHits: 20000,
+  ticksPerQuarterNote: 960,
+} as const;
 
 /** Ranges the engine accepts (see docs/PLAN_M2.md). */
 export const transportLimits = {
@@ -176,6 +218,19 @@ function isOkOrError(value: unknown): value is { ok: true } | { ok: false; error
   return value['ok'] === true || (value['ok'] === false && isString(value['error']));
 }
 
+function isTimeSignature(value: unknown): value is TimeSignature {
+  return isRecord(value) && isNumber(value['numerator']) && isNumber(value['denominator']);
+}
+
+function isPatternHit(value: unknown): value is PatternHit {
+  return (
+    isRecord(value) &&
+    isNumber(value['tick']) &&
+    isNumber(value['note']) &&
+    isNumber(value['velocity'])
+  );
+}
+
 export function isGrooveState(value: unknown): value is GrooveState {
   return (
     isRecord(value) &&
@@ -185,12 +240,12 @@ export function isGrooveState(value: unknown): value is GrooveState {
     isNumber(value['bars']) &&
     isArrayOf(value['notes'], isNumber) &&
     isArrayOf(value['warnings'], isString) &&
-    isString(value['error'])
+    isString(value['error']) &&
+    isArrayOf(value['hits'], isPatternHit) &&
+    isNumber(value['lengthInTicks']) &&
+    isTimeSignature(value['timeSignature']) &&
+    isBoolean(value['edited'])
   );
-}
-
-function isTimeSignature(value: unknown): value is TimeSignature {
-  return isRecord(value) && isNumber(value['numerator']) && isNumber(value['denominator']);
 }
 
 export function isTransportState(value: unknown): value is TransportState {
@@ -204,7 +259,9 @@ export function isTransportState(value: unknown): value is TransportState {
     isBoolean(value['metronome']) &&
     isBoolean(value['countIn']) &&
     isNumber(value['grooveVolume']) &&
-    isNumber(value['metronomeVolume'])
+    isNumber(value['metronomeVolume']) &&
+    isNumber(value['humanizeTiming']) &&
+    isNumber(value['humanizeVelocity'])
   );
 }
 
@@ -214,7 +271,8 @@ export function isPlayhead(value: unknown): value is Playhead {
     isBoolean(value['playing']) &&
     isBoolean(value['countingIn']) &&
     isNumber(value['bar']) &&
-    isNumber(value['beat'])
+    isNumber(value['beat']) &&
+    isNumber(value['tick'])
   );
 }
 
@@ -224,4 +282,12 @@ export function isChooseGrooveResult(value: unknown): value is ChooseGrooveResul
 
 export function isUpdateTransportResult(value: unknown): value is UpdateTransportResult {
   return isOkOrError(value);
+}
+
+export function isSetPatternResult(value: unknown): value is SetPatternResult {
+  return isOkOrError(value);
+}
+
+export function isSaveGrooveResult(value: unknown): value is SaveGrooveResult {
+  return isChooseKitResult(value);
 }

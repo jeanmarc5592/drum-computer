@@ -37,6 +37,7 @@ namespace dc
             sampler.noteOn (event.note, event.velocity);
 
         const auto settings = loadSettings();
+        sequencer.setHumanize (humanizeTimingAmount.load (std::memory_order_relaxed), humanizeVelocityAmount.load (std::memory_order_relaxed));
         TransportCommand command {};
 
         while (commands.pop (command))
@@ -78,7 +79,9 @@ namespace dc
         }
 
         grooveGain = endGain;
-        position.store (packPosition (sequencer.position()), std::memory_order_relaxed);
+        const auto now = sequencer.position();
+        position.store (packPosition (now), std::memory_order_relaxed);
+        positionTick.store (now.tick, std::memory_order_relaxed);
 
         oldestGenerationInUse.store (sampler.oldestKitGenerationInUse(), std::memory_order_relaxed);
         completedBlocks.fetch_add (1, std::memory_order_release);
@@ -137,7 +140,8 @@ namespace dc
         return { .playing = ((value >> 40U) & 1U) != 0,
                  .countingIn = ((value >> 41U) & 1U) != 0,
                  .bar = static_cast<std::int32_t> (static_cast<std::uint32_t> (value & 0xFFFFFFFFU)),
-                 .beat = static_cast<int> ((value >> 32U) & 0xFFU) };
+                 .beat = static_cast<int> ((value >> 32U) & 0xFFU),
+                 .tick = 0.0 };
     }
 
     void DrumEngine::setKit (std::unique_ptr<Kit> kit)
@@ -228,7 +232,7 @@ namespace dc
 
     namespace
     {
-        bool isVolume (float volume) noexcept
+        bool isVolume (float volume) noexcept // also the range of the humanize amounts
         {
             return std::isfinite (volume) && volume >= 0.0f && volume <= 1.0f;
         }
@@ -252,6 +256,24 @@ namespace dc
         return true;
     }
 
+    bool DrumEngine::setHumanizeTiming (float amount)
+    {
+        if (! isVolume (amount))
+            return false;
+
+        humanizeTimingAmount.store (amount, std::memory_order_relaxed);
+        return true;
+    }
+
+    bool DrumEngine::setHumanizeVelocity (float amount)
+    {
+        if (! isVolume (amount))
+            return false;
+
+        humanizeVelocityAmount.store (amount, std::memory_order_relaxed);
+        return true;
+    }
+
     TransportSettings DrumEngine::transportSettings() const noexcept
     {
         return loadSettings();
@@ -259,7 +281,9 @@ namespace dc
 
     PlayPosition DrumEngine::playPosition() const noexcept
     {
-        return unpackPosition (position.load (std::memory_order_relaxed));
+        auto now = unpackPosition (position.load (std::memory_order_relaxed));
+        now.tick = positionTick.load (std::memory_order_relaxed);
+        return now;
     }
 
     void DrumEngine::releaseUnused()

@@ -1,8 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { connectEngine } from '../../bridge/engine';
+import { connectEngine, editPattern, flushPatternSync } from '../../bridge/engine';
 import type { GrooveState, KitState } from '../../bridge/messages';
+import { useAppStore } from '../../store/appStore';
 import { FakeBridge } from '../../test/fakeBridge';
 import { GroovePanel } from './GroovePanel';
 
@@ -13,6 +14,15 @@ const ready: GrooveState = {
   notes: [36, 38, 42, 39],
   warnings: [],
   error: '',
+  hits: [
+    { tick: 0, note: 36, velocity: 100 },
+    { tick: 0, note: 42, velocity: 100 },
+    { tick: 960, note: 38, velocity: 100 },
+    { tick: 960, note: 39, velocity: 100 },
+  ],
+  lengthInTicks: 7680,
+  timeSignature: { numerator: 4, denominator: 4 },
+  edited: false,
 };
 
 const kit: KitState = {
@@ -87,7 +97,11 @@ describe('GroovePanel', () => {
 
   it('names notes the pads know', () => {
     const bridge = renderConnected();
-    emit(bridge, { ...ready, notes: [36, 51] }, kit);
+    const ride = [
+      { tick: 0, note: 36, velocity: 100 },
+      { tick: 0, note: 51, velocity: 100 },
+    ];
+    emit(bridge, { ...ready, notes: [36, 51], hits: ride }, kit);
     expect(screen.getByText(/no sound in rock kit for/i)).toHaveTextContent('51 (Ride)');
   });
 
@@ -102,5 +116,60 @@ describe('GroovePanel', () => {
     bridge.chooseGrooveResult = { ok: false, error: 'a file dialog is already open' };
     await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
     expect(screen.getByRole('alert')).toHaveTextContent('a file dialog is already open');
+  });
+
+  it('lists missing notes from the edited pattern', () => {
+    const bridge = renderConnected();
+    emit(bridge, { ...ready, hits: [{ tick: 0, note: 36, velocity: 100 }] }, kit);
+    expect(screen.queryByText(/no sound in/i)).not.toBeInTheDocument();
+
+    act(() => {
+      editPattern((pattern) => ({ ...pattern, hits: [{ tick: 0, note: 57, velocity: 100 }] }));
+    });
+    expect(screen.getByText(/no sound in rock kit for/i)).toHaveTextContent('57 (Crash 2)');
+  });
+
+  it('shows the length of the edited pattern and marks unsaved changes', () => {
+    const bridge = renderConnected();
+    emit(bridge, ready);
+    expect(screen.queryByText(/unsaved changes/i)).not.toBeInTheDocument();
+
+    act(() => {
+      editPattern((pattern) => ({ ...pattern, lengthInTicks: 3 * 3840 }));
+    });
+    expect(screen.getByText('3 bars')).toBeInTheDocument();
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+  });
+
+  it('saves the pattern as a MIDI file', async () => {
+    const bridge = renderConnected();
+    expect(screen.getByRole('button', { name: /save as midi/i })).toBeDisabled();
+
+    emit(bridge, ready);
+    await userEvent.click(screen.getByRole('button', { name: /save as midi/i }));
+    expect(bridge.saveGrooveCalls).toBe(1);
+  });
+
+  it('asks before another groove replaces unsaved changes', async () => {
+    const bridge = renderConnected();
+    emit(bridge, ready);
+    act(() => {
+      editPattern((pattern) => ({ ...pattern, hits: [] }));
+    });
+    await act(async () => {
+      await flushPatternSync();
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    expect(bridge.chooseGrooveCalls).toBe(0);
+    expect(screen.getByText(/discard the unsaved changes/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(bridge.chooseGrooveCalls).toBe(0);
+
+    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    await userEvent.click(screen.getByRole('button', { name: /discard and choose/i }));
+    expect(bridge.chooseGrooveCalls).toBe(1);
+    expect(useAppStore.getState().patternEdited).toBe(true); // until the new groove arrives
   });
 });

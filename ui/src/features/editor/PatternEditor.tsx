@@ -1,0 +1,141 @@
+import { useRef, useState, type UIEvent } from 'react';
+import { editPattern } from '../../bridge/engine';
+import { useAppStore } from '../../store/appStore';
+import { EditorToolbar } from './EditorToolbar';
+import { adjustVelocity, editorRows, setHitVelocity, stepCount, toggleCell } from './gridModel';
+import { cellWidth, laneHeight, rowHeight, visibleSteps } from './layout';
+import { PatternGrid, type Cell } from './PatternGrid';
+import { useUndoShortcuts } from './useUndoShortcuts';
+import { VelocityLane } from './VelocityLane';
+
+const labelWidth = 'w-32';
+
+export function PatternEditor() {
+  const pattern = useAppStore((state) => state.pattern);
+  const stepTicks = useAppStore((state) => state.resolutionTicks);
+  const playhead = useAppStore((state) => state.playhead);
+  const availableNotes = useAppStore((state) => state.kit.availableNotes);
+  const syncError = useAppStore((state) => state.patternSyncError);
+  const [cursor, setCursor] = useState<Cell>({ row: 0, step: 0 });
+  const [scroll, setScroll] = useState({ left: 0, width: 0 });
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useUndoShortcuts();
+
+  const rows = editorRows(pattern?.hits ?? []);
+  const steps = pattern === null ? 0 : stepCount(pattern, stepTicks);
+  // The cursor stays inside the grid when rows, the resolution or the length change.
+  const safeCursor = {
+    row: Math.min(cursor.row, rows.length - 1),
+    step: Math.min(cursor.step, Math.max(0, steps - 1)),
+  };
+  const selectedRow = rows[safeCursor.row] ?? rows[0];
+  const range = visibleSteps(scroll.left, scroll.width, steps);
+
+  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
+    setScroll({ left: event.currentTarget.scrollLeft, width: event.currentTarget.clientWidth });
+  };
+
+  const moveCursor = (cell: Cell) => {
+    setCursor(cell);
+    // Keep the cursor cell in view while moving with the keyboard.
+    const container = scroller.current;
+    if (container === null) return;
+    const x = cell.step * cellWidth;
+    if (x < container.scrollLeft) container.scrollLeft = x;
+    else if (
+      x + cellWidth > container.scrollLeft + container.clientWidth &&
+      container.clientWidth > 0
+    )
+      container.scrollLeft = x + cellWidth - container.clientWidth;
+  };
+
+  return (
+    <section
+      aria-labelledby="editor-heading"
+      className="flex flex-col gap-4 rounded-lg bg-surface-raised p-6"
+    >
+      <h2 id="editor-heading" className="text-lg font-semibold">
+        Pattern
+      </h2>
+
+      <EditorToolbar />
+
+      {pattern === null || selectedRow === undefined ? (
+        <p className="text-ink-muted">Load a groove or start a new pattern to edit it here.</p>
+      ) : (
+        <div className="flex">
+          <div className={`${labelWidth} shrink-0 text-sm`} aria-hidden="true">
+            {rows.map((row, index) => (
+              <div
+                key={row.note}
+                style={{ height: rowHeight }}
+                className={
+                  index === safeCursor.row
+                    ? 'flex items-center font-semibold text-ink'
+                    : 'flex items-center text-ink-muted'
+                }
+              >
+                {row.name}
+              </div>
+            ))}
+            <div
+              style={{ height: laneHeight }}
+              className="flex items-end pb-1 text-xs text-ink-muted"
+            >
+              Velocity: {selectedRow.name}
+            </div>
+          </div>
+
+          <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto" onScroll={handleScroll}>
+            <PatternGrid
+              pattern={pattern}
+              rows={rows}
+              stepTicks={stepTicks}
+              range={range}
+              cursor={safeCursor}
+              playhead={playhead}
+              availableNotes={availableNotes}
+              onToggle={(cell) => {
+                const row = rows[cell.row];
+                if (row !== undefined)
+                  editPattern((current) => toggleCell(current, row.note, cell.step, stepTicks));
+              }}
+              onCursorMove={moveCursor}
+              onVelocityStep={(cell, delta) => {
+                const row = rows[cell.row];
+                if (row !== undefined)
+                  editPattern((current) =>
+                    adjustVelocity(current, row.note, cell.step, stepTicks, delta),
+                  );
+              }}
+            />
+            <VelocityLane
+              pattern={pattern}
+              row={selectedRow}
+              stepTicks={stepTicks}
+              range={range}
+              onVelocity={(index, velocity, group) => {
+                editPattern(
+                  (current) => setHitVelocity(current, index, velocity),
+                  group === undefined ? undefined : { group },
+                );
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {syncError !== null && (
+        <p role="alert" className="text-danger">
+          {syncError}
+        </p>
+      )}
+
+      <p className="text-sm text-ink-muted">
+        Click a cell or press Enter to add or remove a hit. Arrow keys move the cursor, Alt+Up/Down
+        changes the velocity, Cmd/Ctrl+Z undoes.
+      </p>
+    </section>
+  );
+}

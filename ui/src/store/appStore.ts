@@ -2,14 +2,16 @@ import { create } from 'zustand';
 import { createConnectionSlice, type ConnectionSlice } from './connectionSlice';
 import { createGrooveSlice, type GrooveSlice } from './grooveSlice';
 import { createKitSlice, type KitSlice } from './kitSlice';
+import { createPatternSlice, type PatternSlice } from './patternSlice';
 import { createTransportSlice, type TransportSlice } from './transportSlice';
 
 /** The whole UI state, composed from slices. Add new slices here. */
-export type AppState = ConnectionSlice & KitSlice & GrooveSlice & TransportSlice;
+export type AppState = ConnectionSlice & KitSlice & GrooveSlice & TransportSlice & PatternSlice;
 
 export const useAppStore = create<AppState>()((...args) => ({
   ...createConnectionSlice(...args),
   ...createKitSlice(...args),
   ...createGrooveSlice(...args),
   ...createTransportSlice(...args),
+  ...createPatternSlice(...args),
 }));

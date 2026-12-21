@@ -5,8 +5,11 @@ import type {
   EngineInfo,
   GrooveState,
   KitState,
+  Pattern,
   PingResult,
   Playhead,
+  SaveGrooveResult,
+  SetPatternResult,
   TransportState,
   TransportUpdate,
   TriggerPadResult,
@@ -22,6 +25,8 @@ export class FakeBridge implements Bridge {
   padHits: { note: number; velocity: number }[] = [];
   chooseGrooveCalls = 0;
   transportUpdates: TransportUpdate[] = [];
+  patterns: Pattern[] = [];
+  saveGrooveCalls = 0;
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
@@ -30,6 +35,8 @@ export class FakeBridge implements Bridge {
   openAudioSettingsError: Error | null = null;
   chooseGrooveResult: ChooseGrooveResult | Error = { ok: true, cancelled: false };
   updateTransportResult: UpdateTransportResult | Error = { ok: true };
+  setPatternResult: SetPatternResult | Error = { ok: true };
+  saveGrooveResult: SaveGrooveResult | Error = { ok: true, cancelled: false };
 
   private engineInfoListeners = new Set<(info: EngineInfo) => void>();
   private kitStateListeners = new Set<(state: KitState) => void>();
@@ -83,6 +90,16 @@ export class FakeBridge implements Bridge {
   updateTransport(update: TransportUpdate): Promise<UpdateTransportResult> {
     this.transportUpdates.push(update);
     return settle(this.updateTransportResult);
+  }
+
+  setPattern(pattern: Pattern): Promise<SetPatternResult> {
+    this.patterns.push(pattern);
+    return settle(this.setPatternResult);
+  }
+
+  saveGroove(): Promise<SaveGrooveResult> {
+    this.saveGrooveCalls += 1;
+    return settle(this.saveGrooveResult);
   }
 
   onGrooveState(listener: (state: GrooveState) => void): () => void {

@@ -23,6 +23,8 @@ namespace dc::bridge
         inline constexpr const char* openAudioSettings = "openAudioSettings";
         inline constexpr const char* chooseGroove = "chooseGroove";
         inline constexpr const char* updateTransport = "updateTransport";
+        inline constexpr const char* setPattern = "setPattern";
+        inline constexpr const char* saveGroove = "saveGroove";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -84,6 +86,8 @@ namespace dc::bridge
         std::optional<bool> countIn;
         std::optional<float> grooveVolume;
         std::optional<float> metronomeVolume;
+        std::optional<float> humanizeTiming;
+        std::optional<float> humanizeVelocity;
     };
 
     struct TransportUpdateResult
@@ -111,6 +115,10 @@ namespace dc::bridge
         std::vector<int> notes; // every note the groove plays, ascending
         std::vector<std::string> warnings;
         std::string error;
+        std::vector<GrooveHit> hits; // for the editor
+        std::int64_t lengthInTicks = 0;
+        TimeSignature timeSignature;
+        bool edited = false; // changed in the editor since it was loaded or saved
     };
 
     struct TransportState
@@ -121,11 +129,27 @@ namespace dc::bridge
         bool metronome = true;
         float grooveVolume = 1.0f;
         float metronomeVolume = 1.0f;
+        float humanizeTiming = 0.0f;
+        float humanizeVelocity = 0.0f;
     };
 
     [[nodiscard]] juce::var grooveStateToVar (const GrooveState& state);
     [[nodiscard]] juce::var transportStateToVar (const TransportState& state);
     [[nodiscard]] juce::var playheadToVar (const PlayPosition& position); // the playhead event
+
+    inline constexpr int maxPatternNameLength = 200;
+
+    struct PatternParseResult
+    {
+        std::optional<Groove> groove;
+        std::string error;
+    };
+
+    /** Validates the argument of setPattern: one object with a name (at most 200 characters),
+        hits ({tick, note, velocity}, at most maxGrooveHits, each before the end), lengthInTicks
+        (whole bars, at most maxGrooveBars) and a supported time signature. The hits come back
+        sorted by tick; hits on the same tick keep the order they were sent in. */
+    [[nodiscard]] PatternParseResult parseSetPatternArgs (const juce::Array<juce::var>& args);
 
     /** Every note the groove plays, once each, ascending. */
     [[nodiscard]] std::vector<int> grooveNotes (const Groove& groove);

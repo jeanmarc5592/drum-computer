@@ -1,6 +1,7 @@
 import { useAppStore } from '../store/appStore';
 import type { Bridge } from './bridge';
-import type { TransportUpdate } from './messages';
+import { newPattern } from '../features/editor/gridModel';
+import type { Pattern, TransportUpdate } from './messages';
 
 // The bridge lives outside React and writes engine state into the store.
 let activeBridge: Bridge | null = null;
@@ -131,4 +132,90 @@ export async function pingEngine(message: string): Promise<void> {
   } catch (error) {
     store.pingFailed(errorMessage(error));
   }
+}
+
+// The editor sends the whole pattern after edits, at most once per animation frame.
+let syncScheduled = false;
+let syncInFlight: Promise<void> = Promise.resolve();
+
+function nextFrame(callback: () => void): void {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(callback);
+  else setTimeout(callback, 16);
+}
+
+async function sendPattern(): Promise<void> {
+  const store = useAppStore.getState();
+  const { pattern } = store;
+  if (activeBridge === null || pattern === null) return;
+
+  try {
+    const result = await activeBridge.setPattern(pattern);
+    if (result.ok) store.patternSyncSucceeded();
+    else store.patternSyncFailed(result.error);
+  } catch (error) {
+    store.patternSyncFailed(errorMessage(error));
+  }
+}
+
+function schedulePatternSync(): void {
+  if (syncScheduled) return;
+  syncScheduled = true;
+  nextFrame(() => {
+    if (!syncScheduled) return; // already flushed
+    syncScheduled = false;
+    syncInFlight = sendPattern();
+  });
+}
+
+/** Sends a scheduled pattern update now and waits until the engine has answered. */
+export async function flushPatternSync(): Promise<void> {
+  if (syncScheduled) {
+    syncScheduled = false;
+    syncInFlight = sendPattern();
+  }
+  await syncInFlight;
+}
+
+/** Applies an edit to the editor pattern; the engine gets the result on the next frame.
+    Edits with the same group (one drag) undo in one step. */
+export function editPattern(
+  edit: (pattern: Pattern) => Pattern,
+  options?: { group?: string },
+): void {
+  const store = useAppStore.getState();
+  if (store.pattern === null) return;
+  const next = edit(store.pattern);
+  if (next === store.pattern) return;
+  store.patternChanged(next, options);
+  schedulePatternSync();
+}
+
+export function undoPattern(): void {
+  useAppStore.getState().undo();
+  schedulePatternSync();
+}
+
+export function redoPattern(): void {
+  useAppStore.getState().redo();
+  schedulePatternSync();
+}
+
+/** Starts an empty pattern of whole bars in the current time signature. It counts as unsaved. */
+export function createPattern(bars: number): void {
+  const store = useAppStore.getState();
+  store.patternLoaded(newPattern(bars, store.transport.timeSignature), true);
+  schedulePatternSync();
+}
+
+/** Opens the save dialog for the current pattern, after sending any pending edits. */
+export async function saveGroove(): Promise<void> {
+  await flushPatternSync();
+  const store = useAppStore.getState();
+  return runAction(
+    { succeeded: store.grooveActionSucceeded, failed: store.grooveActionFailed },
+    async (bridge) => {
+      const result = await bridge.saveGroove();
+      return result.ok ? null : result.error;
+    },
+  );
 }

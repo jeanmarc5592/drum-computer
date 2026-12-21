@@ -150,6 +150,12 @@ namespace dc
             return result;
         }
 
+        if (fileHits.size() > maxGrooveHits)
+        {
+            result.error = "the MIDI file has more than " + std::to_string (maxGrooveHits) + " notes";
+            return result;
+        }
+
         const auto toGrooveTicks = [timeFormat] (double fileTicks)
         { return static_cast<std::int64_t> (std::llround (fileTicks * static_cast<double> (ticksPerQuarterNote) / timeFormat)); };
 
@@ -170,7 +176,15 @@ namespace dc
         const auto barsForHits = groove.hits.back().tick / bar + 1;
         const auto endTicks = toGrooveTicks (settings.endTick);
         const auto barsForEnd = (endTicks + bar - 1) / bar;
-        groove.lengthInTicks = std::max (barsForHits, barsForEnd) * bar;
+        const auto bars = std::max (barsForHits, barsForEnd);
+
+        if (bars > maxGrooveBars)
+        {
+            result.error = "the groove is longer than " + std::to_string (maxGrooveBars) + " bars";
+            return result;
+        }
+
+        groove.lengthInTicks = bars * bar;
 
         result.groove = std::move (groove);
         return result;

@@ -1,5 +1,5 @@
 import type { StateCreator } from 'zustand';
-import type { GrooveState } from '../bridge/messages';
+import type { GrooveState, Pattern } from '../bridge/messages';
 import type { AppState } from './appStore';
 
 export interface GrooveSlice {
@@ -19,13 +19,49 @@ export const noGroove: GrooveState = {
   notes: [],
   warnings: [],
   error: '',
+  hits: [],
+  lengthInTicks: 0,
+  timeSignature: { numerator: 4, denominator: 4 },
+  edited: false,
 };
 
-export const createGrooveSlice: StateCreator<AppState, [], [], GrooveSlice> = (set) => ({
+function patternOf(state: GrooveState): Pattern {
+  return {
+    name: state.name,
+    hits: state.hits,
+    lengthInTicks: state.lengthInTicks,
+    timeSignature: state.timeSignature,
+  };
+}
+
+function sameContent(a: Pattern, b: Pattern): boolean {
+  return (
+    a.lengthInTicks === b.lengthInTicks &&
+    a.timeSignature.numerator === b.timeSignature.numerator &&
+    a.timeSignature.denominator === b.timeSignature.denominator &&
+    a.hits.length === b.hits.length &&
+    a.hits.every((hit, index) => {
+      const other = b.hits[index];
+      return other?.tick === hit.tick && other.note === hit.note && other.velocity === hit.velocity;
+    })
+  );
+}
+
+export const createGrooveSlice: StateCreator<AppState, [], [], GrooveSlice> = (set, get) => ({
   groove: noGroove,
   grooveActionError: null,
   grooveStateReceived: (state) => {
     set({ groove: state });
+    if (state.status !== 'ready') return;
+
+    // A save confirms the pattern the editor already shows: keep its undo history.
+    const current = get().pattern;
+    const incoming = patternOf(state);
+    if (!state.edited && current !== null && sameContent(current, incoming)) {
+      get().patternSaved(state.name);
+    } else {
+      get().patternLoaded(incoming, state.edited);
+    }
   },
   grooveActionFailed: (error) => {
     set({ grooveActionError: error });

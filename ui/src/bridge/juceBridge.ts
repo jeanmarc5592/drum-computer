@@ -9,6 +9,8 @@ import {
   isKitState,
   isPingResult,
   isPlayhead,
+  isSaveGrooveResult,
+  isSetPatternResult,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -37,6 +39,8 @@ export function createJuceBridge(): Bridge {
   const openAudioSettings = getNativeFunction(nativeFunctions.openAudioSettings);
   const chooseGroove = getNativeFunction(nativeFunctions.chooseGroove);
   const updateTransport = getNativeFunction(nativeFunctions.updateTransport);
+  const setPattern = getNativeFunction(nativeFunctions.setPattern);
+  const saveGroove = getNativeFunction(nativeFunctions.saveGroove);
 
   return {
     async ping(message) {
@@ -98,6 +102,20 @@ export function createJuceBridge(): Bridge {
 
     onPlayhead(listener) {
       return listen(engineEvents.playhead, isPlayhead, listener);
+    },
+
+    async setPattern(pattern) {
+      const result = await setPattern(pattern);
+      if (!isSetPatternResult(result))
+        throw new Error('Unexpected setPattern reply from the engine');
+      return result;
+    },
+
+    async saveGroove() {
+      const result = await saveGroove();
+      if (!isSaveGrooveResult(result))
+        throw new Error('Unexpected saveGroove reply from the engine');
+      return result;
     },
   };
 }
