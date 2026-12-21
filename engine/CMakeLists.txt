@@ -6,11 +6,26 @@ add_library (engine INTERFACE)
 add_library (dc::engine ALIAS engine)
 
 target_sources (engine INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/bridge/BridgeMessages.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/DrumEngine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Kit.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/KitLoader.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/RegionSelector.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Sampler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/SoundMath.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Voice.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/KitDescription.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/SfzParser.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sfz/SfzPreprocessor.cpp")
 
 target_include_directories (engine INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 target_link_libraries (engine INTERFACE
+    farbot::farbot
     juce::juce_core
     juce::juce_audio_basics
     juce::juce_audio_formats)
+
+# Consumers compile the engine sources, so they need C++20 too.
+target_compile_features (engine INTERFACE cxx_std_20)

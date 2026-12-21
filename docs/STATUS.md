@@ -11,6 +11,13 @@ _Last updated: 2026-12-21_
   - Quality gate: a lefthook pre-commit hook runs clang-format, clang-tidy, ESLint, Prettier, `tsc`, Catch2 and Vitest. It also checks the identity and rejects forbidden patterns (`NOLINT`, `eslint-disable`, `@ts-ignore`, skipped tests).
   - Claude Code protection: deny rules in `.claude/settings.json` and the PreToolUse guard `.claude/hooks/guard-git.sh`. Its self-test is `scripts/hooks/test-guard.sh`.
   - CI workflow (`.github/workflows/ci.yml`): UI checks, C++ format and clang-tidy, builds and tests on macOS and Windows, and ASan/UBSan and RTSan on macOS. It runs on pushes to `main` and on pull requests that are ready for review; draft PRs skip it.
+- **M1 make sound** (branch `feat/m1-make-sound`, draft PR open; the manual check by ear is still to do):
+  - SFZ reader for the drum subset of `docs/PLAN_M1.md`: `#define`/`#include`, header inheritance, velocity layers, round-robin (`seq_*`) and random (`lo/hirand`) alternatives, choke groups (`group`/`off_by`/`off_mode`). Unknown opcodes, invalid values and skipped regions become warnings with file and line.
+  - Sampler with 64 voices (plus fade headroom), velocity curves, pitch, pan and fast release. Every sample is decoded into RAM. Real-time entry points are marked `[[clang::nonblocking]]` and tested under RTSan.
+  - `DrumEngine` connects the threads: pad hits go through an SPSC FIFO, and kits are handed over atomically and freed off the audio thread.
+  - App: the audio output through `AudioDeviceManager`, with the device dialog and the setup saved. Kits load in the background with progress, and the last kit loads again on start.
+  - Bridge: `chooseKit`, `triggerPad`, `openAudioSettings` and the `kitState` event. The UI has a kit panel and a GM pad grid with velocity from the click position.
+  - A golden-file test (`tests/golden/sampler_synthetic_kit.wav`) and a sampler benchmark (64 voices, 256 samples: about 17 µs on an M-series Mac).
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -47,6 +54,10 @@ open "build/release/app/DrumComputer_artefacts/Release/Drum Computer.app"
 
 Release builds of the app use link-time optimisation. For faster builds where runtime speed does not matter (for example in CI), add `-DDC_ENABLE_LTO=OFF`. Tests and benchmarks never use LTO.
 
+### Test kits
+
+Kits are never committed: put them in `kits/`, which git ignores. The M1 checks used the Salamander Drumkit (CC BY-SA 3.0, about 390 MB) from <https://archive.org/details/SalamanderDrumkit>. Unpack it to `kits/salamander/` and choose `ALL.sfz` in the app. Salamander does not use the GM note map, so until the mapping editor exists some pads play other sounds than their names say (note 51 is a ride choke, for example).
+
 ### Tests and checks
 
 ```sh
@@ -67,7 +78,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | Milestone | State |
 |---|---|
 | M0 Foundation & quality infrastructure | done (without branch protection, see known issues) |
-| M1 Make sound | planned: `docs/PLAN_M1.md` |
+| M1 Make sound | implemented, in review: `docs/PLAN_M1.md` |
 | M2 Sequencer core | not started |
 | M3 Pattern editor | not started |
 | M4 Groove library | not started |
@@ -81,3 +92,5 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - Branch protection on `main` is not active: GitHub offers it for private repositories only with a paid plan. It becomes available once the repository is public.
 - The Windows CI build time with a fully warm compiler cache has not been measured yet (last run: about 12 minutes with a partly warm cache).
 - `docs/BRAND.md` is not defined yet, so the UI uses placeholder colours.
+- The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
+- Pad clicks go through the WebView and start at the next audio block. That is fine for trying kits, but not for playing live.

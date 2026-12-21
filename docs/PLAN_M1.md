@@ -19,7 +19,7 @@ Goal: load an SFZ drum kit and play it by clicking pads in the UI. Velocity laye
 ## SFZ subset
 
 - **Headers:** `<control>`, `<global>`, `<master>`, `<group>`, `<region>`. Opcodes inherit control → global → master → group → region; a lower level overrides a higher one.
-- **Preprocessor:** `#define $NAME value`, `#include "file.sfz"` (relative to the including file, with a depth limit to stop include cycles), comments `//` and `/* */`.
+- **Preprocessor:** `#define $NAME value`, `#include "file.sfz"` (relative to the kit folder, as in sfizz, with a depth limit to stop include cycles), comments `//` and `/* */`.
 - **Paths:** `default_path` (in `<control>`), `sample` relative to the `.sfz` file. Backslashes are treated as path separators. Sample names may contain spaces.
 - **Mapping:** `key` (sets `lokey`, `hikey` and `pitch_keycenter`), `lokey`, `hikey`, `pitch_keycenter`, `pitch_keytrack`; note names (`c4`, `f#2`) as well as numbers.
 - **Velocity:** `lovel`, `hivel`, `amp_veltrack`, `amp_velcurve_N`.
@@ -37,6 +37,7 @@ Goal: load an SFZ drum kit and play it by clicking pads in the UI. Velocity laye
 - **Pitch:** the playback rate combines the sample's sample rate vs. the device rate, `tune`, `transpose` and `(note - pitch_keycenter) * pitch_keytrack`. Linear interpolation in M1; a better interpolator can be added later.
 - **Choke:** a note-on in group G releases every playing voice whose region has `off_by=G`. `off_mode=fast` fades out over a fixed short time (about 5 ms) instead of cutting, to avoid clicks; `off_mode=normal` uses `ampeg_release`.
 - **Pan:** constant-power pan law; mono samples are placed with `pan`, stereo samples are balanced.
+- **Regions that cannot play in M1:** regions with a `trigger` other than `attack` (release samples and the like) are skipped. `locc`/`hicc` conditions are evaluated as if all MIDI controllers were at 0, so exactly one variant of a controller-switched sound plays (for example the closed hi-hat of a CC4 hi-hat). Both cases produce one warning per kit.
 - **Errors:** a missing sample file skips its region with a warning. A kit with no playable region is an error. Parse errors report file and line.
 
 ## GM pads
@@ -76,7 +77,7 @@ KitPanel ── chooseKit() ─────────► FileChooser ─► Ki
 - **Threads:**
   - Pad events go from the message thread to the audio thread through a single-producer/single-consumer FIFO. In M1 they apply at the start of the next block; sample-accurate timing comes with the sequencer in M2.
   - A loaded kit is handed to the audio thread with farbot `RealtimeObject`. On a kit change all voices fade out, and the old kit is freed on the message thread once the audio thread no longer uses it.
-- **app:** `AudioDeviceManager` + `AudioSourcePlayer`; settings (kit path, audio device state as XML) in `juce::PropertiesFile`; native functions `chooseKit`, `triggerPad`, `openAudioSettings`; event `kitState` (status `idle | loading | ready | error`, kit name, progress, available notes, warnings, error message). All arguments from JS are validated.
+- **app:** `AudioDeviceManager` with our own `AudioIODeviceCallback` that calls `DrumEngine::process` (`AudioSourcePlayer` takes a lock in the audio callback); settings (kit path, audio device state as XML) in `juce::PropertiesFile`; native functions `chooseKit`, `triggerPad`, `openAudioSettings`; event `kitState` (status `idle | loading | ready | error`, kit name, progress, available notes, warnings, error message). All arguments from JS are validated.
 - **ui:** a `kit` slice in the store (mirrors `kitState`), `KitPanel` (choose kit, progress, warnings, audio settings button) and `PadGrid`/`Pad` in `features/kit/`; message types in `bridge/messages.ts`.
 
 ## Steps
@@ -93,7 +94,7 @@ Each step is test-first and lands as one or more small commits that pass the pre
 8. **Sampler:** voice pool, stealing, choke groups (`group`/`off_by`/`off_mode`), event FIFO, `renderBlock`.
 9. **Kit loader:** decode WAV/AIFF/FLAC into memory on a background thread, progress, cancellation, missing-file warnings. Tests write synthetic sample files to a temporary folder.
 10. **Golden test and benchmark:** render a fixed hit sequence on a synthetic kit offline and compare it with `tests/golden/` within an RMS/max-abs tolerance (regenerated only with an explicit flag). Benchmark 64 voices at common block sizes. RTSan covers the render path.
-11. **App audio:** `AudioDeviceManager`, `AudioSourcePlayer`, the device dialog, saving and restoring the device state.
+11. **App audio:** `AudioDeviceManager`, a lock-free audio callback, the device dialog, saving and restoring the device state.
 12. **App kit loading:** `chooseKit`, `KitLoader` on a background thread, `RealtimeObject` hand-over, the `kitState` event, saving the kit path and loading it on start.
 13. **Bridge:** `triggerPad` with validation, message types in `messages.ts` and the C++ mirror.
 14. **UI kit slice and KitPanel:** status, progress, warnings, error display, audio settings button.

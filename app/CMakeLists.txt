@@ -7,6 +7,9 @@ juce_add_gui_app (DrumComputer
     MICROPHONE_PERMISSION_ENABLED FALSE)
 
 target_sources (DrumComputer PRIVATE
+    src/AppSettings.cpp
+    src/AudioHost.cpp
+    src/BackgroundKitLoader.cpp
     src/Main.cpp
     src/MainComponent.cpp
     src/WebUi.cpp)
