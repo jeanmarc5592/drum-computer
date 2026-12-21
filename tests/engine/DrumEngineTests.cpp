@@ -10,12 +10,12 @@ using Catch::Approx;
 
 namespace
 {
-    constexpr double sampleRate = 1000.0; // 1 kHz keeps the 5 ms fade at 5 samples
+    constexpr double engineRate = 1000.0; // 1 kHz keeps the 5 ms fade at 5 samples
 
     std::shared_ptr<const SampleData> constant (int length, float value = 1.0f)
     {
         auto data = std::make_shared<SampleData>();
-        data->sampleRate = sampleRate;
+        data->sampleRate = engineRate;
         data->audio.setSize (1, length);
 
         for (int i = 0; i < length; ++i)
@@ -42,7 +42,7 @@ namespace
 
     DrumEngine& prepared (DrumEngine& engine)
     {
-        engine.prepare (sampleRate);
+        engine.prepare (engineRate);
         return engine;
     }
 } // namespace

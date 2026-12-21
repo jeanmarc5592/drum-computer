@@ -11,7 +11,7 @@ using namespace dc;
 
 namespace
 {
-    constexpr double sampleRate = 22050.0;
+    constexpr double goldenRate = 22050.0;
     constexpr int lengthInSamples = 22050; // one second
 
     struct Hit
@@ -43,7 +43,7 @@ namespace
     {
         const auto kit = testing::makeSyntheticKit();
         Sampler sampler;
-        sampler.prepare (sampleRate);
+        sampler.prepare (goldenRate);
         sampler.setRandomSeed (1);
         sampler.setKit (kit.get());
 
@@ -101,7 +101,7 @@ TEST_CASE ("Sampler renders the synthetic kit pattern like the golden reference"
 {
     const auto rendered = renderPattern (256);
 
-    const auto result = testing::compareWithGolden ("sampler_synthetic_kit", rendered, sampleRate, 1.0e-4f, 1.0e-5f);
+    const auto result = testing::compareWithGolden ("sampler_synthetic_kit", rendered, goldenRate, 1.0e-4f, 1.0e-5f);
 
     INFO (result.message);
     CHECK (result.matches);
