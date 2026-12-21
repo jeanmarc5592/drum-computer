@@ -82,7 +82,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 |---|---|
 | M0 Foundation & quality infrastructure | done (without branch protection, see known issues) |
 | M1 Make sound | done: `docs/PLAN_M1.md` |
-| M2 Sequencer core | not started |
+| M2 Sequencer core | planned: `docs/PLAN_M2.md` |
 | M3 Pattern editor | not started |
 | M4 Groove library | not started |
 | M5 Song arranger | not started |
