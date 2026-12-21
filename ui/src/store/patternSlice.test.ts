@@ -78,4 +78,17 @@ describe('pattern slice', () => {
     useAppStore.getState().patternChanged(pattern(36));
     expect(useAppStore.getState().pattern).toBeNull();
   });
+
+  it('gives edits of one group a single undo step', () => {
+    useAppStore.getState().patternLoaded(pattern(36), false);
+    useAppStore.getState().patternChanged(pattern(38));
+    useAppStore.getState().patternChanged(pattern(40), { group: 'drag 1' });
+    useAppStore.getState().patternChanged(pattern(42), { group: 'drag 1' });
+    useAppStore.getState().patternChanged(pattern(44), { group: 'drag 2' });
+    expect(useAppStore.getState().undoStack).toEqual([pattern(36), pattern(38), pattern(42)]);
+
+    useAppStore.getState().undo();
+    useAppStore.getState().undo();
+    expect(useAppStore.getState().pattern).toEqual(pattern(38));
+  });
 });

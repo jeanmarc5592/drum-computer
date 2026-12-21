@@ -8,10 +8,14 @@ interface VelocityLaneProps {
   row: EditorRow;
   stepTicks: number;
   range: StepRange;
-  onVelocity: (hitIndex: number, velocity: number) => void;
+  /** group: the same for every change of one drag, so it undoes in one step. */
+  onVelocity: (hitIndex: number, velocity: number, group?: string) => void;
 }
 
 const barWidth = 10;
+
+// Counts drags across all lanes, so each drag gets its own undo group.
+let dragCount = 0;
 
 /** Velocity bars of the selected row's hits. Drag a bar up or down, or focus it and use the
     arrow keys (Shift for steps of 10). */
@@ -24,7 +28,8 @@ export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: Vel
   const setFromPointer = (event: PointerEvent<SVGRectElement>, index: number) => {
     const lane = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
     if (lane === undefined) return;
-    onVelocity(index, velocityFromPosition(event.clientY, lane.top, lane.height));
+    const velocity = velocityFromPosition(event.clientY, lane.top, lane.height);
+    onVelocity(index, velocity, `velocity drag ${String(dragCount)}`);
   };
 
   const handleKeyDown = (event: KeyboardEvent<SVGRectElement>, index: number, velocity: number) => {
@@ -57,6 +62,7 @@ export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: Vel
         const pointerHandlers = {
           onPointerDown: (event: PointerEvent<SVGRectElement>) => {
             event.currentTarget.setPointerCapture(event.pointerId);
+            dragCount += 1;
             setFromPointer(event, index);
           },
           onPointerMove: (event: PointerEvent<SVGRectElement>) => {

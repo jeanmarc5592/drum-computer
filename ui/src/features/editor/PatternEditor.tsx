@@ -115,8 +115,11 @@ export function PatternEditor() {
               row={selectedRow}
               stepTicks={stepTicks}
               range={range}
-              onVelocity={(index, velocity) => {
-                editPattern((current) => setHitVelocity(current, index, velocity));
+              onVelocity={(index, velocity, group) => {
+                editPattern(
+                  (current) => setHitVelocity(current, index, velocity),
+                  group === undefined ? undefined : { group },
+                );
               }}
             />
           </div>

@@ -16,7 +16,10 @@ export interface PatternSlice {
   /** The last failed attempt to send the pattern to the engine, if any. */
   patternSyncError: string | null;
   patternLoaded: (pattern: Pattern, edited: boolean) => void;
-  patternChanged: (pattern: Pattern) => void;
+  /** Edits with the same group (one drag) share an undo step. */
+  patternChanged: (pattern: Pattern, options?: { group?: string }) => void;
+  /** The group of the last edit, if it had one. */
+  lastEditGroup: string | null;
   patternSaved: (name: string) => void;
   undo: () => void;
   redo: () => void;
@@ -28,19 +31,26 @@ export interface PatternSlice {
 export const createPatternSlice: StateCreator<AppState, [], [], PatternSlice> = (set, get) => ({
   pattern: null,
   patternEdited: false,
+  lastEditGroup: null,
   resolutionTicks: 240,
   undoStack: [],
   redoStack: [],
   patternSyncError: null,
   patternLoaded: (pattern, edited) => {
-    set({ pattern, patternEdited: edited, undoStack: [], redoStack: [] });
+    set({ pattern, patternEdited: edited, undoStack: [], redoStack: [], lastEditGroup: null });
   },
-  patternChanged: (pattern) => {
-    const { pattern: current, undoStack } = get();
+  patternChanged: (pattern, options) => {
+    const { pattern: current, undoStack, lastEditGroup } = get();
     if (current === null || current === pattern) return;
+    const group = options?.group ?? null;
+    if (group !== null && group === lastEditGroup) {
+      set({ pattern, patternEdited: true, redoStack: [] });
+      return;
+    }
     set({
       pattern,
       patternEdited: true,
+      lastEditGroup: group,
       undoStack: [...undoStack, current].slice(-maxUndoSteps),
       redoStack: [],
     });
@@ -56,6 +66,7 @@ export const createPatternSlice: StateCreator<AppState, [], [], PatternSlice> = 
     set({
       pattern: previous,
       patternEdited: true,
+      lastEditGroup: null,
       undoStack: undoStack.slice(0, -1),
       redoStack: [...redoStack, pattern],
     });
@@ -67,6 +78,7 @@ export const createPatternSlice: StateCreator<AppState, [], [], PatternSlice> = 
     set({
       pattern: next,
       patternEdited: true,
+      lastEditGroup: null,
       undoStack: [...undoStack, pattern],
       redoStack: redoStack.slice(0, -1),
     });

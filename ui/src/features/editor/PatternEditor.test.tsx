@@ -197,4 +197,23 @@ describe('PatternEditor', () => {
     await lastSent(bridge);
     expect(screen.getByRole('alert')).toHaveTextContent('setPattern: too many hits');
   });
+
+  it('undoes a whole velocity drag in one step', async () => {
+    renderEditor();
+    await userEvent.click(screen.getByRole('gridcell', { name: 'Snare, bar 1, step 3' }));
+    const lane = screen.getByRole('group', { name: 'Velocity of Snare' });
+    lane.getBoundingClientRect = () => ({ top: 100, height: 72 }) as DOMRect;
+    const slider = screen.getByRole('slider', { name: 'Snare velocity, bar 1, step 2' });
+    slider.setPointerCapture = () => undefined;
+    slider.hasPointerCapture = () => true;
+    const undoSteps = useAppStore.getState().undoStack.length;
+
+    fireEvent.pointerDown(slider, { pointerId: 1, clientY: 136 });
+    fireEvent.pointerMove(slider, { pointerId: 1, clientY: 120 });
+    fireEvent.pointerMove(slider, { pointerId: 1, clientY: 100 });
+
+    expect(useAppStore.getState().undoStack).toHaveLength(undoSteps + 1);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(useAppStore.getState().pattern?.hits.find((hit) => hit.tick === 250)?.velocity).toBe(64);
+  });
 });

@@ -176,13 +176,17 @@ export async function flushPatternSync(): Promise<void> {
   await syncInFlight;
 }
 
-/** Applies an edit to the editor pattern; the engine gets the result on the next frame. */
-export function editPattern(edit: (pattern: Pattern) => Pattern): void {
+/** Applies an edit to the editor pattern; the engine gets the result on the next frame.
+    Edits with the same group (one drag) undo in one step. */
+export function editPattern(
+  edit: (pattern: Pattern) => Pattern,
+  options?: { group?: string },
+): void {
   const store = useAppStore.getState();
   if (store.pattern === null) return;
   const next = edit(store.pattern);
   if (next === store.pattern) return;
-  store.patternChanged(next);
+  store.patternChanged(next, options);
   schedulePatternSync();
 }
 
