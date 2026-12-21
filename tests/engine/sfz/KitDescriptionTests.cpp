@@ -2,7 +2,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <dc/engine/sfz/KitDescription.h>
 
+#include <cmath>
 #include <map>
+#include <string>
 
 using namespace dc::sfz;
 using Catch::Approx;
@@ -285,7 +287,7 @@ TEST_CASE ("resolveKit skips regions that are not triggered by a note-on", "[sfz
     CHECK (kit.warnings[1].location.line == 7);
 }
 
-TEST_CASE ("resolveKit plays controller-dependent regions as if all controllers were at 0", "[sfz][kit]")
+TEST_CASE ("resolveKit plays controller-dependent regions with controllers at their default of 0", "[sfz][kit]")
 {
     const auto kit = resolveText ("<group> locc4=0 hicc4=20\n"
                                   "<region> sample=closed.wav key=42\n"
@@ -308,4 +310,156 @@ TEST_CASE ("resolveKit warns about invalid controller conditions", "[sfz][kit]")
 
     REQUIRE (kit.regions.size() == 1);
     CHECK (kit.warnings.size() == 2);
+}
+
+TEST_CASE ("resolveKit evaluates controller conditions with set_cc and set_hdcc defaults", "[sfz][kit]")
+{
+    const auto hihat = std::string ("<group> locc4=0 hicc4=20\n"
+                                    "<region> sample=closed.wav key=42\n"
+                                    "<group> locc4=21 hicc4=127\n"
+                                    "<region> sample=open.wav key=42\n");
+
+    const auto open = resolveText ("<control> set_cc4=100\n" + hihat);
+    REQUIRE (open.regions.size() == 1);
+    CHECK (open.regions[0].sample == "open.wav");
+
+    const auto closed = resolveText ("<control> set_hdcc4=0.1\n" + hihat);
+    REQUIRE (closed.regions.size() == 1);
+    CHECK (closed.regions[0].sample == "closed.wav");
+}
+
+TEST_CASE ("resolveKit uses the MIDI defaults for volume and expression controllers", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=volume.wav locc7=100 hicc7=100\n"
+                                  "<region> sample=expression.wav locc11=127\n"
+                                  "<region> sample=other.wav locc1=1\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    CHECK (kit.regions[0].sample == "volume.wav");
+    CHECK (kit.regions[1].sample == "expression.wav");
+}
+
+TEST_CASE ("resolveKit reads amplitude in percent", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=a.wav\n<region> sample=b.wav amplitude=50\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    CHECK (kit.regions[0].amplitude == Approx (100.0f));
+    CHECK (kit.regions[1].amplitude == Approx (50.0f));
+}
+
+TEST_CASE ("resolveKit multiplies amplitude_oncc contributions at the controller defaults", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<control> set_hdcc20=0.5\n"
+                                  "<global> amplitude_oncc7=100 amplitude_curvecc7=4\n"
+                                  "<region> sample=a.wav amplitude_oncc20=200\n"
+                                  "<region> sample=b.wav amplitude_oncc21=100\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    const auto volumeCurve = (100.0f / 127.0f) * (100.0f / 127.0f); // curve 4 is x², CC7 defaults to 100
+    CHECK (kit.regions[0].amplitude == Approx (100.0f * volumeCurve * (2.0f * 0.5f)));
+    CHECK (kit.regions[1].amplitude == Approx (0.0f)); // CC21 defaults to 0
+    CHECK (kit.warnings.empty());
+}
+
+TEST_CASE ("resolveKit applies the built-in controller curves", "[sfz][kit]")
+{
+    const auto amplitudeWithCurve = [] (int curve)
+    {
+        const auto kit = resolveText ("<control> set_hdcc20=0.25\n<region> sample=a.wav amplitude_oncc20=100 amplitude_curvecc20=" + std::to_string (curve) + "\n");
+        return kit.regions.empty() ? -1.0f : kit.regions[0].amplitude;
+    };
+
+    CHECK (amplitudeWithCurve (0) == Approx (25.0f));
+    CHECK (amplitudeWithCurve (1) == Approx (-50.0f));
+    CHECK (amplitudeWithCurve (2) == Approx (75.0f));
+    CHECK (amplitudeWithCurve (3) == Approx (50.0f));
+    CHECK (amplitudeWithCurve (4) == Approx (6.25f));
+    CHECK (amplitudeWithCurve (5) == Approx (50.0f));
+    CHECK (amplitudeWithCurve (6) == Approx (100.0f * std::sqrt (0.75f)));
+}
+
+TEST_CASE ("resolveKit adds pan_oncc contributions to pan and clamps the result", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<control> set_hdcc31=0.75\n"
+                                  "<group> pan_oncc31=100 pan_curvecc31=1\n"
+                                  "<region> sample=a.wav pan=10\n"
+                                  "<region> sample=b.wav pan=80\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    CHECK (kit.regions[0].pan == Approx (60.0f));
+    CHECK (kit.regions[1].pan == Approx (100.0f));
+}
+
+TEST_CASE ("resolveKit warns about custom controller curves", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=a.wav amplitude_oncc7=100 amplitude_curvecc7=9\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    REQUIRE (kit.warnings.size() == 1);
+    CHECK (kit.warnings[0].message.find ("amplitude_curvecc7") != std::string::npos);
+}
+
+TEST_CASE ("resolveKit accepts metadata and one-shot loop modes without warnings", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<control> label_cc20=Kick label_cc21=Snare\n"
+                                  "<global> loop_mode=one_shot\n"
+                                  "<region> sample=a.wav loop_mode=no_loop\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    CHECK (kit.warnings.empty());
+}
+
+TEST_CASE ("resolveKit warns about loop modes it cannot play", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=a.wav loop_mode=loop_continuous\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    REQUIRE (kit.warnings.size() == 1);
+    CHECK (kit.warnings[0].message.find ("loop_continuous") != std::string::npos);
+}
+
+TEST_CASE ("resolveKit warns once per family of numbered unknown opcodes", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<control> set_cc30=1 set_cc31=2\n"
+                                  "<region> sample=a.wav amplitude_smoothcc20=10 amplitude_smoothcc21=10 cutoff=500\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    REQUIRE (kit.warnings.size() == 2);
+    CHECK (kit.warnings[0].message.find ("amplitude_smoothcc20") != std::string::npos);
+    CHECK (kit.warnings[1].message.find ("cutoff") != std::string::npos);
+}
+
+TEST_CASE ("resolveKit treats extended controllers as 0", "[sfz][kit]")
+{
+    // Kits use CC 130 (polyphonic aftertouch) to keep cymbal-grab regions from playing on notes.
+    const auto kit = resolveText ("<region> sample=ride.wav key=51\n"
+                                  "<region> sample=*silence key=51 locc130=127 hicc130=127\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    CHECK (kit.regions[0].sample == "ride.wav");
+    REQUIRE (kit.warnings.size() == 1);
+    CHECK (kit.warnings[0].message.find ("controller") != std::string::npos);
+}
+
+TEST_CASE ("resolveKit keeps silent regions for chokes without the default path", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<control> default_path=Samples/\n"
+                                  "<region> sample=*silence key=44 group=1\n"
+                                  "<region> sample=pedal.wav key=44\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    CHECK (kit.regions[0].sample == "*silence");
+    CHECK (kit.regions[1].sample == "Samples/pedal.wav");
+    CHECK (kit.warnings.empty());
+}
+
+TEST_CASE ("resolveKit skips regions with other generated samples", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=*sine key=60\n<region> sample=*noise key=61\n<region> sample=a.wav key=36\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    REQUIRE (kit.warnings.size() == 2);
+    CHECK (kit.warnings[0].message.find ("*sine") != std::string::npos);
+    CHECK (kit.warnings[1].message.find ("*noise") != std::string::npos);
 }

@@ -175,6 +175,23 @@ TEST_CASE ("loadKit drops regions whose sample is missing and warns", "[sampler]
     CHECK (result.kit->warnings.size() == 2);
 }
 
+TEST_CASE ("loadKit gives silent regions an empty sample", "[sampler][loader]")
+{
+    const TempKitFolder kit;
+    kit.writeAudio ("hat.wav", { { 0.5f } });
+    const auto sfz = kit.writeText ("kit.sfz",
+                                    "<region> sample=hat.wav key=46 group=2 off_by=1\n"
+                                    "<region> sample=*silence key=44 group=1\n");
+
+    const auto result = loadKit (sfz);
+
+    REQUIRE (result.kit != nullptr);
+    CHECK (result.warnings.empty());
+    REQUIRE (result.kit->regionSamples.size() == 2);
+    REQUIRE (result.kit->regionSamples[1] != nullptr);
+    CHECK (result.kit->regionSamples[1]->audio.getNumSamples() == 0);
+}
+
 TEST_CASE ("loadKit keeps the warnings of the SFZ file", "[sampler][loader]")
 {
     const TempKitFolder kit;

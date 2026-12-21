@@ -91,7 +91,7 @@ namespace dc
 
         const auto isStereo = sample->audio.getNumChannels() > 1;
         const auto placement = isStereo ? balanceGains (region.pan) : panGains (region.pan);
-        const auto level = decibelsToGain (region.volume) * velocityGain (region, velocity);
+        const auto level = decibelsToGain (region.volume) * (region.amplitude / 100.0f) * velocityGain (region, velocity);
 
         auto& slot = acquireSlot();
         slot.voice.start ({ .sample = sample,
