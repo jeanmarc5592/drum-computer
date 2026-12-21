@@ -7,10 +7,16 @@ import {
   chooseGroove,
   chooseKit,
   connectEngine,
+  createPattern,
+  editPattern,
+  flushPatternSync,
   openAudioSettings,
   pingEngine,
+  redoPattern,
+  saveGroove,
   togglePlayback,
   triggerPad,
+  undoPattern,
   updateTransport,
 } from './engine';
 
@@ -279,5 +285,111 @@ describe('togglePlayback', () => {
     bridge.emitTransportState({ ...defaultTransport, playing: true });
     await togglePlayback();
     expect(bridge.transportUpdates).toEqual([{ playing: false }]);
+  });
+});
+
+const twoBars = {
+  name: 'Test',
+  hits: [{ tick: 0, note: 36, velocity: 100 }],
+  lengthInTicks: 7680,
+  timeSignature: { numerator: 4, denominator: 4 },
+};
+
+describe('editPattern', () => {
+  it('changes the pattern and sends it to the engine once per frame', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    useAppStore.getState().patternLoaded(twoBars, false);
+
+    editPattern((pattern) => ({ ...pattern, hits: [] }));
+    editPattern((pattern) => ({ ...pattern, lengthInTicks: 3840 }));
+    expect(useAppStore.getState().pattern?.lengthInTicks).toBe(3840);
+
+    await flushPatternSync();
+    expect(bridge.patterns).toEqual([{ ...twoBars, hits: [], lengthInTicks: 3840 }]);
+  });
+
+  it('sends nothing when the edit changes nothing', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    useAppStore.getState().patternLoaded(twoBars, false);
+
+    editPattern((pattern) => pattern);
+    await flushPatternSync();
+    expect(bridge.patterns).toEqual([]);
+    expect(useAppStore.getState().patternEdited).toBe(false);
+  });
+
+  it('stores an error reply from the engine', async () => {
+    const bridge = new FakeBridge();
+    bridge.setPatternResult = { ok: false, error: 'setPattern: invalid time signature' };
+    disconnect = connectEngine(bridge);
+    useAppStore.getState().patternLoaded(twoBars, false);
+
+    editPattern((pattern) => ({ ...pattern, hits: [] }));
+    await flushPatternSync();
+    expect(useAppStore.getState().patternSyncError).toBe('setPattern: invalid time signature');
+  });
+});
+
+describe('undo and redo', () => {
+  it('sends the restored pattern to the engine', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    useAppStore.getState().patternLoaded(twoBars, false);
+    editPattern((pattern) => ({ ...pattern, hits: [] }));
+    await flushPatternSync();
+
+    undoPattern();
+    await flushPatternSync();
+    expect(bridge.patterns.at(-1)).toEqual(twoBars);
+
+    redoPattern();
+    await flushPatternSync();
+    expect(bridge.patterns.at(-1)?.hits).toEqual([]);
+  });
+});
+
+describe('createPattern', () => {
+  it('starts an empty, unsaved pattern in the current time signature', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    bridge.emitTransportState({
+      ...defaultTransport,
+      timeSignature: { numerator: 3, denominator: 4 },
+    });
+
+    createPattern(4);
+    await flushPatternSync();
+
+    expect(useAppStore.getState().pattern).toEqual({
+      name: 'Untitled',
+      hits: [],
+      lengthInTicks: 4 * 2880,
+      timeSignature: { numerator: 3, denominator: 4 },
+    });
+    expect(useAppStore.getState().patternEdited).toBe(true);
+    expect(bridge.patterns).toHaveLength(1);
+  });
+});
+
+describe('saveGroove', () => {
+  it('sends pending edits before opening the save dialog', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    useAppStore.getState().patternLoaded(twoBars, false);
+    editPattern((pattern) => ({ ...pattern, hits: [] }));
+
+    await saveGroove();
+    expect(bridge.patterns).toHaveLength(1);
+    expect(bridge.saveGrooveCalls).toBe(1);
+  });
+
+  it('stores an error reply', async () => {
+    const bridge = new FakeBridge();
+    bridge.saveGrooveResult = { ok: false, error: 'could not write' };
+    disconnect = connectEngine(bridge);
+    await saveGroove();
+    expect(useAppStore.getState().grooveActionError).toBe('could not write');
   });
 });
