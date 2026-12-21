@@ -1,4 +1,5 @@
 import { ConnectionPanel } from './features/connection/ConnectionPanel';
+import { PatternEditor } from './features/editor/PatternEditor';
 import { GroovePanel } from './features/groove/GroovePanel';
 import { KitPanel } from './features/kit/KitPanel';
 import { PadGrid } from './features/kit/PadGrid';
@@ -13,6 +14,7 @@ export function App() {
         <GroovePanel />
         <KitPanel />
       </div>
+      <PatternEditor />
       <PadGrid />
       <ConnectionPanel />
     </main>

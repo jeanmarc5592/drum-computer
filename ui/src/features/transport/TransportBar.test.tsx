@@ -149,4 +149,20 @@ describe('TransportBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(screen.getByRole('alert')).toHaveTextContent('too many transport commands at once');
   });
+
+  it('sets the humanize amounts', () => {
+    const bridge = renderConnected();
+    fireEvent.change(screen.getByRole('slider', { name: /humanize timing/i }), {
+      target: { value: '30' },
+    });
+    fireEvent.change(screen.getByRole('slider', { name: /humanize velocity/i }), {
+      target: { value: '100' },
+    });
+    expect(bridge.transportUpdates).toEqual([{ humanizeTiming: 0.3 }, { humanizeVelocity: 1 }]);
+  });
+
+  it('shows the humanize amounts from the engine', () => {
+    renderConnected({ humanizeTiming: 0.25 });
+    expect(screen.getByRole('slider', { name: /humanize timing/i })).toHaveValue('25');
+  });
 });

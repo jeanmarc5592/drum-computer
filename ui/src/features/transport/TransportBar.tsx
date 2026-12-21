@@ -187,6 +187,23 @@ export function TransportBar() {
         />
       </div>
 
+      <div className="flex flex-wrap items-center gap-6">
+        <VolumeSlider
+          label="Humanize timing"
+          volume={transport.humanizeTiming}
+          onChange={(humanizeTiming) => {
+            void updateTransport({ humanizeTiming });
+          }}
+        />
+        <VolumeSlider
+          label="Humanize velocity"
+          volume={transport.humanizeVelocity}
+          onChange={(humanizeVelocity) => {
+            void updateTransport({ humanizeVelocity });
+          }}
+        />
+      </div>
+
       <p className="text-sm text-ink-muted">Space starts and stops playback.</p>
 
       {error !== null && (

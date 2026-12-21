@@ -1,7 +1,9 @@
-import { chooseGroove } from '../../bridge/engine';
-import type { GrooveState } from '../../bridge/messages';
+import { useState } from 'react';
+import { chooseGroove, saveGroove } from '../../bridge/engine';
+import type { GrooveState, Pattern } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
 import { useAppStore } from '../../store/appStore';
+import { barCount } from '../editor/gridModel';
 import { gmPads } from '../kit/gmPads';
 
 function noteLabel(note: number): string {
@@ -9,39 +11,57 @@ function noteLabel(note: number): string {
   return pad === undefined ? String(note) : `${String(note)} (${pad.name})`;
 }
 
-function GrooveStatus({ groove }: { groove: GrooveState }) {
-  switch (groove.status) {
-    case 'idle':
-      return <p className="text-ink-muted">No groove loaded</p>;
+function barsLabel(bars: number): string {
+  return bars === 1 ? '1 bar' : `${String(bars)} bars`;
+}
 
-    case 'ready':
-      return (
-        <p className="flex gap-3">
-          <span className="font-medium">{groove.name}</span>
-          <span className="text-ink-muted">
-            {groove.bars === 1 ? '1 bar' : `${String(groove.bars)} bars`}
-          </span>
-        </p>
-      );
-
-    case 'error':
-      return (
-        <p role="alert" className="text-danger">
-          Could not load {groove.name}: {groove.error}
-        </p>
-      );
+function GrooveStatus({
+  groove,
+  pattern,
+  edited,
+}: {
+  groove: GrooveState;
+  pattern: Pattern | null;
+  edited: boolean;
+}) {
+  if (groove.status === 'error') {
+    return (
+      <p role="alert" className="text-danger">
+        Could not load {groove.name}: {groove.error}
+      </p>
+    );
   }
+
+  // The editor's pattern is what plays, also before it was ever saved.
+  if (pattern === null) return <p className="text-ink-muted">No groove loaded</p>;
+
+  return (
+    <p className="flex flex-wrap gap-3">
+      <span className="font-medium">{pattern.name}</span>
+      <span className="text-ink-muted">{barsLabel(barCount(pattern))}</span>
+      {edited && <span className="text-accent">Unsaved changes</span>}
+    </p>
+  );
 }
 
 export function GroovePanel() {
   const groove = useAppStore((state) => state.groove);
+  const pattern = useAppStore((state) => state.pattern);
+  const edited = useAppStore((state) => state.patternEdited);
   const actionError = useAppStore((state) => state.grooveActionError);
   const kitName = useAppStore((state) => state.kit.kitName);
   const availableNotes = useAppStore((state) => state.kit.availableNotes);
+  const [confirmingLoad, setConfirmingLoad] = useState(false);
 
-  // Computed here, so the list follows kit changes (docs/PLAN_M2.md).
+  // Computed here, so the list follows kit changes and edits (docs/PLAN_M2.md).
+  const notes = [...new Set((pattern?.hits ?? []).map((hit) => hit.note))].sort((a, b) => a - b);
   const missingNotes =
-    availableNotes.length > 0 ? groove.notes.filter((note) => !availableNotes.includes(note)) : [];
+    availableNotes.length > 0 ? notes.filter((note) => !availableNotes.includes(note)) : [];
+
+  const choose = () => {
+    setConfirmingLoad(false);
+    void chooseGroove();
+  };
 
   return (
     <section
@@ -52,7 +72,7 @@ export function GroovePanel() {
         Groove
       </h2>
 
-      <GrooveStatus groove={groove} />
+      <GrooveStatus groove={groove} pattern={pattern} edited={edited} />
 
       {missingNotes.length > 0 && (
         <p className="text-sm text-ink-muted">
@@ -77,15 +97,44 @@ export function GroovePanel() {
         </details>
       )}
 
-      <div>
+      <div className="flex flex-wrap items-center gap-4">
         <Button
           onClick={() => {
-            void chooseGroove();
+            if (edited) setConfirmingLoad(true);
+            else choose();
           }}
         >
           Choose groove…
         </Button>
+        <Button
+          variant="secondary"
+          disabled={pattern === null}
+          onClick={() => {
+            void saveGroove();
+          }}
+        >
+          Save as MIDI…
+        </Button>
       </div>
+
+      {confirmingLoad && (
+        <div
+          role="group"
+          aria-label="Unsaved changes"
+          className="flex flex-wrap items-center gap-3 text-sm"
+        >
+          <span className="text-danger">Discard the unsaved changes and load another groove?</span>
+          <Button onClick={choose}>Discard and choose…</Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setConfirmingLoad(false);
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
 
       {actionError !== null && (
         <p role="alert" className="text-danger">
