@@ -9,6 +9,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/bridge/BridgeMessages.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/DrumEngine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/library/GrooveIndex.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/library/GrooveLibrary.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/library/GrooveText.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/library/MagentaClip.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/library/ShippedGrooves.cpp"

@@ -9,6 +9,7 @@ add_executable (EngineTests
     engine/DrumEngineTransportTests.cpp
     engine/GmDrumMapTests.cpp
     engine/library/GrooveIndexTests.cpp
+    engine/library/GrooveLibraryTests.cpp
     engine/library/GrooveTextTests.cpp
     engine/library/MagentaClipTests.cpp
     engine/library/ShippedLibraryTests.cpp
