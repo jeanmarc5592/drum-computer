@@ -18,6 +18,14 @@ _Last updated: 2026-12-21_
   - App: the audio output through `AudioDeviceManager`, with the device dialog and the setup saved. Kits load in the background with progress, and the last kit loads again on start.
   - Bridge: `chooseKit`, `triggerPad`, `openAudioSettings` and the `kitState` event. The UI has a kit panel and a GM pad grid with velocity from the click position.
   - A golden-file test (`tests/golden/sampler_synthetic_kit.wav`) and a sampler benchmark (64 voices, 256 samples: about 17 µs on an M-series Mac).
+- **M2 sequencer core** (in a draft PR, waiting for the check by ear):
+  - MIDI groove import (`dc::readMidiGroove`): note-ons of all tracks (only channel 10 if it is used), converted to 960 PPQ; tempo and time signature from the file; length rounded up to whole bars. Files over 1 MB, SMPTE files and files without notes are rejected.
+  - `Sequencer`: hits and metronome clicks on the exact sample, from the sample counter as the master clock. Loop on/off, a one-bar count-in, tempo changes that keep the musical position, time signature changes at the next bar line. Tested for block-size invariance and one hour without drift.
+  - `Metronome`: synthesized clicks (1760 Hz accent, 1320 Hz beat).
+  - `DrumEngine` transport: play/stop through a command FIFO, settings through atomics, grooves handed over like kits, blocks split at every event, a groove volume ramp, and a published play position.
+  - App and bridge: `chooseGroove`, `updateTransport` (validated, one object of optional fields), the events `grooveState`, `transportState` and `playhead` (at most 30 per second). The groove path, loop, metronome, count-in and both volumes are saved.
+  - UI: a transport bar (Play/Stop, position, tempo, time signature, loop, metronome, count-in, volumes) and a groove panel that lists the groove notes the kit has no sound for. Space starts and stops playback; pads play with Enter.
+  - A golden-file test (`tests/golden/engine_groove_metronome.wav`) and a transport benchmark (dense groove, 64 voices, 1024 samples: about 82 µs on an M-series Mac).
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -61,6 +69,10 @@ Kits are never committed: put them in `kits/`, which git ignores. Two free kits 
 - **Muldjord kit** (metal, CC BY 4.0, about 340 MB) from <https://github.com/sfzinstruments/DrumGizmo.MuldjordKit>. Unpack it to `kits/muldjord/` and choose `DrumGizmo/MuldjordKit/Stereo/DrumGizmo MuldjordKit.sfz`. It is almost GM-mapped: only the floor tom sits on 41 instead of 43, and 44 only chokes the hi-hat.
 - **Salamander Drumkit** (CC BY-SA 3.0, about 390 MB) from <https://archive.org/details/SalamanderDrumkit>. Unpack it to `kits/salamander/` and choose `ALL.sfz`. Salamander does not use the GM note map, so until the mapping editor exists some pads play other sounds than their names say (note 51 is a ride choke, for example).
 
+### Test grooves
+
+Any MIDI file with GM drum notes works. Like kits, grooves for testing go in `kits/` (for example `kits/grooves/`), so they are never committed. Grooves from DAW exports or the Magenta Groove MIDI Dataset load as well; the Magenta note map comes with the groove library in M4.
+
 ### Tests and checks
 
 ```sh
@@ -82,7 +94,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 |---|---|
 | M0 Foundation & quality infrastructure | done (without branch protection, see known issues) |
 | M1 Make sound | done: `docs/PLAN_M1.md` |
-| M2 Sequencer core | planned: `docs/PLAN_M2.md` |
+| M2 Sequencer core | in review: `docs/PLAN_M2.md` |
 | M3 Pattern editor | not started |
 | M4 Groove library | not started |
 | M5 Song arranger | not started |
@@ -97,3 +109,5 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - `docs/BRAND.md` is not defined yet, so the UI uses placeholder colours.
 - The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
 - Pad clicks go through the WebView and start at the next audio block. That is fine for trying kits, but not for playing live.
+- There is no limiter on the output yet. Dense grooves on loud kits can clip at full groove volume (the Muldjord kit peaks at about +2.4 dBFS with a 16th-note double kick); turn the groove volume down until the mixer in M6.
+- The position display follows the audio by up to one UI frame plus the device latency, and Play/Stop shows its new state once the audio thread has applied it.
