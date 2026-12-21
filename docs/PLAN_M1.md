@@ -37,6 +37,7 @@ Goal: load an SFZ drum kit and play it by clicking pads in the UI. Velocity laye
 - **Pitch:** the playback rate combines the sample's sample rate vs. the device rate, `tune`, `transpose` and `(note - pitch_keycenter) * pitch_keytrack`. Linear interpolation in M1; a better interpolator can be added later.
 - **Choke:** a note-on in group G releases every playing voice whose region has `off_by=G`. `off_mode=fast` fades out over a fixed short time (about 5 ms) instead of cutting, to avoid clicks; `off_mode=normal` uses `ampeg_release`.
 - **Pan:** constant-power pan law; mono samples are placed with `pan`, stereo samples are balanced.
+- **Regions that cannot play in M1:** regions with a `trigger` other than `attack` (release samples and the like) are skipped. `locc`/`hicc` conditions are evaluated as if all MIDI controllers were at 0, so exactly one variant of a controller-switched sound plays (for example the closed hi-hat of a CC4 hi-hat). Both cases produce one warning per kit.
 - **Errors:** a missing sample file skips its region with a warning. A kit with no playable region is an error. Parse errors report file and line.
 
 ## GM pads

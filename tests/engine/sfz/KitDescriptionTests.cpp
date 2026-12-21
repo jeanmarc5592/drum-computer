@@ -266,3 +266,46 @@ TEST_CASE ("readKitDescription passes on parse errors", "[sfz][kit]")
     REQUIRE (kit.error.has_value());
     CHECK (kit.error.value_or (Diagnostic {}).location.file == "kit.sfz");
 }
+
+TEST_CASE ("resolveKit skips regions that are not triggered by a note-on", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=a.wav trigger=attack\n"
+                                  "<group> trigger=release\n"
+                                  "<region> sample=b.wav\n"
+                                  "<region> sample=c.wav\n"
+                                  "<group>\n"
+                                  "<region> sample=d.wav trigger=first\n"
+                                  "<region> sample=e.wav trigger=sometimes\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    CHECK (kit.regions[0].sample == "a.wav");
+    CHECK (kit.regions[1].sample == "e.wav");
+    REQUIRE (kit.warnings.size() == 2); // one note about skipped regions, one invalid value
+    CHECK (kit.warnings[0].message.find ("skipped") != std::string::npos);
+    CHECK (kit.warnings[1].location.line == 7);
+}
+
+TEST_CASE ("resolveKit plays controller-dependent regions as if all controllers were at 0", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<group> locc4=0 hicc4=20\n"
+                                  "<region> sample=closed.wav key=42\n"
+                                  "<group> locc4=21 hicc4=127\n"
+                                  "<region> sample=open.wav key=42\n"
+                                  "<group>\n"
+                                  "<region> sample=pedal.wav key=44 hicc64=63\n"
+                                  "<region> sample=sustained.wav key=44 locc64=64\n");
+
+    REQUIRE (kit.regions.size() == 2);
+    CHECK (kit.regions[0].sample == "closed.wav");
+    CHECK (kit.regions[1].sample == "pedal.wav");
+    REQUIRE (kit.warnings.size() == 1);
+    CHECK (kit.warnings[0].message.find ("controller") != std::string::npos);
+}
+
+TEST_CASE ("resolveKit warns about invalid controller conditions", "[sfz][kit]")
+{
+    const auto kit = resolveText ("<region> sample=a.wav locc4=abc hiccx=3\n");
+
+    REQUIRE (kit.regions.size() == 1);
+    CHECK (kit.warnings.size() == 2);
+}

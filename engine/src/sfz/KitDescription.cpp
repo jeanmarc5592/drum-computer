@@ -5,6 +5,7 @@
 #include <cctype>
 #include <charconv>
 #include <locale>
+#include <map>
 #include <set>
 #include <sstream>
 #include <utility>
@@ -131,11 +132,49 @@ namespace dc::sfz
             return outcome;
         }
 
+        /** Conditions that decide whether a region can play at all in M1. They do not become part of
+            the region description: regions that cannot play are dropped by the resolver. */
+        struct RegionConditions
+        {
+            bool triggeredByNoteOn = true;
+            std::map<int, std::pair<int, int>> controllerRanges; // controller number → (locc, hicc)
+        };
+
+        Outcome applyTrigger (RegionConditions& conditions, std::string_view value)
+        {
+            if (value == "attack")
+                conditions.triggeredByNoteOn = true;
+            else if (value == "release" || value == "release_key" || value == "first" || value == "legato")
+                conditions.triggeredByNoteOn = false;
+            else
+                return Outcome::invalid;
+
+            return Outcome::ok;
+        }
+
+        Outcome applyControllerRange (RegionConditions& conditions, std::string_view name, std::string_view value)
+        {
+            const auto controller = parseInteger (name.substr (4));
+
+            if (! controller.has_value() || *controller < 0 || *controller > 127)
+                return Outcome::unknown;
+
+            auto [range, inserted] = conditions.controllerRanges.try_emplace (static_cast<int> (*controller), 0, 127);
+            auto& bound = name.starts_with ("locc") ? range->second.first : range->second.second;
+            return setInt (bound, value, 0, 127);
+        }
+
         /** Applies one region-level opcode. The sample path is stored as written; default_path is applied later. */
-        Outcome applyOpcode (RegionDescription& region, const Opcode& opcode)
+        Outcome applyOpcode (RegionDescription& region, RegionConditions& conditions, const Opcode& opcode)
         {
             const std::string_view name = opcode.name;
             const std::string_view value = opcode.value;
+
+            if (name == "trigger")
+                return applyTrigger (conditions, value);
+
+            if (name.starts_with ("locc") || name.starts_with ("hicc"))
+                return applyControllerRange (conditions, name, value);
 
             if (name == "sample")
             {
@@ -235,6 +274,8 @@ namespace dc::sfz
         private:
             KitDescription kit;
             std::set<std::string, std::less<>> reportedUnknownOpcodes;
+            bool skippedTriggerReported = false;
+            bool controllersReported = false;
             std::string defaultPath;
             std::vector<Opcode> globalOpcodes;
             std::vector<Opcode> masterOpcodes;
@@ -300,8 +341,9 @@ namespace dc::sfz
                 for (const auto& opcode : opcodes)
                 {
                     RegionDescription scratch;
+                    RegionConditions scratchConditions;
 
-                    switch (applyOpcode (scratch, opcode))
+                    switch (applyOpcode (scratch, scratchConditions, opcode))
                     {
                         case Outcome::ok:
                             valid.push_back (opcode);
@@ -337,13 +379,31 @@ namespace dc::sfz
                     return;
 
                 RegionDescription region;
+                RegionConditions conditions;
                 region.location = pendingRegion->location;
 
                 for (const auto* level : { &globalOpcodes, &masterOpcodes, &groupOpcodes, &pendingRegion->opcodes })
                     for (const auto& opcode : *level)
-                        static_cast<void> (applyOpcode (region, opcode));
+                        static_cast<void> (applyOpcode (region, conditions, opcode));
 
                 pendingRegion.reset();
+
+                if (! conditions.triggeredByNoteOn)
+                {
+                    warnOnce (skippedTriggerReported, region.location, "regions with a trigger other than 'attack' are skipped");
+                    return;
+                }
+
+                if (! conditions.controllerRanges.empty())
+                {
+                    warnOnce (controllersReported, region.location, "regions that depend on MIDI controllers are played as if all controllers were at 0");
+
+                    const auto playsAtZero = std::ranges::all_of (conditions.controllerRanges, [] (const auto& entry)
+                                                                  { return entry.second.first == 0; });
+
+                    if (! playsAtZero)
+                        return;
+                }
 
                 if (region.sample.empty())
                 {
@@ -353,6 +413,12 @@ namespace dc::sfz
 
                 region.sample = defaultPath + region.sample;
                 kit.regions.push_back (std::move (region));
+            }
+
+            void warnOnce (bool& reported, const SourceLocation& location, std::string message)
+            {
+                if (! std::exchange (reported, true))
+                    warn (location, std::move (message));
             }
 
             void warn (const SourceLocation& location, std::string message)
