@@ -1,0 +1,348 @@
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <dc/engine/sampler/Sampler.h>
+
+#include <memory>
+#include <vector>
+
+using namespace dc;
+using Catch::Approx;
+using dc::sfz::RegionDescription;
+
+namespace
+{
+    constexpr double outputRate = 1000.0; // 1 kHz keeps the 5 ms fade at 5 samples
+
+    std::shared_ptr<const SampleData> sampleOf (std::vector<float> frames, double sampleRate = outputRate)
+    {
+        auto data = std::make_shared<SampleData>();
+        data->sampleRate = sampleRate;
+        data->audio.setSize (1, static_cast<int> (frames.size()));
+
+        for (std::size_t i = 0; i < frames.size(); ++i)
+            data->audio.setSample (0, static_cast<int> (i), frames[i]);
+
+        return data;
+    }
+
+    std::shared_ptr<const SampleData> constant (int length, float value = 1.0f)
+    {
+        return sampleOf (std::vector<float> (static_cast<std::size_t> (length), value));
+    }
+
+    RegionDescription regionFor (int key)
+    {
+        RegionDescription region;
+        region.sample = "x.wav";
+        region.lokey = region.hikey = region.pitchKeycenter = key;
+        return region;
+    }
+
+    struct KitBuilder
+    {
+        std::vector<RegionDescription> regions;
+        std::vector<std::shared_ptr<const SampleData>> samples;
+
+        KitBuilder& add (RegionDescription region, std::shared_ptr<const SampleData> sample)
+        {
+            regions.push_back (std::move (region));
+            samples.push_back (std::move (sample));
+            return *this;
+        }
+
+        [[nodiscard]] std::unique_ptr<Kit> build() const
+        {
+            return std::make_unique<Kit> ("test", regions, samples);
+        }
+    };
+
+    juce::AudioBuffer<float> renderBlock (Sampler& sampler, int numSamples)
+    {
+        juce::AudioBuffer<float> buffer (2, numSamples);
+        buffer.clear();
+        sampler.render (buffer, 0, numSamples);
+        return buffer;
+    }
+
+    std::vector<float> channel (const juce::AudioBuffer<float>& buffer, int ch)
+    {
+        std::vector<float> out;
+        out.reserve (static_cast<std::size_t> (buffer.getNumSamples()));
+
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+            out.push_back (buffer.getSample (ch, i));
+
+        return out;
+    }
+
+    void checkApprox (const std::vector<float>& actual, const std::vector<float>& expected)
+    {
+        REQUIRE (actual.size() == expected.size());
+
+        for (std::size_t i = 0; i < actual.size(); ++i)
+        {
+            INFO ("sample " << i);
+            CHECK (actual[i] == Approx (expected[i]).margin (1e-5));
+        }
+    }
+
+    Sampler preparedSampler()
+    {
+        Sampler sampler;
+        sampler.prepare (outputRate);
+        sampler.setRandomSeed (1);
+        return sampler;
+    }
+} // namespace
+
+TEST_CASE ("Sampler without a kit stays silent", "[sampler][sampler-core]")
+{
+    auto sampler = preparedSampler();
+
+    sampler.noteOn (36, 127);
+
+    CHECK (sampler.activeVoiceCount() == 0);
+    checkApprox (channel (renderBlock (sampler, 2), 0), { 0, 0 });
+}
+
+TEST_CASE ("Sampler plays the region of a note at full velocity unchanged", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), sampleOf ({ 0.1f, 0.2f, 0.3f })).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (36, 127);
+    const auto block = renderBlock (sampler, 4);
+
+    checkApprox (channel (block, 0), { 0.1f, 0.2f, 0.3f, 0 });
+    checkApprox (channel (block, 1), { 0.1f, 0.2f, 0.3f, 0 });
+}
+
+TEST_CASE ("Sampler applies velocity, volume and pan", "[sampler][sampler-core]")
+{
+    auto quiet = regionFor (38);
+    quiet.volume = -6.0206f;
+    auto panned = regionFor (40);
+    panned.pan = 100.0f;
+
+    const auto kit = KitBuilder().add (regionFor (36), constant (1)).add (quiet, constant (1)).add (panned, constant (1)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (36, 64);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx ((64.0f / 127.0f) * (64.0f / 127.0f)));
+
+    sampler.noteOn (38, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.5f));
+
+    sampler.noteOn (40, 127);
+    const auto block = renderBlock (sampler, 1);
+    CHECK (block.getSample (0, 0) == Approx (0.0f).margin (1e-6));
+    CHECK (block.getSample (1, 0) == Approx (std::sqrt (2.0f)));
+}
+
+TEST_CASE ("Sampler ignores notes without a region", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (4)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (37, 127);
+
+    CHECK (sampler.activeVoiceCount() == 0);
+}
+
+TEST_CASE ("Sampler plays all layers of a note together", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (38), constant (2, 0.25f)).add (regionFor (38), constant (2, 0.5f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (38, 127);
+
+    CHECK (sampler.activeVoiceCount() == 2);
+    checkApprox (channel (renderBlock (sampler, 2), 0), { 0.75f, 0.75f });
+}
+
+TEST_CASE ("Sampler converts the sample rate of a sample", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), sampleOf ({ 0, 1, 2, 3 }, 2 * outputRate)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (36, 127);
+
+    checkApprox (channel (renderBlock (sampler, 3), 0), { 0, 2, 0 });
+}
+
+TEST_CASE ("Sampler cycles round-robin regions", "[sampler][sampler-core]")
+{
+    auto first = regionFor (38);
+    first.seqLength = 2;
+    auto second = first;
+    second.seqPosition = 2;
+
+    const auto kit = KitBuilder().add (first, constant (1, 0.25f)).add (second, constant (1, 0.5f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (38, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.25f));
+    sampler.noteOn (38, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.5f));
+    sampler.noteOn (38, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.25f));
+}
+
+TEST_CASE ("Sampler chokes voices whose off_by matches the new note's group", "[sampler][sampler-core]")
+{
+    auto closedHat = regionFor (42);
+    closedHat.group = 1;
+    auto openHat = regionFor (46);
+    openHat.group = 2;
+    openHat.offBy = 1;
+
+    const auto kit = KitBuilder().add (closedHat, constant (100, 0.5f)).add (openHat, constant (100, 1.0f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (46, 127);
+    checkApprox (channel (renderBlock (sampler, 2), 0), { 1, 1 });
+
+    sampler.noteOn (42, 127);
+    // open hat fades over 5 samples, closed hat plays at 0.5
+    checkApprox (channel (renderBlock (sampler, 6), 0), { 1.3f, 1.1f, 0.9f, 0.7f, 0.5f, 0.5f });
+    CHECK (sampler.activeVoiceCount() == 1);
+}
+
+TEST_CASE ("Sampler uses the region release for off_mode=normal", "[sampler][sampler-core]")
+{
+    auto closedHat = regionFor (42);
+    closedHat.group = 1;
+    auto openHat = regionFor (46);
+    openHat.offBy = 1;
+    openHat.offMode = sfz::OffMode::normal;
+    openHat.ampegRelease = 0.010f;
+
+    const auto kit = KitBuilder().add (closedHat, constant (100, 0.0f)).add (openHat, constant (100, 1.0f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (46, 127);
+    sampler.noteOn (42, 127);
+
+    checkApprox (channel (renderBlock (sampler, 3), 0), { 0.9f, 0.8f, 0.7f });
+}
+
+TEST_CASE ("Sampler does not choke without off_by", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (100)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (36, 127);
+    sampler.noteOn (36, 127);
+
+    CHECK (sampler.activeVoiceCount() == 2);
+}
+
+TEST_CASE ("Sampler steals the oldest voice beyond the polyphony limit", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (1000)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    for (int i = 0; i < Sampler::maxPolyphony; ++i)
+        sampler.noteOn (36, 127);
+
+    CHECK (sampler.activeVoiceCount() == Sampler::maxPolyphony);
+
+    sampler.noteOn (36, 127);
+    CHECK (sampler.activeVoiceCount() == Sampler::maxPolyphony + 1); // the stolen voice is fading
+
+    static_cast<void> (renderBlock (sampler, 10));
+    CHECK (sampler.activeVoiceCount() == Sampler::maxPolyphony);
+}
+
+TEST_CASE ("Sampler never uses more voices than its pool", "[sampler][sampler-core]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (1000)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    for (int i = 0; i < 500; ++i)
+        sampler.noteOn (36, 127);
+
+    CHECK (sampler.activeVoiceCount() <= Sampler::maxPolyphony + Sampler::fadeHeadroom);
+    static_cast<void> (renderBlock (sampler, 10));
+    CHECK (sampler.activeVoiceCount() == Sampler::maxPolyphony);
+}
+
+TEST_CASE ("Sampler fades out the previous kit on a kit change", "[sampler][sampler-core]")
+{
+    const auto oldKit = KitBuilder().add (regionFor (36), constant (100)).build();
+    const auto newKit = KitBuilder().add (regionFor (36), constant (100, 0.5f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (oldKit.get());
+    sampler.noteOn (36, 127);
+
+    sampler.setKit (newKit.get());
+    CHECK (sampler.usesKit (oldKit.get()));
+
+    sampler.noteOn (36, 127);
+    checkApprox (channel (renderBlock (sampler, 6), 0), { 1.3f, 1.1f, 0.9f, 0.7f, 0.5f, 0.5f });
+
+    CHECK_FALSE (sampler.usesKit (oldKit.get()));
+    CHECK (sampler.usesKit (newKit.get()));
+
+    sampler.setKit (nullptr);
+    static_cast<void> (renderBlock (sampler, 6));
+    CHECK_FALSE (sampler.usesKit (newKit.get()));
+}
+
+TEST_CASE ("Sampler restarts round-robin when a kit becomes active", "[sampler][sampler-core]")
+{
+    auto first = regionFor (38);
+    first.seqLength = 2;
+    auto second = first;
+    second.seqPosition = 2;
+
+    const auto kit = KitBuilder().add (first, constant (1, 0.25f)).add (second, constant (1, 0.5f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+    sampler.noteOn (38, 127);
+    static_cast<void> (renderBlock (sampler, 1));
+
+    sampler.setKit (nullptr);
+    sampler.setKit (kit.get());
+    sampler.noteOn (38, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.25f));
+}
+
+TEST_CASE ("Sampler picks random regions over the whole range", "[sampler][sampler-core]")
+{
+    auto low = regionFor (42);
+    low.hirand = 0.5f;
+    auto high = regionFor (42);
+    high.lorand = 0.5f;
+
+    const auto kit = KitBuilder().add (low, constant (1, 1.0f)).add (high, constant (1, 2.0f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    int lowCount = 0;
+    int highCount = 0;
+
+    for (int i = 0; i < 200; ++i)
+    {
+        sampler.noteOn (42, 127);
+        const auto value = renderBlock (sampler, 1).getSample (0, 0);
+        REQUIRE (sampler.activeVoiceCount() == 0);
+        lowCount += value == Approx (1.0f) ? 1 : 0;
+        highCount += value == Approx (2.0f) ? 1 : 0;
+    }
+
+    CHECK (lowCount + highCount == 200);
+    CHECK (lowCount > 50);
+    CHECK (highCount > 50);
+}

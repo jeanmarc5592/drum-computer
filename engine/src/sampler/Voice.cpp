@@ -87,7 +87,8 @@ namespace dc
 
             position += rate;
 
-            if (releasing && releaseSamplesRemaining <= 0)
+            // Free the voice as soon as it is done, so the pool sees it as available at once.
+            if ((releasing && releaseSamplesRemaining <= 0) || static_cast<int> (position) >= frames)
             {
                 stop();
                 return;

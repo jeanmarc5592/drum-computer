@@ -81,7 +81,7 @@ TEST_CASE ("Voice plays a mono sample on both channels and adds to the output", 
     auto buffer = silentBuffer (3);
     buffer.setSample (0, 0, 1.0f);
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.render (buffer, 0, 3);
 
     checkApprox (channel (buffer, 0), { 1.1f, 0.2f, 0.3f });
@@ -94,7 +94,7 @@ TEST_CASE ("Voice stops at the end of the sample", "[sampler][voice]")
     auto voice = preparedVoice();
     auto buffer = silentBuffer (8);
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.render (buffer, 0, 8);
 
     checkApprox (channel (buffer, 0), { 1, 2, 3, 4, 0, 0, 0, 0 });
@@ -107,7 +107,7 @@ TEST_CASE ("Voice interpolates linearly when playing slower", "[sampler][voice]"
     auto voice = preparedVoice();
     auto buffer = silentBuffer (10);
 
-    voice.start ({ .sample = &sample, .playbackRate = 0.5 });
+    voice.start ({ .sample = &sample, .playbackRate = 0.5, .gain = {}, .releaseSeconds = 0.001 });
     voice.render (buffer, 0, 10);
 
     checkApprox (channel (buffer, 0), { 0, 0.5f, 1, 0.5f, 0, -0.5f, -1, -0.5f, 0, 0 });
@@ -120,7 +120,7 @@ TEST_CASE ("Voice skips frames when playing faster", "[sampler][voice]")
     auto voice = preparedVoice();
     auto buffer = silentBuffer (6);
 
-    voice.start ({ .sample = &sample, .playbackRate = 2.0 });
+    voice.start ({ .sample = &sample, .playbackRate = 2.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.render (buffer, 0, 6);
 
     checkApprox (channel (buffer, 0), { 0, 2, 4, 6, 0, 0 });
@@ -132,7 +132,7 @@ TEST_CASE ("Voice applies the stereo gain", "[sampler][voice]")
     auto voice = preparedVoice();
     auto buffer = silentBuffer (2);
 
-    voice.start ({ .sample = &sample, .gain = { .left = 0.5f, .right = 2.0f } });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = { .left = 0.5f, .right = 2.0f }, .releaseSeconds = 0.001 });
     voice.render (buffer, 0, 2);
 
     checkApprox (channel (buffer, 0), { 0.5f, 0.5f });
@@ -152,7 +152,7 @@ TEST_CASE ("Voice plays the channels of a stereo sample on their sides", "[sampl
     auto voice = preparedVoice();
     auto buffer = silentBuffer (2);
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.render (buffer, 0, 2);
 
     checkApprox (channel (buffer, 0), { 0.1f, 0.2f });
@@ -166,7 +166,7 @@ TEST_CASE ("Voice continues across blocks and honours the start sample", "[sampl
     auto first = silentBuffer (4);
     auto second = silentBuffer (4);
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.render (first, 2, 2);
     voice.render (second, 0, 4);
 
@@ -180,7 +180,7 @@ TEST_CASE ("Voice fast release fades out over 5 ms", "[sampler][voice]")
     auto voice = preparedVoice();
     auto buffer = silentBuffer (7);
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.release (ReleaseMode::fast);
     CHECK (voice.isReleasing());
     voice.render (buffer, 0, 7);
@@ -195,7 +195,7 @@ TEST_CASE ("Voice normal release uses the release time", "[sampler][voice]")
     auto voice = preparedVoice();
     auto buffer = silentBuffer (5);
 
-    voice.start ({ .sample = &sample, .releaseSeconds = 0.004 });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.004 });
     voice.release (ReleaseMode::normal);
     voice.render (buffer, 0, 5);
 
@@ -210,7 +210,7 @@ TEST_CASE ("Voice switches to the faster fade when released again", "[sampler][v
     auto first = silentBuffer (5);
     auto second = silentBuffer (6);
 
-    voice.start ({ .sample = &sample, .releaseSeconds = 0.010 });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.010 });
     voice.release (ReleaseMode::normal);
     voice.render (first, 0, 5);
     checkApprox (channel (first, 0), { 0.9f, 0.8f, 0.7f, 0.6f, 0.5f });
@@ -220,7 +220,7 @@ TEST_CASE ("Voice switches to the faster fade when released again", "[sampler][v
     checkApprox (channel (second, 0), { 0.4f, 0.3f, 0.2f, 0.1f, 0, 0 });
 
     // a slower release does not slow down a faster fade
-    voice.start ({ .sample = &sample, .releaseSeconds = 0.010 });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.010 });
     voice.release (ReleaseMode::fast);
     voice.release (ReleaseMode::normal);
     auto third = silentBuffer (5);
@@ -234,7 +234,7 @@ TEST_CASE ("Voice with zero release time stops at once", "[sampler][voice]")
     auto voice = preparedVoice();
     auto buffer = silentBuffer (2);
 
-    voice.start ({ .sample = &sample, .releaseSeconds = 0.0 });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.0 });
     voice.release (ReleaseMode::normal);
     voice.render (buffer, 0, 2);
 
@@ -247,10 +247,10 @@ TEST_CASE ("Voice restarts cleanly after being started again", "[sampler][voice]
     const auto sample = monoSample ({ 1, 2 });
     auto voice = preparedVoice();
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     voice.release (ReleaseMode::fast);
 
-    voice.start ({ .sample = &sample });
+    voice.start ({ .sample = &sample, .playbackRate = 1.0, .gain = {}, .releaseSeconds = 0.001 });
     CHECK_FALSE (voice.isReleasing());
 
     auto buffer = silentBuffer (2);
