@@ -11,15 +11,23 @@ interface TabsProps {
   /** Accessible name of the tab list. */
   label: string;
   tabs: readonly Tab[];
+  /** With onSelect, the parent decides which tab is selected. */
+  selectedId?: string;
+  onSelect?: (id: string) => void;
   className?: string;
 }
 
 /** The tab bar of the work area (docs/BRAND.md) with one panel for the selected tab. Follows the
     WAI-ARIA tabs pattern: only the selected tab is in the tab order, the arrow keys, Home and End
     move between tabs and select them. */
-export function Tabs({ label, tabs, className }: TabsProps) {
+export function Tabs({ label, tabs, selectedId: controlledId, onSelect, className }: TabsProps) {
   const baseId = useId();
-  const [selectedId, setSelectedId] = useState(tabs[0]?.id);
+  const [ownId, setOwnId] = useState(tabs[0]?.id);
+  const selectedId = controlledId ?? ownId;
+  const setSelectedId = (id: string) => {
+    setOwnId(id);
+    onSelect?.(id);
+  };
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
 
   const selected = tabs.find((tab) => tab.id === selectedId) ?? tabs[0];

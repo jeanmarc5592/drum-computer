@@ -8,7 +8,9 @@ import {
   duplicateClips,
   duplicateSection,
   emptySong,
+  meterChanges,
   moveClip,
+  moveClips,
   moveSection,
   moveTempoChange,
   newClip,
@@ -23,6 +25,7 @@ import {
   setClipFill,
   setLoopRange,
   setTempo,
+  songDurationSeconds,
   songLengthBars,
   tempoAt,
   tickAtBar,
@@ -418,5 +421,49 @@ describe('loop range and the engine', () => {
       tempoChanges: [{ bar: 0, bpm: 120 }],
       loopRange: { startBar: 0, endBar: 2 },
     });
+  });
+});
+
+describe('moveClips', () => {
+  it('moves the clips together and covers what is at the target', () => {
+    const song = songWith([0, 2], [2, 2], [8, 4]);
+    const ids = [song.clips[0]?.id ?? '', song.clips[1]?.id ?? ''];
+    expect(layout(moveClips(song, ids, 6))).toEqual([
+      [6, 2],
+      [8, 2],
+      [10, 2],
+    ]);
+  });
+
+  it('stops at bar 1 and at the song limit', () => {
+    const song = songWith([2, 2], [6, 2]);
+    const ids = song.clips.map((clip) => clip.id);
+    expect(layout(moveClips(song, ids, -5))).toEqual([
+      [0, 2],
+      [4, 2],
+    ]);
+    expect(layout(moveClips(song, ids, 5000))).toEqual([
+      [994, 2],
+      [998, 2],
+    ]);
+    expect(moveClips(song, ids, 0)).toBe(song);
+  });
+});
+
+describe('meterChanges and songDurationSeconds', () => {
+  it('lists where each time signature starts', () => {
+    const song = songWith([0, 2], [2, 1, groove(1, sevenEight)], [3, 1, groove(1, sevenEight)]);
+    expect(meterChanges(song)).toEqual([
+      { bar: 0, tick: 0, timeSignature: fourFour },
+      { bar: 2, tick: 7680, timeSignature: sevenEight },
+    ]);
+  });
+
+  it('adds up the bars at their tempo', () => {
+    // Two 4/4 bars at 120 BPM take 4 s; one 7/8 bar at 60 BPM takes 3.5 s.
+    let song = songWith([0, 2], [2, 1, groove(1, sevenEight)]);
+    song = addTempoChange(song, 2, 60);
+    expect(songDurationSeconds(song)).toBeCloseTo(7.5);
+    expect(songDurationSeconds(emptySong(120))).toBe(0);
   });
 });

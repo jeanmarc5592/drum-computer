@@ -2,6 +2,7 @@
 // every edit returns a new song, or the same one when nothing changes. Bars are zero-based.
 
 import {
+  patternLimits,
   songLimits,
   transportLimits,
   type BarRange,
@@ -185,6 +186,21 @@ export function placeClip(song: Song, clip: Clip): Song {
 
 function findClip(song: Song, id: string): Clip | undefined {
   return song.clips.find((clip) => clip.id === id);
+}
+
+/** Moves the clips by the same number of bars, as far as bar 1 and the song limit allow. */
+export function moveClips(song: Song, ids: string[], deltaBars: number): Song {
+  const moving = song.clips.filter((clip) => ids.includes(clip.id));
+  const first = moving[0];
+  if (first === undefined) return song;
+  const last = Math.max(...moving.map(endOf));
+  const delta = clamp(Math.round(deltaBars), -first.startBar, songLimits.maxBars - last);
+  if (delta === 0) return song;
+  const rest = { ...song, clips: song.clips.filter((clip) => !ids.includes(clip.id)) };
+  return moving.reduce(
+    (next, clip) => placeClip(next, { ...clip, startBar: clip.startBar + delta }),
+    rest,
+  );
 }
 
 export function moveClip(song: Song, id: string, startBar: number): Song {
@@ -521,14 +537,14 @@ export function timeSignatureAt(song: Song, bar: number): TimeSignature {
   return clip?.groove.timeSignature ?? defaultTimeSignature;
 }
 
-interface MeterSegment {
+export interface MeterSegment {
   bar: number;
   tick: number;
   timeSignature: TimeSignature;
 }
 
 /** Where each time signature starts, in bars and ticks. */
-function meterSegments(song: Song): MeterSegment[] {
+export function meterChanges(song: Song): MeterSegment[] {
   const segments: MeterSegment[] = [{ bar: 0, tick: 0, timeSignature: defaultTimeSignature }];
   for (const clip of song.clips) {
     const last = segments[segments.length - 1] ?? segments[0];
@@ -544,7 +560,7 @@ function meterSegments(song: Song): MeterSegment[] {
 
 /** The fractional bar at a song tick (as the playhead event reports ticks). */
 export function barAtTick(song: Song, tick: number): number {
-  const segment = meterSegments(song)
+  const segment = meterChanges(song)
     .filter((candidate) => candidate.tick <= tick)
     .at(-1);
   if (segment === undefined) return 0;
@@ -552,11 +568,22 @@ export function barAtTick(song: Song, tick: number): number {
 }
 
 export function tickAtBar(song: Song, bar: number): number {
-  const segment = meterSegments(song)
+  const segment = meterChanges(song)
     .filter((candidate) => candidate.bar <= bar)
     .at(-1);
   if (segment === undefined) return 0;
   return segment.tick + (bar - segment.bar) * ticksPerBar(segment.timeSignature);
+}
+
+/** How long the song's clips take to play, in seconds. */
+export function songDurationSeconds(song: Song): number {
+  const length = songLengthBars(song);
+  let seconds = 0;
+  for (let bar = 0; bar < length; bar += 1) {
+    const quarters = ticksPerBar(timeSignatureAt(song, bar)) / patternLimits.ticksPerQuarterNote;
+    seconds += (quarters * 60) / tempoAt(song, bar);
+  }
+  return seconds;
 }
 
 // Loop range and the engine -------------------------------------------------------------------

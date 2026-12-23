@@ -1,20 +1,34 @@
 import { AppShell } from './components/layout/AppShell';
+import { selectWorkTab } from './bridge/engine';
 import { Tabs } from './components/ui/Tabs';
+import { Arranger } from './features/arranger/Arranger';
 import { PatternEditor } from './features/editor/PatternEditor';
 import { PadColumn } from './features/kit/PadColumn';
 import { GrooveLibrary } from './features/library/GrooveLibrary';
 import { TopBar } from './features/transport/TopBar';
+import { useAppStore } from './store/appStore';
 
 export function App() {
+  const workTab = useAppStore((state) => state.workTab);
+
   return (
     <AppShell topBar={<TopBar />} library={<GrooveLibrary />} pads={<PadColumn />}>
       <Tabs
         label="Work area"
+        selectedId={workTab}
+        onSelect={(id) => {
+          void selectWorkTab(id === 'arranger' ? 'arranger' : 'editor');
+        }}
         tabs={[
           {
             id: 'editor',
             label: 'Editor',
             content: <PatternEditor />,
+          },
+          {
+            id: 'arranger',
+            label: 'Arranger',
+            content: <Arranger onOpenClip={() => undefined} />,
           },
         ]}
       />

@@ -1,5 +1,5 @@
 import { useRef, useState, type UIEvent } from 'react';
-import { editPattern } from '../../bridge/engine';
+import { editPattern, redoPattern, undoPattern } from '../../bridge/engine';
 import { useAppStore } from '../../store/appStore';
 import { EditorHeader } from './EditorHeader';
 import { adjustVelocity, editorRows, setHitVelocity, stepCount, toggleCell } from './gridModel';
@@ -24,7 +24,7 @@ export function PatternEditor() {
   const [scroll, setScroll] = useState({ left: 0, width: 0 });
   const scroller = useRef<HTMLDivElement>(null);
 
-  useUndoShortcuts();
+  useUndoShortcuts(undoPattern, redoPattern);
 
   const rows = editorRows(pattern?.hits ?? []);
   const steps = pattern === null ? 0 : stepCount(pattern, stepTicks);
