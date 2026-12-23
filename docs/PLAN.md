@@ -11,6 +11,7 @@ Goal: the MVP described in `docs/SPEC.md`, built milestone by milestone. Each mi
 | **M2** | **Sequencer core**: transport, BPM, time signature, metronome, sample-accurate timing on the audio thread, pattern data model, load and loop a MIDI groove | **First usable prototype: a groove to play along with** |
 | **M3** | **Pattern editor**: drum grid, per-hit velocity, humanize | Build your own beats |
 | **M4** | **Groove library**: browser with categories and preview, MIDI import, shipped grooves (Magenta rock subset + our metal grooves) | Find grooves instead of programming them |
+| **Design** | **Restyle** after `docs/BRAND.md`, in its own PR: `@theme` tokens, Inter and JetBrains Mono shipped as files, the layout of design draft D (top bar with transport, LED display and knobs; groove library on the left; work area with the tabs Editor, Arranger and Mixer), existing components restyled | The app has its look before M5 adds new screens |
 | **M5** | **Song arranger**: timeline, drag & drop, whole-song playback; in the pattern editor, move existing hits by dragging: horizontally in time (snapping to the grid) and vertically to another pad | Songwriting |
 | **M6** | **Mixer, export, projects**: mixer, offline WAV export, MIDI export, save/load | MVP feature-complete |
 | **M7** | **Release**: installers, signing decision, docs, first GitHub release | v0.1 |
