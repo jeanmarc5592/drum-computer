@@ -1,5 +1,7 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <dc/engine/sequencer/Sequencer.h>
+#include <dc/engine/song/Arrangement.h>
 
 #include <array>
 #include <cmath>
@@ -329,4 +331,234 @@ TEST_CASE ("Sequencer continues at the same position in a new groove", "[sequenc
     REQUIRE (hits.size() == 3);
     CHECK (hits[0].sample == 48000);
     CHECK (hits[0].note == 42);
+}
+
+//==============================================================================
+// Songs: the sequencer plays an arrangement with its time signature map (docs/PLAN_M5.md).
+
+namespace
+{
+    constexpr TimeSignature sevenEight { .numerator = 7, .denominator = 8 };
+    constexpr std::int64_t eighth = quarter / 2;
+
+    /** A groove with a hit of the given note on every beat. */
+    Groove beatGroove (TimeSignature timeSignature, int note, int bars = 1)
+    {
+        Groove groove;
+        groove.name = "beats";
+        groove.timeSignature = timeSignature;
+        groove.lengthInTicks = bars * ticksPerBar (timeSignature);
+
+        for (std::int64_t tick = 0; tick < groove.lengthInTicks; tick += ticksPerBeat (timeSignature))
+            groove.hits.push_back ({ .tick = tick, .note = note, .velocity = 100 });
+
+        return groove;
+    }
+
+    /** A song of clips laid out one after another, starting at bar 0; a groove with no hits makes a gap. */
+    Arrangement songOf (const std::vector<Groove>& grooves)
+    {
+        SongDescription song;
+        std::int64_t nextBar = 0;
+
+        for (const auto& groove : grooves)
+        {
+            const auto bars = groove.lengthInTicks / ticksPerBar (groove.timeSignature);
+            if (! groove.hits.empty())
+                song.clips.push_back ({ .startBar = nextBar, .lengthBars = bars, .groove = groove, .fill = std::nullopt, .crashOnDownbeat = false });
+            nextBar += bars;
+        }
+
+        auto result = arrangeSong (song);
+        REQUIRE (result.arrangement.has_value());
+        auto arrangement = std::move (result.arrangement).value_or (Arrangement {});
+        // A trailing gap still counts towards the song's length.
+        arrangement.lengthInBars = nextBar;
+        arrangement.lengthInTicks = tickAtBar (arrangement, nextBar);
+        return arrangement;
+    }
+
+    Sequencer startedSequencer (const Arrangement* arrangement, const TransportSettings& settings, double sampleRate = 48000.0)
+    {
+        Sequencer sequencer;
+        sequencer.prepare (sampleRate);
+        sequencer.setArrangement (arrangement);
+        sequencer.start (settings);
+        return sequencer;
+    }
+
+    // At 120 BPM and 48 kHz a quarter note is 24000 samples, an eighth 12000.
+    constexpr std::int64_t quarterSamples = 24000;
+    constexpr std::int64_t eighthSamples = 12000;
+    constexpr std::int64_t fourFourBar = 4 * quarterSamples; // 96000
+    constexpr std::int64_t sevenEightBar = 7 * eighthSamples; // 84000
+} // namespace
+
+TEST_CASE ("Sequencer plays an arrangement across a time signature change", "[sequencer][song]")
+{
+    const auto song = songOf ({ beatGroove ({}, 36), beatGroove (sevenEight, 38) });
+    auto sequencer = startedSequencer (&song, {});
+
+    const auto hits = only (run (sequencer, fourFourBar + sevenEightBar, 512, {}), Kind::hit);
+
+    std::vector<std::int64_t> expected { 0, 24000, 48000, 72000 };
+    for (std::int64_t i = 0; i < 7; ++i)
+        expected.push_back (fourFourBar + i * eighthSamples);
+    CHECK (samplesOf (hits) == expected);
+    REQUIRE (hits.size() == 11);
+    CHECK (hits[3].note == 36);
+    CHECK (hits[4].note == 38);
+}
+
+TEST_CASE ("Sequencer clicks in the time signature of the arrangement, not the transport's", "[sequencer][song]")
+{
+    const auto song = songOf ({ beatGroove ({}, 36), beatGroove (sevenEight, 38) });
+    // The transport's 3/4 must not matter while a song plays.
+    const TransportSettings threeFour { .bpm = 120.0, .timeSignature = { .numerator = 3, .denominator = 4 }, .loop = true, .countIn = false };
+    auto sequencer = startedSequencer (&song, threeFour);
+
+    const auto events = run (sequencer, 2 * (fourFourBar + sevenEightBar), 512, threeFour);
+
+    const auto loop = fourFourBar + sevenEightBar;
+    CHECK (samplesOf (only (events, Kind::accentedClick)) == std::vector<std::int64_t> { 0, fourFourBar, loop, loop + fourFourBar });
+
+    std::vector<std::int64_t> clicks;
+    for (const auto start : { std::int64_t { 0 }, loop })
+    {
+        for (std::int64_t beat = 1; beat < 4; ++beat)
+            clicks.push_back (start + beat * quarterSamples);
+        for (std::int64_t beat = 1; beat < 7; ++beat)
+            clicks.push_back (start + fourFourBar + beat * eighthSamples);
+    }
+    CHECK (samplesOf (only (events, Kind::click)) == clicks);
+}
+
+TEST_CASE ("Sequencer keeps the time signature of the clip before a gap", "[sequencer][song]")
+{
+    Groove gap = beatGroove (sevenEight, 0);
+    gap.hits.clear();
+    const auto song = songOf ({ beatGroove (sevenEight, 38), gap, beatGroove ({}, 36) });
+    auto sequencer = startedSequencer (&song, {});
+
+    const auto events = run (sequencer, 2 * sevenEightBar + fourFourBar, 512, {});
+
+    CHECK (samplesOf (only (events, Kind::accentedClick)) == std::vector<std::int64_t> { 0, sevenEightBar, 2 * sevenEightBar });
+    CHECK (only (events, Kind::click).size() == 6 + 6 + 3);
+    CHECK (only (events, Kind::hit).size() == 7 + 4);
+}
+
+TEST_CASE ("Sequencer reports the bar and beat of an arrangement", "[sequencer][song]")
+{
+    const auto song = songOf ({ beatGroove ({}, 36), beatGroove (sevenEight, 38, 2) });
+    auto sequencer = startedSequencer (&song, {});
+
+    std::int64_t position = 0;
+    static_cast<void> (run (sequencer, fourFourBar + sevenEightBar + 3 * eighthSamples + 5, 512, {}, position));
+    auto now = sequencer.position();
+    CHECK (now.bar == 2);
+    CHECK (now.beat == 3);
+    CHECK (now.tick == Catch::Approx (static_cast<double> (4 * quarter + 7 * eighth + 3 * eighth) + 5.0 * static_cast<double> (quarter) / static_cast<double> (quarterSamples)));
+
+    static_cast<void> (run (sequencer, 4 * eighthSamples, 512, {}, position)); // past the song's end: the loop starts again
+    now = sequencer.position();
+    CHECK (now.bar == 0);
+    CHECK (now.beat == 0);
+}
+
+TEST_CASE ("Sequencer plays an arrangement once and stops with loop off", "[sequencer][song]")
+{
+    const auto song = songOf ({ beatGroove ({}, 36), beatGroove (sevenEight, 38) });
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = false, .countIn = false };
+    auto sequencer = startedSequencer (&song, settings);
+
+    std::int64_t position = 0;
+    bool finished = false;
+    const auto events = run (sequencer, 3 * fourFourBar, 512, settings, position, &finished);
+
+    CHECK (only (events, Kind::hit).size() == 11);
+    CHECK (finished);
+    CHECK_FALSE (sequencer.isPlaying());
+}
+
+TEST_CASE ("Sequencer counts in with the time signature of the song's first bar", "[sequencer][song]")
+{
+    const auto song = songOf ({ beatGroove (sevenEight, 38) });
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = true, .countIn = true };
+    auto sequencer = startedSequencer (&song, settings);
+
+    std::int64_t position = 0;
+    const auto countIn = run (sequencer, sevenEightBar, 512, settings, position);
+
+    CHECK (only (countIn, Kind::hit).empty());
+    REQUIRE (countIn.size() == 7);
+    CHECK (countIn[0].kind == Kind::accentedClick);
+    CHECK (countIn[6].countIn);
+
+    const auto first = run (sequencer, 1, 512, settings, position);
+    REQUIRE (first.size() == 2);
+    CHECK (first[0].sample == sevenEightBar);
+    CHECK (first[0].kind == Kind::hit);
+}
+
+TEST_CASE ("Sequencer plays the metronome in 4/4 for an empty song", "[sequencer][song]")
+{
+    const auto song = songOf ({});
+    auto sequencer = startedSequencer (&song, {});
+
+    const auto events = run (sequencer, 2 * fourFourBar, 512, {});
+
+    CHECK (samplesOf (only (events, Kind::accentedClick)) == std::vector<std::int64_t> { 0, fourFourBar });
+    CHECK (only (events, Kind::click).size() == 6);
+    CHECK (only (events, Kind::hit).empty());
+}
+
+TEST_CASE ("Sequencer output for an arrangement does not depend on the block size", "[sequencer][song]")
+{
+    const auto song = songOf ({ beatGroove ({}, 36, 2), beatGroove (sevenEight, 38), beatGroove ({ .numerator = 5, .denominator = 16 }, 42, 3) });
+    const TransportSettings settings { .bpm = 97.3, .timeSignature = {}, .loop = true, .countIn = true };
+
+    auto reference = startedSequencer (&song, settings, 44100.0);
+    const auto expected = run (reference, 600000, 512, settings);
+    REQUIRE (expected.size() > 40);
+
+    for (const int blockSize : { 1, 64, 333, 4096 })
+    {
+        auto sequencer = startedSequencer (&song, settings, 44100.0);
+        INFO ("block size " << blockSize);
+        CHECK (run (sequencer, 600000, blockSize, settings) == expected);
+    }
+}
+
+TEST_CASE ("Sequencer continues at the same position when the arrangement changes", "[sequencer][song]")
+{
+    const auto first = songOf ({ beatGroove ({}, 36, 2) });
+    const auto second = songOf ({ beatGroove ({}, 36), beatGroove (sevenEight, 38) });
+    auto sequencer = startedSequencer (&first, {});
+
+    // Halfway through the second bar, the song changes to one whose second bar is in 7/8.
+    std::int64_t position = 0;
+    static_cast<void> (run (sequencer, fourFourBar + 30000, 512, {}, position));
+    sequencer.setArrangement (&second);
+    const auto events = run (sequencer, sevenEightBar - 30000 + 1, 512, {}, position);
+
+    // The 7/8 bar started at 96000: its eighths at 132000, 144000, … and the loop at 180000.
+    CHECK (samplesOf (only (events, Kind::hit)) == std::vector<std::int64_t> { 132000, 144000, 156000, 168000, 180000 });
+    CHECK (samplesOf (only (events, Kind::click)) == std::vector<std::int64_t> { 132000, 144000, 156000, 168000 });
+    CHECK (samplesOf (only (events, Kind::accentedClick)) == std::vector<std::int64_t> { 180000 });
+    CHECK (sequencer.position().bar == 0);
+}
+
+TEST_CASE ("Sequencer switches between a groove and an arrangement", "[sequencer][song]")
+{
+    const auto groove = rockGroove();
+    const auto song = songOf ({ beatGroove (sevenEight, 38) });
+    auto sequencer = startedSequencer (&song, {});
+
+    std::int64_t position = 0;
+    static_cast<void> (run (sequencer, 1000, 512, {}, position));
+    sequencer.setGroove (&groove);
+    // The groove plays in the transport's 4/4 from its own loop: its hits are at quarter notes.
+    const auto hits = only (run (sequencer, quarterSamples, 512, {}, position), Kind::hit);
+    CHECK (samplesOf (hits) == std::vector<std::int64_t> { quarterSamples });
+    CHECK (hits[0].note == 38);
 }

@@ -232,8 +232,13 @@ namespace dc
 
     std::int64_t barAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept
     {
-        const auto& change = changeAt (arrangement, tick, &MeterChange::tick);
+        const auto& change = meterChangeAtTick (arrangement, tick);
         return change.bar + (tick - change.tick) / ticksPerBar (change.timeSignature);
+    }
+
+    const MeterChange& meterChangeAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept
+    {
+        return changeAt (arrangement, tick, &MeterChange::tick);
     }
 
     double tempoAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept

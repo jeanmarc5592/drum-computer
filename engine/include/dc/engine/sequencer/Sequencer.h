@@ -2,6 +2,7 @@
 
 #include <dc/engine/Realtime.h>
 #include <dc/engine/sequencer/Groove.h>
+#include <dc/engine/song/Arrangement.h>
 
 #include <array>
 #include <cstddef>
@@ -70,6 +71,12 @@ namespace dc
             looping one bar. While playing, the new groove continues at the same musical position. */
         void setGroove (const Groove* newGroove) noexcept DC_NONBLOCKING;
 
+        /** Plays a song in place of a groove (docs/PLAN_M5.md). The arrangement is not owned and
+            must outlive its use; one without a time signature map counts as nullptr. Its time
+            signature map replaces the transport's time signature; the whole song loops. While
+            playing, the new arrangement continues at the same musical position. */
+        void setArrangement (const Arrangement* newArrangement) noexcept DC_NONBLOCKING;
+
         void start (const TransportSettings& settings) noexcept DC_NONBLOCKING;
         void stop() noexcept DC_NONBLOCKING;
         [[nodiscard]] bool isPlaying() const noexcept { return playing; }
@@ -87,6 +94,7 @@ namespace dc
     private:
         double sampleRate = 44100.0;
         const Groove* groove = nullptr;
+        const Arrangement* arrangement = nullptr; // set instead of groove while a song plays
         bool playing = false;
 
         // Tempo segment: tick(sample) = segmentTick + (sample - segmentSample) * ticksPerSample
@@ -136,6 +144,9 @@ namespace dc
         [[nodiscard]] double tickAt (std::int64_t sample) const noexcept;
         [[nodiscard]] std::int64_t sampleAt (double tick) const noexcept;
         [[nodiscard]] std::int64_t loopLength() const noexcept;
+        [[nodiscard]] std::span<const GrooveHit> hits() const noexcept;
+        [[nodiscard]] TimeSignature songTimeSignatureAt (std::int64_t tick) const noexcept;
+        void placeSongGrid (std::int64_t tick) noexcept;
         [[nodiscard]] std::int64_t loopStart() const noexcept { return pass * loopLength(); }
         void placeCursor (double tick) noexcept;
         void scheduleHits (std::int64_t blockEnd, bool loop) noexcept;

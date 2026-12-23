@@ -28,7 +28,7 @@ namespace
 
     SongClip makeClip (std::int64_t startBar, std::int64_t lengthBars, Groove groove)
     {
-        return { .startBar = startBar, .lengthBars = lengthBars, .groove = std::move (groove) };
+        return { .startBar = startBar, .lengthBars = lengthBars, .groove = std::move (groove), .fill = std::nullopt, .crashOnDownbeat = false };
     }
 
     Arrangement arrange (const SongDescription& song)
@@ -178,6 +178,11 @@ TEST_CASE ("tickAtBar and barAtTick convert across time signature changes", "[so
     CHECK (barAtTick (arrangement, 2 * barOfFourFour + barOfSevenEight - 1) == 2);
     CHECK (barAtTick (arrangement, 2 * barOfFourFour + barOfSevenEight) == 3);
     CHECK (barAtTick (arrangement, 2 * barOfFourFour + 4 * barOfSevenEight) == 6);
+
+    CHECK (meterChangeAtTick (arrangement, -5).bar == 0);
+    CHECK (meterChangeAtTick (arrangement, 2 * barOfFourFour - 1).timeSignature == fourFour);
+    CHECK (meterChangeAtTick (arrangement, 2 * barOfFourFour).bar == 2);
+    CHECK (meterChangeAtTick (arrangement, 1'000'000).timeSignature == sevenEight);
 
     CHECK (timeSignatureAtBar (arrangement, 1) == fourFour);
     CHECK (timeSignatureAtBar (arrangement, 2) == sevenEight);

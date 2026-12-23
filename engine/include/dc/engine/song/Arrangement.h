@@ -90,6 +90,9 @@ namespace dc
     /** The bar that contains a tick (ticks from 0). */
     [[nodiscard]] std::int64_t barAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept;
 
+    /** The time signature change in force at a tick; ticks before 0 get the first one. */
+    [[nodiscard]] const MeterChange& meterChangeAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept;
+
     /** The tempo in force at a tick (ticks from 0). */
     [[nodiscard]] double tempoAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept;
 

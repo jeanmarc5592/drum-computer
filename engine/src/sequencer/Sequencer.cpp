@@ -70,7 +70,33 @@ namespace dc
 
     std::int64_t Sequencer::loopLength() const noexcept
     {
-        return groove != nullptr ? groove->lengthInTicks : 0; // without a groove the metronome runs on
+        if (groove != nullptr)
+            return groove->lengthInTicks;
+
+        return arrangement != nullptr ? arrangement->lengthInTicks : 0; // without either the metronome runs on
+    }
+
+    std::span<const GrooveHit> Sequencer::hits() const noexcept
+    {
+        if (groove != nullptr)
+            return groove->hits;
+
+        return arrangement != nullptr ? std::span<const GrooveHit> { arrangement->hits } : std::span<const GrooveHit> {};
+    }
+
+    TimeSignature Sequencer::songTimeSignatureAt (std::int64_t tick) const noexcept
+    {
+        return meterChangeAtTick (*arrangement, tick - loopStart()).timeSignature;
+    }
+
+    void Sequencer::placeSongGrid (std::int64_t tick) noexcept
+    {
+        // The metronome grid starts at the time signature change in force.
+        const auto& change = meterChangeAtTick (*arrangement, tick - loopStart());
+        timeSignature = change.timeSignature;
+        pendingTimeSignature = timeSignature;
+        gridOrigin = loopStart() + change.tick;
+        originBar = change.bar;
     }
 
     void Sequencer::setHumanize (double timingAmount, double velocityAmount) noexcept
@@ -85,6 +111,16 @@ namespace dc
     void Sequencer::setGroove (const Groove* newGroove) noexcept
     {
         groove = (newGroove != nullptr && newGroove->lengthInTicks > 0) ? newGroove : nullptr;
+        arrangement = nullptr;
+
+        if (playing)
+            placeCursor (tickAt (sampleCounter));
+    }
+
+    void Sequencer::setArrangement (const Arrangement* newArrangement) noexcept
+    {
+        groove = nullptr;
+        arrangement = (newArrangement != nullptr && ! newArrangement->meterChanges.empty()) ? newArrangement : nullptr;
 
         if (playing)
             placeCursor (tickAt (sampleCounter));
@@ -107,15 +143,24 @@ namespace dc
             pass = static_cast<std::int64_t> (std::floor (tick / static_cast<double> (length)));
             hitPass = pass;
             const auto start = static_cast<double> (loopStart());
+            const auto all = hits();
 
             // The first hit that has not reached its sample yet.
-            while (hitCursor < groove->hits.size() && sampleAt (start + static_cast<double> (groove->hits[hitCursor].tick)) < sampleCounter)
+            while (hitCursor < all.size() && sampleAt (start + static_cast<double> (all[hitCursor].tick)) < sampleCounter)
                 ++hitCursor;
         }
 
-        // Restart the metronome grid at the loop start and find the next beat.
-        gridOrigin = loopStart();
-        originBar = 0;
+        // Restart the metronome grid (at the loop start for a groove) and find the next beat.
+        if (arrangement != nullptr)
+        {
+            placeSongGrid (static_cast<std::int64_t> (std::floor (tick)));
+        }
+        else
+        {
+            gridOrigin = loopStart();
+            originBar = 0;
+        }
+
         const auto beat = ticksPerBeat (timeSignature);
         nextClick = gridOrigin + floorDiv (static_cast<std::int64_t> (std::floor (tick)) - gridOrigin, beat) * beat;
 
@@ -125,7 +170,7 @@ namespace dc
 
     void Sequencer::start (const TransportSettings& settings) noexcept
     {
-        timeSignature = supportedOr44 (settings.timeSignature);
+        timeSignature = arrangement != nullptr ? arrangement->meterChanges.front().timeSignature : supportedOr44 (settings.timeSignature);
         pendingTimeSignature = timeSignature;
 
         const auto startTick = settings.countIn ? -ticksPerBar (timeSignature) : std::int64_t { 0 };
@@ -151,17 +196,17 @@ namespace dc
 
     void Sequencer::scheduleHits (std::int64_t blockEnd, bool loop) noexcept
     {
-        if (groove == nullptr || groove->hits.empty())
+        const auto all = hits();
+        if (all.empty())
             return;
 
-        const auto& hits = groove->hits;
-        const auto length = static_cast<double> (groove->lengthInTicks);
+        const auto length = static_cast<double> (loopLength());
         const auto maxShift = humanizeTiming * maxHumanizeSeconds * sampleRate;
         const auto lookAhead = static_cast<std::int64_t> (std::ceil (maxShift));
 
         while (pendingCount < pending.size())
         {
-            if (hitCursor == hits.size())
+            if (hitCursor == all.size())
             {
                 if (! loop)
                     return; // the transport ends at the loop end
@@ -170,7 +215,7 @@ namespace dc
                 hitCursor = 0;
             }
 
-            const auto& hit = hits[hitCursor];
+            const auto& hit = all[hitCursor];
             const auto tick = static_cast<double> (hitPass) * length + static_cast<double> (hit.tick);
 
             if (sampleAt (tick) - lookAhead >= blockEnd)
@@ -221,7 +266,8 @@ namespace dc
         if (settings.bpm != bpm)
             setTempo (settings.bpm);
 
-        pendingTimeSignature = supportedOr44 (settings.timeSignature);
+        if (arrangement == nullptr)
+            pendingTimeSignature = supportedOr44 (settings.timeSignature);
 
         const auto blockStart = sampleCounter;
         const auto blockEnd = blockStart + numSamples;
@@ -283,7 +329,7 @@ namespace dc
                 ++pass;
                 gridOrigin = loopStart();
                 originBar = 0;
-                timeSignature = pendingTimeSignature; // the loop start is a bar line
+                timeSignature = arrangement != nullptr ? arrangement->meterChanges.front().timeSignature : pendingTimeSignature; // the loop start is a bar line
                 nextClick = gridOrigin;
                 continue;
             }
@@ -313,6 +359,9 @@ namespace dc
             // A metronome click; a new time signature starts at a bar line.
             const auto barTicks = ticksPerBar (timeSignature);
             const bool onBarLine = (nextClick - gridOrigin) % barTicks == 0;
+
+            if (onBarLine && arrangement != nullptr)
+                pendingTimeSignature = songTimeSignatureAt (nextClick);
 
             if (onBarLine && pendingTimeSignature != timeSignature)
             {
