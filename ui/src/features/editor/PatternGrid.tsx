@@ -41,8 +41,9 @@ function cellLabel(row: EditorRow, step: number, stepsPerBar: number): string {
   return `${row.name}, bar ${String(bar)}, step ${String((step % stepsPerBar) + 1)}`;
 }
 
-/** The drum grid: one SVG row per instrument, cells at the grid resolution, hits drawn where
-    they really are (off-grid ones within their cell), brighter for higher velocities. */
+/** The drum grid: one SVG row per instrument, cells at the grid resolution with a 2px gap and
+    a brighter line every beat, hits drawn where they really are (off-grid ones within their
+    cell), in the accent and brighter for higher velocities. */
 export function PatternGrid({
   pattern,
   rows,
@@ -104,6 +105,10 @@ export function PatternGrid({
   }
 
   const showPlayhead = playhead.playing && !playhead.countingIn;
+  const cursorRange =
+    cursor.step >= range.first && cursor.step < range.end
+      ? cellRange(pattern, cursor.step, stepTicks)
+      : null;
 
   return (
     <svg
@@ -123,7 +128,6 @@ export function PatternGrid({
             {visibleSteps.map((step) => {
               const filled = hitsInCell(pattern, row.note, step, stepTicks).length > 0;
               const { start, end } = cellRange(pattern, step, stepTicks);
-              const isCursor = cursor.row === rowIndex && cursor.step === step;
               return (
                 <rect
                   key={step}
@@ -140,11 +144,7 @@ export function PatternGrid({
                     onCursorMove({ row: rowIndex, step });
                     onToggle({ row: rowIndex, step });
                   }}
-                  className={cn(
-                    'cursor-pointer fill-surface hover:fill-surface-raised',
-                    Math.floor(step / stepsPerBar) % 2 === 1 && 'fill-surface/70',
-                    isCursor && 'stroke-accent stroke-2',
-                  )}
+                  className="cursor-pointer fill-surface-raised hover:fill-line-strong"
                 />
               );
             })}
@@ -160,7 +160,7 @@ export function PatternGrid({
           y1={0}
           y2={height}
           aria-hidden="true"
-          className={cn('pointer-events-none', bar ? 'stroke-ink-muted' : 'stroke-ink-muted/30')}
+          className={cn('pointer-events-none', bar ? 'stroke-ink-faint' : 'stroke-line-strong')}
         />
       ))}
 
@@ -173,16 +173,28 @@ export function PatternGrid({
             // Hits have no identity of their own; their index is stable between edits.
             key={index}
             aria-hidden="true"
-            x={xOf(hit.tick) + 3}
-            y={rowIndex * rowHeight + 5}
-            width={Math.max(6, cellWidth - 6)}
-            height={rowHeight - 10}
-            rx={2}
+            x={xOf(hit.tick) + 1}
+            y={rowIndex * rowHeight + 1}
+            width={cellWidth - 2}
+            height={rowHeight - 2}
+            rx={3}
             opacity={0.35 + (0.65 * hit.velocity) / 127}
             className="pointer-events-none fill-accent"
           />
         );
       })}
+
+      {cursorRange !== null && (
+        <rect
+          aria-hidden="true"
+          x={xOf(cursorRange.start) + 1}
+          y={cursor.row * rowHeight + 1}
+          width={xOf(cursorRange.end) - xOf(cursorRange.start) - 2}
+          height={rowHeight - 2}
+          rx={3}
+          className="pointer-events-none fill-none stroke-accent stroke-2"
+        />
+      )}
 
       {showPlayhead && (
         <line
@@ -191,7 +203,7 @@ export function PatternGrid({
           x2={xOf(playhead.tick)}
           y1={0}
           y2={height}
-          className="pointer-events-none stroke-ink stroke-2"
+          className="pointer-events-none stroke-ink stroke-2 drop-shadow-[0_0_4px_var(--color-ink)]"
         />
       )}
     </svg>

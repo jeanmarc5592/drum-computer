@@ -7,3 +7,8 @@ vi.mock('zustand');
 afterEach(() => {
   cleanup();
 });
+
+// jsdom has no pointer capture; controls that drag call it on pointerdown.
+HTMLElement.prototype.setPointerCapture = () => undefined;
+HTMLElement.prototype.releasePointerCapture = () => undefined;
+HTMLElement.prototype.hasPointerCapture = () => false;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { stopPreview } from '../../bridge/engine';
 import { Button } from '../../components/ui/Button';
+import { panelLabelClass } from '../../components/ui/styles';
 import { useAppStore } from '../../store/appStore';
 import { GrooveRow } from './GrooveRow';
 import { ImportForm } from './ImportForm';
@@ -9,9 +10,11 @@ import { filterGrooves } from './libraryModel';
 
 function GrooveCredit() {
   return (
-    <details className="text-sm text-ink-muted">
-      <summary className="cursor-pointer">About the grooves</summary>
-      <p className="mt-2">
+    <details className="shrink-0 border-t border-surface-raised px-4 py-3 text-[11px] text-ink-muted">
+      <summary className="cursor-pointer rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+        About the grooves
+      </summary>
+      <p className="mt-2 leading-relaxed">
         The rock and punk grooves are cut from the Magenta Groove MIDI Dataset by Google LLC,
         licensed under CC BY 4.0 (Gillick et al., “Learning to Groove with Inverse Sequence
         Transformations”, ICML 2019). The metal grooves are written for Drum Computer.
@@ -44,16 +47,13 @@ export function GrooveLibrary() {
   }, [previewId]);
 
   return (
-    <section
-      aria-labelledby="library-heading"
-      className="flex flex-col gap-4 rounded-lg bg-surface-raised p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="library-heading" className="text-lg font-semibold">
+    <section aria-labelledby="library-heading" className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3.5 pb-2">
+        <h2 id="library-heading" className={panelLabelClass}>
           Groove library
         </h2>
         <Button
-          variant="secondary"
+          className="h-[26px] px-2 text-[11px]"
           onClick={() => {
             setImporting(true);
           }}
@@ -62,58 +62,63 @@ export function GrooveLibrary() {
         </Button>
       </div>
 
-      {importing && (
-        <ImportForm
-          onClose={() => {
-            setImporting(false);
-          }}
-        />
-      )}
+      <div className="flex shrink-0 flex-col gap-2.5 px-4 pb-3">
+        {importing && (
+          <ImportForm
+            onClose={() => {
+              setImporting(false);
+            }}
+          />
+        )}
 
-      {notice !== null && <p className="text-sm">{notice}</p>}
-      {importErrors.length > 0 && (
-        <ul aria-label="Files not imported" className="flex flex-col gap-1 text-sm text-danger">
-          {importErrors.map((error, index) => (
-            // Messages may repeat, and the list only changes as a whole.
-            <li key={`${String(index)}:${error}`}>{error}</li>
-          ))}
-        </ul>
-      )}
-      {actionError !== null && (
-        <p role="alert" className="text-danger">
-          {actionError}
-        </p>
-      )}
-      {problems.length > 0 && (
-        <details className="text-sm text-danger">
-          <summary className="cursor-pointer">
-            {problems.length === 1
-              ? '1 problem with the library'
-              : `${String(problems.length)} problems with the library`}
-          </summary>
-          <ul className="mt-2 flex flex-col gap-1 font-mono text-xs">
-            {problems.map((problem, index) => (
-              <li key={`${String(index)}:${problem}`}>{problem}</li>
+        {notice !== null && <p className="text-xs">{notice}</p>}
+        {importErrors.length > 0 && (
+          <ul aria-label="Files not imported" className="flex flex-col gap-1 text-xs text-danger">
+            {importErrors.map((error, index) => (
+              // Messages may repeat, and the list only changes as a whole.
+              <li key={`${String(index)}:${error}`}>{error}</li>
             ))}
           </ul>
-        </details>
-      )}
+        )}
+        {actionError !== null && (
+          <p role="alert" className="text-xs text-danger">
+            {actionError}
+          </p>
+        )}
+        {problems.length > 0 && (
+          <details className="text-xs text-danger">
+            <summary className="cursor-pointer">
+              {problems.length === 1
+                ? '1 problem with the library'
+                : `${String(problems.length)} problems with the library`}
+            </summary>
+            <ul className="mt-2 flex flex-col gap-1 font-mono text-[11px]">
+              {problems.map((problem, index) => (
+                <li key={`${String(index)}:${problem}`}>{problem}</li>
+              ))}
+            </ul>
+          </details>
+        )}
 
-      <LibraryFilters />
+        <LibraryFilters />
 
-      <p className="text-sm text-ink-muted" aria-live="polite">
-        {shown.length === 1 ? '1 groove' : `${String(shown.length)} grooves`}
-        {previewId !== '' && ' · Previewing, Escape stops'}
-      </p>
+        <p className="text-[11px] text-ink-faint" aria-live="polite">
+          {shown.length === 1 ? '1 groove' : `${String(shown.length)} grooves`}
+          {previewId !== '' && ' · Previewing, Escape stops'}
+        </p>
+      </div>
 
       {shown.length > 0 ? (
-        <ul aria-label="Grooves" className="flex max-h-96 flex-col gap-1 overflow-y-auto">
+        <ul
+          aria-label="Grooves"
+          className="min-h-0 flex-1 overflow-y-auto border-t border-surface-raised"
+        >
           {shown.map((groove) => (
             <GrooveRow key={groove.id} groove={groove} />
           ))}
         </ul>
       ) : (
-        <p className="text-ink-muted">
+        <p className="flex-1 px-4 text-ink-muted">
           {grooves.length === 0 ? 'The library is empty.' : 'No groove matches the filters.'}
         </p>
       )}

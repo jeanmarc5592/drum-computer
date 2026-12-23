@@ -36,14 +36,15 @@ export function Pad({ pad, enabled }: PadProps) {
       onKeyDown={handleKeyDown}
       onClick={handleClick}
       className={cn(
-        'flex aspect-square flex-col items-center justify-end gap-1 rounded-lg bg-surface-raised p-3 text-sm font-medium select-none',
-        'bg-gradient-to-t from-surface-raised to-accent/25 transition-colors active:to-accent/60',
+        'flex aspect-square flex-col items-start justify-end rounded-lg border border-line-strong p-[7px] text-left select-none',
+        'bg-linear-to-b from-raised-from to-raised-to shadow-raised transition-colors',
+        'active:border-accent active:from-pressed-from active:to-pressed-to active:shadow-glow',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-        'disabled:bg-none disabled:text-ink-muted disabled:opacity-50',
+        'disabled:text-ink-faint disabled:opacity-50 disabled:shadow-none',
       )}
     >
-      <span>{pad.name}</span>
-      <span className="text-xs text-ink-muted" aria-hidden="true">
+      <span className="text-[11px] leading-tight font-semibold">{pad.name}</span>
+      <span className="font-mono text-[10px] text-ink-faint" aria-hidden="true">
         {pad.note}
       </span>
     </button>

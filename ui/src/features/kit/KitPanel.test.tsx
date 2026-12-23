@@ -42,7 +42,7 @@ describe('KitPanel', () => {
 
   it('opens the kit dialog', async () => {
     const bridge = renderConnected();
-    await userEvent.click(screen.getByRole('button', { name: /choose kit/i }));
+    await userEvent.click(screen.getByRole('button', { name: /load kit/i }));
     expect(bridge.chooseKitCalls).toBe(1);
   });
 
@@ -90,7 +90,7 @@ describe('KitPanel', () => {
     const bridge = new FakeBridge();
     bridge.chooseKitResult = { ok: false, error: 'a file dialog is already open' };
     renderConnected(bridge);
-    await userEvent.click(screen.getByRole('button', { name: /choose kit/i }));
+    await userEvent.click(screen.getByRole('button', { name: /load kit/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent('a file dialog is already open');
   });
 });

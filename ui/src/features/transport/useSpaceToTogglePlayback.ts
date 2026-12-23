@@ -14,7 +14,7 @@ function isTextEntry(target: EventTarget | null): boolean {
 }
 
 /** Space starts and stops playback anywhere in the window except in text fields
-    (docs/PLAN_M2.md). It also keeps a focused button or checkbox from reacting to it. */
+    (docs/PLAN_M2.md). It also keeps a focused button from reacting to it. */
 export function useSpaceToTogglePlayback() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -23,9 +23,16 @@ export function useSpaceToTogglePlayback() {
       if (!event.repeat) void togglePlayback();
     };
 
+    // Buttons react to Space on keyup in some engines, so that is held back as well.
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === ' ' && !isTextEntry(event.target)) event.preventDefault();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
     };
   }, []);
 }

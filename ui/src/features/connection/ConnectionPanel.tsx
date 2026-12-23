@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui/Button';
+import { panelLabelClass } from '../../components/ui/styles';
 import { pingEngine } from '../../bridge/engine';
 import { useAppStore } from '../../store/appStore';
 
@@ -10,9 +11,9 @@ export function ConnectionPanel() {
   return (
     <section
       aria-labelledby="engine-heading"
-      className="flex flex-col gap-4 rounded-lg bg-surface-raised p-6"
+      className="mt-auto flex flex-col gap-2 border-t border-line pt-3 text-[11px]"
     >
-      <h2 id="engine-heading" className="text-lg font-semibold">
+      <h2 id="engine-heading" className={panelLabelClass}>
         Engine
       </h2>
 
@@ -24,8 +25,9 @@ export function ConnectionPanel() {
           `Connected: Drum Computer ${engineInfo.appVersion}, ${engineInfo.juceVersion}`}
       </p>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
+          className="h-[26px] px-2 text-[11px]"
           onClick={() => {
             void pingEngine('Hello from the UI');
           }}

@@ -1,14 +1,16 @@
 import { useRef, useState, type UIEvent } from 'react';
 import { editPattern } from '../../bridge/engine';
 import { useAppStore } from '../../store/appStore';
-import { EditorToolbar } from './EditorToolbar';
+import { EditorHeader } from './EditorHeader';
 import { adjustVelocity, editorRows, setHitVelocity, stepCount, toggleCell } from './gridModel';
 import { cellWidth, laneHeight, rowHeight, visibleSteps } from './layout';
+import { BarRuler } from './BarRuler';
 import { PatternGrid, type Cell } from './PatternGrid';
 import { useUndoShortcuts } from './useUndoShortcuts';
 import { VelocityLane } from './VelocityLane';
 
-const labelWidth = 'w-32';
+const labelWidth = 'w-24';
+const rulerHeight = 18;
 
 export function PatternEditor() {
   const pattern = useAppStore((state) => state.pattern);
@@ -53,91 +55,88 @@ export function PatternEditor() {
   };
 
   return (
-    <section
-      aria-labelledby="editor-heading"
-      className="flex flex-col gap-4 rounded-lg bg-surface-raised p-6"
-    >
-      <h2 id="editor-heading" className="text-lg font-semibold">
-        Pattern
-      </h2>
+    <section aria-label="Pattern editor" className="flex min-h-full flex-col">
+      <EditorHeader />
 
-      <EditorToolbar />
-
-      {pattern === null || selectedRow === undefined ? (
-        <p className="text-ink-muted">Load a groove or start a new pattern to edit it here.</p>
-      ) : (
-        <div className="flex">
-          <div className={`${labelWidth} shrink-0 text-sm`} aria-hidden="true">
-            {rows.map((row, index) => (
+      <div className="flex flex-1 flex-col gap-3 px-5 py-3.5">
+        {pattern === null || selectedRow === undefined ? (
+          <p className="text-ink-muted">Load a groove or start a new pattern to edit it here.</p>
+        ) : (
+          <div className="flex">
+            <div className={`${labelWidth} shrink-0 text-xs`} aria-hidden="true">
+              <div style={{ height: rulerHeight }} />
+              {rows.map((row, index) => (
+                <div
+                  key={row.note}
+                  style={{ height: rowHeight }}
+                  className={
+                    index === safeCursor.row
+                      ? 'flex items-center font-semibold text-ink'
+                      : 'flex items-center text-ink-muted'
+                  }
+                >
+                  {row.name}
+                </div>
+              ))}
               <div
-                key={row.note}
-                style={{ height: rowHeight }}
-                className={
-                  index === safeCursor.row
-                    ? 'flex items-center font-semibold text-ink'
-                    : 'flex items-center text-ink-muted'
-                }
+                style={{ height: laneHeight }}
+                className="flex items-start border-t border-line pt-2 text-[11px] text-ink-muted"
               >
-                {row.name}
+                Velocity: {selectedRow.name}
               </div>
-            ))}
-            <div
-              style={{ height: laneHeight }}
-              className="flex items-end pb-1 text-xs text-ink-muted"
-            >
-              Velocity: {selectedRow.name}
+            </div>
+
+            <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto" onScroll={handleScroll}>
+              <BarRuler pattern={pattern} stepTicks={stepTicks} height={rulerHeight} />
+              <PatternGrid
+                pattern={pattern}
+                rows={rows}
+                stepTicks={stepTicks}
+                range={range}
+                cursor={safeCursor}
+                playhead={previewing ? { ...playhead, playing: false } : playhead}
+                availableNotes={availableNotes}
+                onToggle={(cell) => {
+                  const row = rows[cell.row];
+                  if (row !== undefined)
+                    editPattern((current) => toggleCell(current, row.note, cell.step, stepTicks));
+                }}
+                onCursorMove={moveCursor}
+                onVelocityStep={(cell, delta) => {
+                  const row = rows[cell.row];
+                  if (row !== undefined)
+                    editPattern((current) =>
+                      adjustVelocity(current, row.note, cell.step, stepTicks, delta),
+                    );
+                }}
+              />
+              <VelocityLane
+                pattern={pattern}
+                row={selectedRow}
+                stepTicks={stepTicks}
+                range={range}
+                onVelocity={(index, velocity, group) => {
+                  editPattern(
+                    (current) => setHitVelocity(current, index, velocity),
+                    group === undefined ? undefined : { group },
+                  );
+                }}
+              />
             </div>
           </div>
+        )}
 
-          <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto" onScroll={handleScroll}>
-            <PatternGrid
-              pattern={pattern}
-              rows={rows}
-              stepTicks={stepTicks}
-              range={range}
-              cursor={safeCursor}
-              playhead={previewing ? { ...playhead, playing: false } : playhead}
-              availableNotes={availableNotes}
-              onToggle={(cell) => {
-                const row = rows[cell.row];
-                if (row !== undefined)
-                  editPattern((current) => toggleCell(current, row.note, cell.step, stepTicks));
-              }}
-              onCursorMove={moveCursor}
-              onVelocityStep={(cell, delta) => {
-                const row = rows[cell.row];
-                if (row !== undefined)
-                  editPattern((current) =>
-                    adjustVelocity(current, row.note, cell.step, stepTicks, delta),
-                  );
-              }}
-            />
-            <VelocityLane
-              pattern={pattern}
-              row={selectedRow}
-              stepTicks={stepTicks}
-              range={range}
-              onVelocity={(index, velocity, group) => {
-                editPattern(
-                  (current) => setHitVelocity(current, index, velocity),
-                  group === undefined ? undefined : { group },
-                );
-              }}
-            />
-          </div>
-        </div>
-      )}
+        {syncError !== null && (
+          <p role="alert" className="text-danger">
+            {syncError}
+          </p>
+        )}
 
-      {syncError !== null && (
-        <p role="alert" className="text-danger">
-          {syncError}
+        <p className="mt-auto text-[11px] text-ink-faint">
+          Click a cell or press Enter to add or remove a hit. Arrow keys move the cursor,
+          Alt+Up/Down changes the velocity, Cmd/Ctrl+Z undoes.
         </p>
-      )}
-
-      <p className="text-sm text-ink-muted">
-        Click a cell or press Enter to add or remove a hit. Arrow keys move the cursor, Alt+Up/Down
-        changes the velocity, Cmd/Ctrl+Z undoes.
-      </p>
+      </div>
     </section>
   );
 }

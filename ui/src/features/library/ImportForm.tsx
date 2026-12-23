@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { importGrooves } from '../../bridge/engine';
 import { libraryLimits, songParts } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
+import { fieldClass } from '../../components/ui/styles';
+import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import { stylesOf } from './libraryModel';
 
-const selectClass = 'rounded-md bg-surface px-2 py-1';
+const labelClass = 'flex flex-col gap-1 text-[11px] text-ink-muted';
 
 /** Asks for the style and part, then opens the file dialog (docs/PLAN_M4.md, "Import"). */
 export function ImportForm({ onClose }: { onClose: () => void }) {
@@ -17,7 +19,7 @@ export function ImportForm({ onClose }: { onClose: () => void }) {
   return (
     <form
       aria-label="Import MIDI grooves"
-      className="flex flex-wrap items-center gap-3 text-sm"
+      className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-panel p-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (trimmedStyle === '') return;
@@ -25,45 +27,47 @@ export function ImportForm({ onClose }: { onClose: () => void }) {
         void importGrooves({ style: trimmedStyle, part });
       }}
     >
-      <label className="flex items-center gap-2">
-        Style
-        <input
-          value={style}
-          maxLength={libraryLimits.maxStyleLength}
-          list="library-styles"
-          onChange={(event) => {
-            setStyle(event.target.value);
-          }}
-          className="w-36 rounded-md bg-surface px-2 py-1"
-        />
-        <datalist id="library-styles">
-          {stylesOf(grooves).map((value) => (
-            <option key={value} value={value} />
-          ))}
-        </datalist>
-      </label>
-      <label className="flex items-center gap-2">
-        Part
-        <select
-          value={part}
-          onChange={(event) => {
-            setPart(event.target.value);
-          }}
-          className={selectClass}
-        >
-          {songParts.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button type="submit" disabled={trimmedStyle === ''}>
-        Choose files…
-      </Button>
-      <Button variant="secondary" onClick={onClose}>
-        Cancel
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <label className={labelClass}>
+          Style
+          <input
+            value={style}
+            maxLength={libraryLimits.maxStyleLength}
+            list="library-styles"
+            onChange={(event) => {
+              setStyle(event.target.value);
+            }}
+            className={cn(fieldClass, 'w-full')}
+          />
+          <datalist id="library-styles">
+            {stylesOf(grooves).map((value) => (
+              <option key={value} value={value} />
+            ))}
+          </datalist>
+        </label>
+        <label className={labelClass}>
+          Part
+          <select
+            value={part}
+            onChange={(event) => {
+              setPart(event.target.value);
+            }}
+            className={cn(fieldClass, 'w-full px-1.5')}
+          >
+            {songParts.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" disabled={trimmedStyle === ''}>
+          Choose files…
+        </Button>
+        <Button onClick={onClose}>Cancel</Button>
+      </div>
     </form>
   );
 }

@@ -85,7 +85,7 @@ describe('GrooveLibrary', () => {
     expect(rows()).toHaveLength(1);
     expect(screen.getByText('1 groove')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Style' }), 'Metal');
+    await user.click(screen.getByRole('radio', { name: 'Metal' }));
     expect(screen.getByText('No groove matches the filters.')).toBeInTheDocument();
   });
 

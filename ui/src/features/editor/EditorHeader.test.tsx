@@ -5,7 +5,7 @@ import { connectEngine, editPattern, flushPatternSync } from '../../bridge/engin
 import type { GrooveState, KitState } from '../../bridge/messages';
 import { useAppStore } from '../../store/appStore';
 import { FakeBridge } from '../../test/fakeBridge';
-import { GroovePanel } from './GroovePanel';
+import { EditorHeader } from './EditorHeader';
 
 const ready: GrooveState = {
   status: 'ready',
@@ -44,7 +44,7 @@ afterEach(() => {
 function renderConnected() {
   const bridge = new FakeBridge();
   disconnect = connectEngine(bridge);
-  render(<GroovePanel />);
+  render(<EditorHeader />);
   return bridge;
 }
 
@@ -55,15 +55,15 @@ function emit(bridge: FakeBridge, groove: GrooveState, kitState?: KitState) {
   });
 }
 
-describe('GroovePanel', () => {
+describe('EditorHeader', () => {
   it('says that no groove is loaded yet', () => {
-    render(<GroovePanel />);
+    render(<EditorHeader />);
     expect(screen.getByText(/no groove loaded/i)).toBeInTheDocument();
   });
 
-  it('opens the groove dialog', async () => {
+  it('opens the MIDI file dialog', async () => {
     const bridge = renderConnected();
-    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    await userEvent.click(screen.getByRole('button', { name: /open midi/i }));
     expect(bridge.chooseGrooveCalls).toBe(1);
   });
 
@@ -114,7 +114,7 @@ describe('GroovePanel', () => {
   it('shows a failed dialog', async () => {
     const bridge = renderConnected();
     bridge.chooseGrooveResult = { ok: false, error: 'a file dialog is already open' };
-    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    await userEvent.click(screen.getByRole('button', { name: /open midi/i }));
     expect(screen.getByRole('alert')).toHaveTextContent('a file dialog is already open');
   });
 
@@ -160,15 +160,15 @@ describe('GroovePanel', () => {
       await flushPatternSync();
     });
 
-    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
+    await userEvent.click(screen.getByRole('button', { name: /open midi/i }));
     expect(bridge.chooseGrooveCalls).toBe(0);
     expect(screen.getByText(/discard the unsaved changes/i)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(bridge.chooseGrooveCalls).toBe(0);
 
-    await userEvent.click(screen.getByRole('button', { name: /choose groove/i }));
-    await userEvent.click(screen.getByRole('button', { name: /discard and choose/i }));
+    await userEvent.click(screen.getByRole('button', { name: /open midi/i }));
+    await userEvent.click(screen.getByRole('button', { name: /discard and open/i }));
     expect(bridge.chooseGrooveCalls).toBe(1);
     expect(useAppStore.getState().patternEdited).toBe(true); // until the new groove arrives
   });
