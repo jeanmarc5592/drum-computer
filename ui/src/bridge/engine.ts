@@ -1,7 +1,9 @@
 import { useAppStore } from '../store/appStore';
 import type { Bridge } from './bridge';
 import { newPattern } from '../features/editor/gridModel';
-import type { ImportRequest, Pattern, TransportUpdate } from './messages';
+import { toEngineSong, type Song } from '../features/arranger/songModel';
+import type { WorkTab } from '../store/songSlice';
+import { songLimits, type ImportRequest, type Pattern, type TransportUpdate } from './messages';
 
 // The bridge lives outside React and writes engine state into the store.
 let activeBridge: Bridge | null = null;
@@ -22,9 +24,12 @@ export function connectEngine(bridge: Bridge): () => void {
   const stopGrooveLibrary = bridge.onGrooveLibrary(store.grooveLibraryReceived);
   const stopLibraryPreview = bridge.onLibraryPreview(store.libraryPreviewReceived);
 
-  bridge.notifyUiReady().catch(() => {
-    store.engineUnavailable();
-  });
+  bridge
+    .notifyUiReady()
+    .then(() => sendSongState(bridge))
+    .catch(() => {
+      store.engineUnavailable();
+    });
 
   return () => {
     stopEngineInfo();
@@ -282,6 +287,114 @@ export function renameGroove(id: string, name: string): Promise<void> {
 export function removeGroove(id: string): Promise<void> {
   return runLibraryAction(async (bridge) => {
     const result = await bridge.removeGroove(id);
+    return result.ok ? null : result.error;
+  });
+}
+
+// The song ------------------------------------------------------------------------------------
+
+function playSourceFor(tab: WorkTab) {
+  return tab === 'arranger' ? 'song' : 'pattern';
+}
+
+/** After the handshake the engine gets the UI's song, its start bar and the source to play. */
+async function sendSongState(bridge: Bridge): Promise<void> {
+  const store = useAppStore.getState();
+  const results = await Promise.all([
+    bridge.setSong(toEngineSong(store.song)),
+    bridge.setSongPosition(Math.min(store.songStartBar, songLimits.maxBars - 1)),
+    bridge.setPlaySource(playSourceFor(store.workTab)),
+  ]);
+  for (const result of results) {
+    if (!result.ok) {
+      store.songSyncFailed(result.error);
+      return;
+    }
+  }
+}
+
+// Like the pattern, the whole song goes to the engine at most once per animation frame.
+let songSyncScheduled = false;
+let songSyncInFlight: Promise<void> = Promise.resolve();
+
+async function sendSong(): Promise<void> {
+  const store = useAppStore.getState();
+  if (activeBridge === null) return;
+
+  try {
+    const result = await activeBridge.setSong(toEngineSong(store.song));
+    if (result.ok) store.songSyncSucceeded();
+    else store.songSyncFailed(result.error);
+  } catch (error) {
+    store.songSyncFailed(errorMessage(error));
+  }
+}
+
+function scheduleSongSync(): void {
+  if (songSyncScheduled) return;
+  songSyncScheduled = true;
+  nextFrame(() => {
+    if (!songSyncScheduled) return;
+    songSyncScheduled = false;
+    songSyncInFlight = sendSong();
+  });
+}
+
+/** Sends a scheduled song update now and waits until the engine has answered. */
+export async function flushSongSync(): Promise<void> {
+  if (songSyncScheduled) {
+    songSyncScheduled = false;
+    songSyncInFlight = sendSong();
+  }
+  await songSyncInFlight;
+}
+
+/** Applies an edit to the song; the engine gets the result on the next frame. Edits with the
+    same group (one drag) undo in one step. */
+export function editSong(edit: (song: Song) => Song, options?: { group?: string }): void {
+  const store = useAppStore.getState();
+  const next = edit(store.song);
+  if (next === store.song) return;
+  store.songChanged(next, options);
+  scheduleSongSync();
+}
+
+export function undoSong(): void {
+  useAppStore.getState().songUndo();
+  scheduleSongSync();
+}
+
+export function redoSong(): void {
+  useAppStore.getState().songRedo();
+  scheduleSongSync();
+}
+
+function runSongAction(action: (bridge: Bridge) => Promise<string | null>): Promise<void> {
+  const store = useAppStore.getState();
+  return runAction({ succeeded: store.songSyncSucceeded, failed: store.songSyncFailed }, action);
+}
+
+/** Switches the work area; Play then plays the song (Arranger) or the pattern (Editor). The
+    engine stops the transport when the source changes. */
+export async function selectWorkTab(tab: WorkTab): Promise<void> {
+  const store = useAppStore.getState();
+  if (store.workTab === tab) return;
+  store.workTabChanged(tab);
+  if (tab === 'arranger') await flushPatternSync();
+  else await flushSongSync();
+  return runSongAction(async (bridge) => {
+    const result = await bridge.setPlaySource(playSourceFor(tab));
+    return result.ok ? null : result.error;
+  });
+}
+
+/** Moves the bar Play starts the song from. */
+export function setSongStart(bar: number): Promise<void> {
+  const store = useAppStore.getState();
+  const start = Math.min(Math.max(0, Math.round(bar)), songLimits.maxBars - 1);
+  store.songStartBarChanged(start);
+  return runSongAction(async (bridge) => {
+    const result = await bridge.setSongPosition(start);
     return result.ok ? null : result.error;
   });
 }
