@@ -1,0 +1,69 @@
+#pragma once
+
+#include <dc/engine/MusicalTime.h>
+#include <dc/engine/sequencer/Groove.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace dc
+{
+    /** Limits for one song (docs/PLAN_M5.md). */
+    inline constexpr std::int64_t maxSongBars = 1000;
+    inline constexpr std::int64_t maxClipBars = 256;
+    inline constexpr std::size_t maxSongHits = 400000;
+
+    /** A clip on the song's timeline: its own copy of a groove, looped until lengthBars is full. */
+    struct SongClip
+    {
+        std::int64_t startBar = 0; // zero-based
+        std::int64_t lengthBars = 1;
+        Groove groove;
+    };
+
+    /** What the arranger sends to the engine. Clips are sorted by startBar and never overlap. */
+    struct SongDescription
+    {
+        std::vector<SongClip> clips;
+    };
+
+    /** A time signature that starts at a bar and lasts until the next change. */
+    struct MeterChange
+    {
+        std::int64_t bar = 0;
+        std::int64_t tick = 0;
+        TimeSignature timeSignature;
+    };
+
+    /** A song expanded into one timeline: every hit in ticks from the song's start, and the time
+        signature map. Immutable once built. */
+    struct Arrangement
+    {
+        std::vector<GrooveHit> hits; // sorted by tick
+        std::vector<MeterChange> meterChanges; // sorted by bar; the first is at bar 0
+        std::int64_t lengthInBars = 0;
+        std::int64_t lengthInTicks = 0;
+    };
+
+    struct ArrangeResult
+    {
+        std::optional<Arrangement> arrangement;
+        std::optional<std::string> error; // set when arrangement is empty
+    };
+
+    /** Expands a song (see docs/PLAN_M5.md, "Playback"): clips loop their groove and are cut at
+        their end, gaps stay empty and keep the time signature of the clip before them (4/4 at
+        the song's start). Songs over the limits are refused. */
+    [[nodiscard]] ArrangeResult arrangeSong (const SongDescription& song);
+
+    /** The tick at which a bar starts. Bars past the song's end continue in its last time signature. */
+    [[nodiscard]] std::int64_t tickAtBar (const Arrangement& arrangement, std::int64_t bar) noexcept;
+
+    /** The bar that contains a tick (ticks from 0). */
+    [[nodiscard]] std::int64_t barAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept;
+
+    [[nodiscard]] TimeSignature timeSignatureAtBar (const Arrangement& arrangement, std::int64_t bar) noexcept;
+} // namespace dc

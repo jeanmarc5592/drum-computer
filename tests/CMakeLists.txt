@@ -30,7 +30,8 @@ add_executable (EngineTests
     engine/sampler/VoiceTests.cpp
     engine/sfz/KitDescriptionTests.cpp
     engine/sfz/SfzParserTests.cpp
-    engine/sfz/SfzPreprocessorTests.cpp)
+    engine/sfz/SfzPreprocessorTests.cpp
+    engine/song/ArrangementTests.cpp)
 
 target_compile_definitions (EngineTests PRIVATE
     JUCE_STANDALONE_APPLICATION=1
