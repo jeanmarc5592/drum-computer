@@ -7,6 +7,12 @@ function (dc_apply_sanitizers target)
         else()
             target_compile_options (${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
             target_link_options (${target} PRIVATE -fsanitize=address,undefined)
+
+            if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+                # Narrow exceptions for third-party code; see the file for each reason.
+                target_compile_options (${target} PRIVATE
+                    "-fsanitize-ignorelist=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ubsan-ignorelist.txt")
+            endif()
         endif()
     endif()
 
