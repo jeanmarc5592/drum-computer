@@ -53,6 +53,21 @@ TEST_CASE ("parseGrooveText reads the header", "[library][text]")
     CHECK (parsed.groove.lengthInTicks == ticksPerQuarterNote * 4);
 }
 
+TEST_CASE ("parseGrooveText reads a bpm with decimals and rejects other number forms", "[library][text]")
+{
+    const auto withBpm = [] (const std::string& bpm)
+    { return "name: n\nstyle: s\npart: p\nbpm: " + bpm + "\ntime: 4/4\ngrid: 1/16\nkick x...............\n"; };
+
+    CHECK (parseOk (withBpm ("92.5")).groove.bpm == 92.5);
+    CHECK (parseOk (withBpm ("120.25")).groove.bpm == 120.25);
+
+    for (const auto* bpm : { "92.", ".5", "1e2", "92.5.1", "+120", "12 0" })
+    {
+        INFO (bpm);
+        CHECK_THAT (errorOf (withBpm (bpm)), ContainsSubstring ("bpm must be a number"));
+    }
+}
+
 TEST_CASE ("parseGrooveText turns steps into hits on the grid", "[library][text]")
 {
     const auto parsed = parseOk (header() + "ride  x.x.x.x.x.x.x.x.\n"
