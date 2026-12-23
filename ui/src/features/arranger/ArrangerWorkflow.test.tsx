@@ -63,8 +63,11 @@ describe('the arranger in the app', () => {
     const user = userEvent.setup();
     const bridge = await renderApp();
 
+    expect(screen.getByRole('complementary', { name: 'Pads' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Arranger' }));
     expect(screen.getByRole('region', { name: 'Arranger' })).toBeInTheDocument();
+    // The arranger uses the pads column's room for the timeline (docs/BRAND.md).
+    expect(screen.queryByRole('complementary', { name: 'Pads' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Editor' }));
     expect(bridge.playSources).toEqual(['pattern', 'song', 'pattern']);
   });

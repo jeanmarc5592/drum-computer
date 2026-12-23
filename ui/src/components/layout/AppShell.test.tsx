@@ -25,4 +25,13 @@ describe('AppShell', () => {
       within(screen.getByRole('complementary', { name: 'Pads' })).getByText('Pads content'),
     ).toBeInTheDocument();
   });
+
+  it('leaves out the pads column when there are no pads', () => {
+    render(
+      <AppShell topBar={<p>Top bar</p>} library={<p>Library</p>}>
+        <p>Work area</p>
+      </AppShell>,
+    );
+    expect(screen.queryByRole('complementary', { name: 'Pads' })).not.toBeInTheDocument();
+  });
 });

@@ -92,13 +92,17 @@ function ClipDetails({
           />
         </Field>
         <Field label="Section">
-          <span className="text-base">{sectionAt(song, clip.startBar)?.name ?? '—'}</span>
+          <span className="text-[16px] text-ink">
+            {sectionAt(song, clip.startBar)?.name ?? '—'}
+          </span>
         </Field>
         <Field label="Fill at the end">
-          {fillPicker?.(clip) ?? <span className="text-base">{clip.fill?.name ?? 'None'}</span>}
+          {fillPicker?.(clip) ?? (
+            <span className="text-[16px] text-ink">{clip.fill?.name ?? 'None'}</span>
+          )}
         </Field>
         <Field label="Tempo">
-          <span className="font-mono text-base">
+          <span className="font-mono text-[16px] text-ink">
             {`${String(tempoAt(song, clip.startBar))} bpm (song)`}
           </span>
         </Field>

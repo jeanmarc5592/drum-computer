@@ -15,7 +15,11 @@ export function App() {
   const workTab = useAppStore((state) => state.workTab);
 
   return (
-    <AppShell topBar={<TopBar />} library={<GrooveLibrary />} pads={<PadColumn />}>
+    <AppShell
+      topBar={<TopBar />}
+      library={<GrooveLibrary />}
+      {...(workTab === 'editor' ? { pads: <PadColumn /> } : {})}
+    >
       <Tabs
         label="Work area"
         selectedId={workTab}
