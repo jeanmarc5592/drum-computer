@@ -37,7 +37,7 @@ export const stoppedPlayhead: Playhead = {
   tick: 0,
 };
 
-export const createTransportSlice: StateCreator<AppState, [], [], TransportSlice> = (set) => ({
+export const createTransportSlice: StateCreator<AppState, [], [], TransportSlice> = (set, get) => ({
   transport: defaultTransport,
   playhead: stoppedPlayhead,
   transportActionError: null,
@@ -46,6 +46,7 @@ export const createTransportSlice: StateCreator<AppState, [], [], TransportSlice
   },
   playheadReceived: (playhead) => {
     set({ playhead });
+    get().padsHit(playhead.hits ?? []);
   },
   transportActionFailed: (error) => {
     set({ transportActionError: error });

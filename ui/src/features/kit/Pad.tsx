@@ -1,6 +1,7 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { triggerPad } from '../../bridge/engine';
 import { cn } from '../../lib/cn';
+import { useAppStore } from '../../store/appStore';
 import type { GmPad } from './gmPads';
 import { keyboardVelocity, velocityFromPosition } from './velocity';
 
@@ -9,7 +10,10 @@ interface PadProps {
   enabled: boolean;
 }
 
+/** A pad lights up with each hit, brighter for louder hits; it switches off with a short fade,
+    or at once when the user asks for reduced motion (index.css). */
 export function Pad({ pad, enabled }: PadProps) {
+  const light = useAppStore((state) => state.padLights[pad.note]);
   // Pointer hits play on press, for the shortest delay and a velocity from the position.
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     // Pointer events can reach disabled buttons, so check here as well.
@@ -36,15 +40,25 @@ export function Pad({ pad, enabled }: PadProps) {
       onKeyDown={handleKeyDown}
       onClick={handleClick}
       className={cn(
-        'flex aspect-square flex-col items-start justify-end rounded-lg border border-line-strong p-[7px] text-left select-none',
+        'relative flex aspect-square flex-col items-start justify-end rounded-lg border border-line-strong p-[7px] text-left select-none',
         'bg-linear-to-b from-raised-from to-raised-to shadow-raised transition-colors',
         'active:border-accent active:from-pressed-from active:to-pressed-to active:shadow-glow',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         'disabled:text-ink-faint disabled:opacity-50 disabled:shadow-none',
       )}
     >
-      <span className="text-[11px] leading-tight font-semibold">{pad.name}</span>
-      <span className="font-mono text-[10px] text-ink-faint" aria-hidden="true">
+      <span
+        aria-hidden="true"
+        data-testid="pad-light"
+        data-lit={light === undefined ? undefined : 'true'}
+        className="pointer-events-none absolute inset-0 rounded-lg bg-accent transition-opacity ease-out"
+        style={{
+          opacity: light === undefined ? 0 : 0.15 + (0.55 * light) / 127,
+          transitionDuration: light === undefined ? '90ms' : '0ms',
+        }}
+      />
+      <span className="relative text-[11px] leading-tight font-semibold">{pad.name}</span>
+      <span className="relative font-mono text-[10px] text-ink-faint" aria-hidden="true">
         {pad.note}
       </span>
     </button>

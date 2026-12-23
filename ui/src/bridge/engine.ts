@@ -123,6 +123,7 @@ export function chooseKit(): Promise<void> {
 }
 
 export function triggerPad(note: number, velocity: number): Promise<void> {
+  useAppStore.getState().padsHit([{ note, velocity }]);
   return runKitAction(async (bridge) => {
     const result = await bridge.triggerPad(note, velocity);
     return result.ok ? null : result.error;

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { connectEngine } from '../../bridge/engine';
@@ -96,5 +96,38 @@ describe('PadGrid', () => {
     const bridge = renderWithKit();
     await userEvent.click(screen.getByRole('button', { name: /ride/i }));
     expect(bridge.padHits).toEqual([]);
+  });
+
+  it('lights a pad with the hits the engine played, brighter for louder hits', () => {
+    const bridge = renderWithKit();
+    act(() => {
+      bridge.emitPlayhead({
+        playing: true,
+        countingIn: false,
+        bar: 0,
+        beat: 0,
+        tick: 0,
+        hits: [
+          { note: 36, velocity: 127 },
+          { note: 42, velocity: 20 },
+        ],
+      });
+    });
+
+    const light = (name: RegExp) =>
+      within(screen.getByRole('button', { name })).getByTestId('pad-light');
+    expect(light(/^Kick/)).toHaveAttribute('data-lit', 'true');
+    expect(light(/^Snare/)).not.toHaveAttribute('data-lit');
+    expect(Number(light(/^Kick/).style.opacity)).toBeGreaterThan(
+      Number(light(/^Hi-hat closed/).style.opacity),
+    );
+  });
+
+  it('lights a pad when it is clicked', async () => {
+    renderWithKit();
+    const pad = screen.getByRole('button', { name: /^Snare/ });
+    placePad(pad);
+    await userEvent.click(pad);
+    expect(within(pad).getByTestId('pad-light')).toHaveAttribute('data-lit', 'true');
   });
 });
