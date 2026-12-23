@@ -12,7 +12,7 @@ interface VelocityLaneProps {
   onVelocity: (hitIndex: number, velocity: number, group?: string) => void;
 }
 
-const barWidth = 10;
+const barWidth = 8;
 
 // Counts drags across all lanes, so each drag gets its own undo group.
 let dragCount = 0;
@@ -52,11 +52,11 @@ export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: Vel
       aria-label={`Velocity of ${row.name}`}
       width={width}
       height={laneHeight}
-      className="block bg-surface"
+      className="block border-t border-line"
     >
       {pattern.hits.map((hit, index) => {
         if (hit.note !== row.note || hit.tick < firstTick || hit.tick >= endTick) return null;
-        const barHeight = (hit.velocity / 127) * (laneHeight - 4);
+        const barHeight = (hit.velocity / 127) * (laneHeight - 12);
         const bar = Math.floor(hit.tick / barTicks) + 1;
         const step = Math.floor((hit.tick % barTicks) / stepTicks) + 1;
         const pointerHandlers = {
@@ -96,6 +96,7 @@ export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: Vel
               width={barWidth}
               height={barHeight}
               rx={2}
+              opacity={0.4 + (0.6 * hit.velocity) / 127}
               onKeyDown={(event) => {
                 handleKeyDown(event, index, hit.velocity);
               }}

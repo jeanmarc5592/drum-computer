@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { connectEngine, flushPatternSync } from '../../bridge/engine';
@@ -169,7 +169,9 @@ describe('PatternEditor', () => {
     await userEvent.click(screen.getByRole('gridcell', { name: 'Snare, bar 1, step 2' }));
     await userEvent.click(screen.getByRole('button', { name: 'New pattern…' }));
 
-    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'New pattern' })).getByText(/unsaved changes/i),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(useAppStore.getState().pattern?.name).toBe('Test');
   });
