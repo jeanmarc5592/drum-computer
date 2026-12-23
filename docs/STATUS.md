@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 ## Built so far
 
@@ -10,7 +10,7 @@ _Last updated: 2026-12-21_
   - UI: React 19, TypeScript 6, Vite 8, Tailwind v4, a Zustand store with a connection slice, and Vitest with Testing Library.
   - Quality gate: a lefthook pre-commit hook runs clang-format, clang-tidy, ESLint, Prettier, `tsc`, Catch2 and Vitest. It also checks the identity and rejects forbidden patterns (`NOLINT`, `eslint-disable`, `@ts-ignore`, skipped tests).
   - Claude Code protection: deny rules in `.claude/settings.json` and the PreToolUse guard `.claude/hooks/guard-git.sh`. Its self-test is `scripts/hooks/test-guard.sh`.
-  - CI workflow (`.github/workflows/ci.yml`): UI checks, C++ format and clang-tidy, ASan/UBSan and RTSan on Linux (Clang from apt.llvm.org, `LLVM_VERSION` in the workflow), and builds and tests on macOS and Windows. Only the macOS build uses a macOS runner, as those are scarce. It runs on pushes to `main` and on pull requests that are ready for review; draft PRs skip it. `main` is protected: all seven jobs must pass before a merge.
+  - CI workflow (`.github/workflows/ci.yml`): UI checks, C++ format and clang-tidy, ASan/UBSan and RTSan on Linux (Clang from apt.llvm.org, `LLVM_VERSION` in the workflow), and builds and tests on macOS and Windows. The two builds run only on `main` and in manual runs, not in pull requests; only the macOS build uses a macOS runner, as those are scarce (ARM macOS jobs are sometimes cancelled after 15 minutes without a runner: re-run them). It runs on pushes to `main` and on pull requests that are ready for review; draft PRs skip it, and so does a commit with `[no-ci]` in its message (checked by the first job, `Preconditions`). `main` is protected: UI, guard, clang-tidy and both sanitizer jobs must pass before a merge.
   - UBSan ignore list (`cmake/ubsan-ignorelist.txt`): narrow exceptions for third-party code, each with its reason. Today only the `function` check in JUCE's bundled libFLAC.
 - **M1 make sound** (merged in PR #3, checked by ear with the Salamander kit):
   - SFZ reader for the drum subset of `docs/PLAN_M1.md`: `#define`/`#include`, header inheritance, velocity layers, round-robin (`seq_*`) and random (`lo/hirand`) alternatives, choke groups (`group`/`off_by`/`off_mode`), and MIDI controllers at their default values (`set_cc`, `locc`/`hicc`, `amplitude_oncc`, `pan_oncc`), which real kits use to mix their microphones. Unknown opcodes, invalid values and skipped regions become warnings with file and line.
@@ -32,9 +32,9 @@ _Last updated: 2026-12-21_
   - The UI owns the pattern while editing and sends it with `setPattern` at most once per animation frame. "Save as MIDI…" writes it with `dc::writeMidiGroove`; the groove panel marks unsaved changes and asks before another groove replaces them.
   - Humanize: two sliders (timing up to ±20 ms, velocity up to ±20 %), applied live. The deviation is a hash of the loop pass and the hit, so it differs per pass but not per block size. Early hits come from a look-ahead with a fixed-size queue on the audio thread.
   - Limits: 64 bars and 20 000 hits per groove, in the editor and in the MIDI reader.
-- **M4 groove library** (in a draft PR, waiting for the check by ear):
+- **M4 groove library** (merged in PR #10; the grooves are not checked by ear yet):
   - 152 shipped grooves in `grooves/`: 52 metal grooves written in a text format (`grooves/metal/*.groove`) and 100 rock and punk clips cut from the Magenta Groove MIDI Dataset (CC BY 4.0, credit in `grooves/ATTRIBUTION.md` and in the app). Beats are 4-bar loops, fills 1 bar; the Magenta notes are mapped to the twelve pads and the timing is unchanged.
-  - `GrooveTool` (`engine/tools/`) rebuilds `grooves/midi/` and `grooves/library.json` from the `.groove` files and `grooves/magenta/curation.json`; a Catch2 test checks that the committed files match their sources. The app embeds them as binary data.
+  - `GrooveTool` (`engine/tools/`) rebuilds `grooves/midi/` and `grooves/library.json` from the `.groove` files and `grooves/magenta/curation.json`; a Catch2 test checks that the committed files match their sources. The app embeds them as a C++ source that CMake writes at configure time (`cmake/EmbedFiles.cmake`).
   - Library browser: search, filters for style, part, time signature and source, preview in the current tempo (the editor's pattern comes back afterwards; Escape stops), **Use** with a confirmation for unsaved changes.
   - My grooves: "Import MIDI…" checks and copies files into `Grooves/` next to the settings file, filed under a style and part; imported grooves can be renamed and removed. The last library groove loads again on the next start.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
@@ -112,11 +112,12 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 
 | Milestone | State |
 |---|---|
-| M0 Foundation & quality infrastructure | done (without branch protection, see known issues) |
+| M0 Foundation & quality infrastructure | done |
 | M1 Make sound | done: `docs/PLAN_M1.md` |
 | M2 Sequencer core | done: `docs/PLAN_M2.md` |
 | M3 Pattern editor | done: `docs/PLAN_M3.md` |
-| M4 Groove library | in review: `docs/PLAN_M4.md` |
+| M4 Groove library | done: `docs/PLAN_M4.md` |
+| Design: restyle after `docs/BRAND.md` | planned, next: `docs/PLAN_DESIGN.md` |
 | M5 Song arranger | not started |
 | M6 Mixer, export, projects | not started |
 | M7 Release | not started |
