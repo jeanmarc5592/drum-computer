@@ -18,7 +18,7 @@ namespace
         return juce::var { result.get() };
     }
 
-    juce::var list (std::initializer_list<juce::var> values)
+    juce::var varList (std::initializer_list<juce::var> values)
     {
         juce::Array<juce::var> result;
         for (const auto& value : values)
@@ -29,7 +29,7 @@ namespace
     juce::var pattern (juce::int64 bars = 1)
     {
         return object ({ { "name", "Gallop" },
-                         { "hits", list ({ object ({ { "tick", 0 }, { "note", 36 }, { "velocity", 100 } }) }) },
+                         { "hits", varList ({ object ({ { "tick", 0 }, { "note", 36 }, { "velocity", 100 } }) }) },
                          { "lengthInTicks", bars * barTicks },
                          { "timeSignature", object ({ { "numerator", 4 }, { "denominator", 4 } }) } });
     }
@@ -39,7 +39,7 @@ namespace
         return object ({ { "startBar", std::move (startBar) }, { "lengthBars", std::move (lengthBars) }, { "groove", pattern() }, { "fill", std::move (fill) }, { "crashOnDownbeat", std::move (crash) } });
     }
 
-    juce::var song (juce::var clips, juce::var tempoChanges = list ({ object ({ { "bar", 0 }, { "bpm", 120.0 } }) }), juce::var loopRange = juce::var())
+    juce::var song (juce::var clips, juce::var tempoChanges = varList ({ object ({ { "bar", 0 }, { "bpm", 120.0 } }) }), juce::var loopRange = juce::var())
     {
         return object ({ { "clips", std::move (clips) }, { "tempoChanges", std::move (tempoChanges) }, { "loopRange", std::move (loopRange) } });
     }
@@ -67,8 +67,8 @@ namespace
 
 TEST_CASE ("parseSetSongArgs reads clips, tempo changes and the loop range", "[bridge][song]")
 {
-    const auto result = parse (song (list ({ clip (0, 4), clip (6, 2, pattern(), true) }),
-                                     list ({ object ({ { "bar", 0 }, { "bpm", 168 } }), object ({ { "bar", 4 }, { "bpm", 140.5 } }) }),
+    const auto result = parse (song (varList ({ clip (0, 4), clip (6, 2, pattern(), true) }),
+                                     varList ({ object ({ { "bar", 0 }, { "bpm", 168 } }), object ({ { "bar", 4 }, { "bpm", 140.5 } }) }),
                                      object ({ { "startBar", 2 }, { "endBar", 8 } })));
 
     INFO (result.error);
@@ -94,7 +94,7 @@ TEST_CASE ("parseSetSongArgs reads clips, tempo changes and the loop range", "[b
 
 TEST_CASE ("parseSetSongArgs accepts an empty song", "[bridge][song]")
 {
-    const auto result = parse (song (list ({})));
+    const auto result = parse (song (varList ({})));
 
     REQUIRE (result.song.has_value());
     CHECK (result.song.value_or (SongDescription {}).clips.empty());
@@ -104,33 +104,33 @@ TEST_CASE ("parseSetSongArgs accepts an empty song", "[bridge][song]")
 TEST_CASE ("parseSetSongArgs rejects malformed songs", "[bridge][song]")
 {
     CHECK (rejects ("not an object"));
-    CHECK (rejects (object ({ { "clips", list ({}) } }))); // fields missing
+    CHECK (rejects (object ({ { "clips", varList ({}) } }))); // fields missing
     CHECK (rejects (song ("not a list")));
-    CHECK (rejects (song (list ({ "not a clip" }))));
-    CHECK (rejects (song (list ({ clip (-1, 1) }))));
-    CHECK (rejects (song (list ({ clip (0.5, 1) }))));
-    CHECK (rejects (song (list ({ clip (0, 0) }))));
-    CHECK (rejects (song (list ({ clip (0, maxClipBars + 1) }))));
-    CHECK (rejects (song (list ({ clip (maxSongBars, 1) }))));
-    CHECK (rejects (song (list ({ clip (0, 1, "not a pattern") }))));
-    CHECK (rejects (song (list ({ clip (0, 1, juce::var(), 1) }))));
-    CHECK (rejects (song (list ({ clip (0, 1) }), "not a list")));
-    CHECK (rejects (song (list ({ clip (0, 1) }), list ({ object ({ { "bar", 0 } }) }))));
-    CHECK (rejects (song (list ({ clip (0, 1) }), list ({ object ({ { "bar", 0 }, { "bpm", "fast" } }) }))));
-    CHECK (rejects (song (list ({ clip (0, 1) }), list ({ object ({ { "bar", 0 }, { "bpm", 120 } }) }), "not a range")));
-    CHECK (rejects (song (list ({ clip (0, 1) }), list ({ object ({ { "bar", 0 }, { "bpm", 120 } }) }), object ({ { "startBar", 0 } }))));
+    CHECK (rejects (song (varList ({ "not a clip" }))));
+    CHECK (rejects (song (varList ({ clip (-1, 1) }))));
+    CHECK (rejects (song (varList ({ clip (0.5, 1) }))));
+    CHECK (rejects (song (varList ({ clip (0, 0) }))));
+    CHECK (rejects (song (varList ({ clip (0, maxClipBars + 1) }))));
+    CHECK (rejects (song (varList ({ clip (maxSongBars, 1) }))));
+    CHECK (rejects (song (varList ({ clip (0, 1, "not a pattern") }))));
+    CHECK (rejects (song (varList ({ clip (0, 1, juce::var(), 1) }))));
+    CHECK (rejects (song (varList ({ clip (0, 1) }), "not a list")));
+    CHECK (rejects (song (varList ({ clip (0, 1) }), varList ({ object ({ { "bar", 0 } }) }))));
+    CHECK (rejects (song (varList ({ clip (0, 1) }), varList ({ object ({ { "bar", 0 }, { "bpm", "fast" } }) }))));
+    CHECK (rejects (song (varList ({ clip (0, 1) }), varList ({ object ({ { "bar", 0 }, { "bpm", 120 } }) }), "not a range")));
+    CHECK (rejects (song (varList ({ clip (0, 1) }), varList ({ object ({ { "bar", 0 }, { "bpm", 120 } }) }), object ({ { "startBar", 0 } }))));
 
     auto withBadPattern = clip (0, 1);
     withBadPattern.getDynamicObject()->setProperty ("groove", object ({ { "name", "x" } }));
-    CHECK (rejects (song (list ({ withBadPattern }))));
+    CHECK (rejects (song (varList ({ withBadPattern }))));
 }
 
 TEST_CASE ("parseSetSongArgs names the clip whose pattern is invalid", "[bridge][song]")
 {
     auto bad = clip (3, 1);
-    bad.getDynamicObject()->setProperty ("groove", object ({ { "name", "x" }, { "hits", list ({}) }, { "lengthInTicks", 1 }, { "timeSignature", object ({ { "numerator", 4 }, { "denominator", 4 } }) } }));
+    bad.getDynamicObject()->setProperty ("groove", object ({ { "name", "x" }, { "hits", varList ({}) }, { "lengthInTicks", 1 }, { "timeSignature", object ({ { "numerator", 4 }, { "denominator", 4 } }) } }));
 
-    const auto result = parse (song (list ({ bad })));
+    const auto result = parse (song (varList ({ bad })));
     CHECK (result.error == "setSong: the clip at bar 4: the length must be 1 to 64 whole bars");
 }
 
