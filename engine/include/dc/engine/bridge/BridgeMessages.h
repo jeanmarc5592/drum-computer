@@ -2,10 +2,12 @@
 
 // C++ mirror of the bridge message types in ui/src/bridge/messages.ts. Keep both in sync.
 
+#include <dc/engine/DrumEngine.h>
 #include <dc/engine/library/GrooveIndex.h>
 #include <dc/engine/sampler/Kit.h>
 #include <dc/engine/sequencer/Groove.h>
 #include <dc/engine/sequencer/Sequencer.h>
+#include <dc/engine/song/Arrangement.h>
 
 #include <juce_core/juce_core.h>
 
@@ -32,6 +34,9 @@ namespace dc::bridge
         inline constexpr const char* importGrooves = "importGrooves";
         inline constexpr const char* renameGroove = "renameGroove";
         inline constexpr const char* removeGroove = "removeGroove";
+        inline constexpr const char* setSong = "setSong";
+        inline constexpr const char* setPlaySource = "setPlaySource";
+        inline constexpr const char* setSongPosition = "setSongPosition";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -144,7 +149,8 @@ namespace dc::bridge
 
     [[nodiscard]] juce::var grooveStateToVar (const GrooveState& state);
     [[nodiscard]] juce::var transportStateToVar (const TransportState& state);
-    [[nodiscard]] juce::var playheadToVar (const PlayPosition& position); // the playhead event
+    /** The playhead event, with the hits played since the last one (for the pads). */
+    [[nodiscard]] juce::var playheadToVar (const PlayPosition& position, const std::vector<PlayedHit>& hits = {});
 
     inline constexpr int maxPatternNameLength = 200;
 
@@ -196,4 +202,26 @@ namespace dc::bridge
 
     /** The libraryPreview event: the id of the groove being previewed, or an empty string. */
     [[nodiscard]] juce::var libraryPreviewToVar (const std::string& previewId);
+
+    //==============================================================================
+    // Song arranger (M5)
+
+    struct SongParseResult
+    {
+        std::optional<SongDescription> song;
+        std::string error;
+    };
+
+    /** Validates the argument of setSong: one object with exactly clips ({startBar, lengthBars,
+        groove, fill, crashOnDownbeat}, each pattern as setPattern takes it, the fill null or a
+        pattern), tempoChanges ({bar, bpm}) and loopRange ({startBar, endBar} or null). At most
+        maxSongHits hits may be sent in all. The order and overlaps of the clips are checked by
+        arrangeSong. */
+    [[nodiscard]] SongParseResult parseSetSongArgs (const juce::Array<juce::var>& args);
+
+    /** Validates the argument of setPlaySource: "pattern" or "song". */
+    [[nodiscard]] std::optional<PlaySource> parsePlaySourceArgs (const juce::Array<juce::var>& args);
+
+    /** Validates the argument of setSongPosition: a whole bar number from 0 to maxSongBars - 1. */
+    [[nodiscard]] std::optional<std::int64_t> parseSongPositionArgs (const juce::Array<juce::var>& args);
 } // namespace dc::bridge
