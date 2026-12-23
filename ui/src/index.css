@@ -1,15 +1,51 @@
 @import 'tailwindcss';
 
-/* Placeholder tokens until docs/BRAND.md is defined. */
+/* Design tokens from docs/BRAND.md (design draft D). */
 @theme {
-  --color-surface: #111113;
+  --color-base: #0a0a0c;
+  --color-well: #060607;
+  --color-canvas: #0e0e11;
+  --color-surface: #111114;
+  --color-panel: #141417;
   --color-surface-raised: #1c1c20;
-  --color-ink: #ececf1;
-  --color-ink-muted: #9a9aa6;
-  --color-accent: #e5484d;
+  --color-line: #24242a;
+  --color-line-strong: #34343b;
+
+  --color-ink: #ececee;
+  --color-ink-soft: #c4c4cc;
+  --color-ink-muted: #a1a1aa;
+  --color-ink-faint: #8b8b94;
+
+  --color-accent: #ff7a1a;
+  --color-accent-soft: #ff9a4d;
+  --color-accent-bg: #2a1a0e;
+  --color-on-accent: #140a02;
+  --color-led: #ff8a33;
+  --color-led-soft: #ffb27a;
+  --color-led-label: #a87450;
   --color-danger: #ff6b6b;
+
+  /* @fontsource-variable/inter registers the family as "Inter Variable". */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
 }
 
 :root {
   color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-base);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* 13px is the default text size; the root stays at 16px so rem-based spacing keeps its 4px steps. */
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
 }
