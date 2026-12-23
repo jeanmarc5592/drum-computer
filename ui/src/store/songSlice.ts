@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand';
 import { emptySong, type Song } from '../features/arranger/songModel';
 import type { AppState } from './appStore';
-import { maxUndoSteps } from './patternSlice';
+import { maxUndoSteps, type PatternStash } from './patternSlice';
 
 export type WorkTab = 'editor' | 'arranger';
 
@@ -11,6 +11,14 @@ export type SongSelection =
   | { kind: 'section'; id: string }
   | { kind: 'tempo'; bar: number }
   | null;
+
+/** A library groove being dragged towards the Grooves lane. */
+export interface LibraryDrag {
+  id: string;
+  name: string;
+  clientX: number;
+  clientY: number;
+}
 
 /** Pixels per bar in the arranger (docs/PLAN_M5.md). */
 export const arrangerZoom = { min: 8, max: 64, default: 20 } as const;
@@ -31,6 +39,9 @@ export interface SongSlice {
   workTab: WorkTab;
   /** The clip the editor shows, or null for the loose pattern. */
   openClipId: string | null;
+  /** The editor's loose pattern while a clip is open. */
+  looseEditor: PatternStash | null;
+  libraryDrag: LibraryDrag | null;
   /** The last failed attempt to send the song to the engine, if any. */
   songSyncError: string | null;
   /** Edits with the same group (one drag, one editor visit) share an undo step. */
@@ -43,6 +54,8 @@ export interface SongSlice {
   followPlayheadChanged: (follow: boolean) => void;
   workTabChanged: (tab: WorkTab) => void;
   clipOpened: (id: string | null) => void;
+  looseEditorStashed: (stash: PatternStash | null) => void;
+  libraryDragged: (drag: LibraryDrag | null) => void;
   songSyncFailed: (error: string) => void;
   songSyncSucceeded: () => void;
 }
@@ -73,6 +86,8 @@ export const createSongSlice: StateCreator<AppState, [], [], SongSlice> = (set, 
   followPlayhead: true,
   workTab: 'editor',
   openClipId: null,
+  looseEditor: null,
+  libraryDrag: null,
   songSyncError: null,
   songChanged: (song, options) => {
     const { song: current, songUndoStack, lastSongEditGroup, songSelection } = get();
@@ -134,6 +149,12 @@ export const createSongSlice: StateCreator<AppState, [], [], SongSlice> = (set, 
   },
   clipOpened: (id) => {
     set({ openClipId: id });
+  },
+  looseEditorStashed: (stash) => {
+    set({ looseEditor: stash });
+  },
+  libraryDragged: (drag) => {
+    set({ libraryDrag: drag });
   },
   songSyncFailed: (error) => {
     set({ songSyncError: error });

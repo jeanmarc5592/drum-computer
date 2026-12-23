@@ -16,6 +16,7 @@ import {
   isSaveGrooveResult,
   isSetPatternResult,
   isSongActionResult,
+  isReadLibraryGrooveResult,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -55,6 +56,7 @@ export function createJuceBridge(): Bridge {
   const setSong = getNativeFunction(nativeFunctions.setSong);
   const setPlaySource = getNativeFunction(nativeFunctions.setPlaySource);
   const setSongPosition = getNativeFunction(nativeFunctions.setSongPosition);
+  const readLibraryGroove = getNativeFunction(nativeFunctions.readLibraryGroove);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
@@ -189,6 +191,13 @@ export function createJuceBridge(): Bridge {
 
     setSongPosition(bar) {
       return songAction('setSongPosition', setSongPosition(bar));
+    },
+
+    async readLibraryGroove(id) {
+      const result = await readLibraryGroove(id);
+      if (!isReadLibraryGrooveResult(result))
+        throw new Error('Unexpected readLibraryGroove reply from the engine');
+      return result;
     },
   };
 }

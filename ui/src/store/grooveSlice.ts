@@ -60,6 +60,12 @@ export const createGrooveSlice: StateCreator<AppState, [], [], GrooveSlice> = (s
     if (!state.edited && current !== null && sameContent(current, incoming)) {
       get().patternSaved(state.name);
     } else {
+      // A groove loaded from a file or the library replaces an open clip in the editor; the
+      // clip keeps its last edit (docs/PLAN_M5.md).
+      if (get().openClipId !== null) {
+        get().clipOpened(null);
+        get().looseEditorStashed(null);
+      }
       get().patternLoaded(incoming, state.edited);
     }
   },

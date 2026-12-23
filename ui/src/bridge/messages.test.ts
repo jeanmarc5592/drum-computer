@@ -12,6 +12,7 @@ import {
   isPingResult,
   isPlayhead,
   isSongActionResult,
+  isReadLibraryGrooveResult,
   isSaveGrooveResult,
   isSetPatternResult,
   isTransportState,
@@ -224,6 +225,32 @@ describe('isSongActionResult', () => {
 
   it.each([null, { ok: false }, { ok: 'yes' }])('rejects %j', (value) => {
     expect(isSongActionResult(value)).toBe(false);
+  });
+});
+
+describe('isReadLibraryGrooveResult', () => {
+  const pattern = {
+    name: 'Gallop verse',
+    hits: [{ tick: 0, note: 36, velocity: 100 }],
+    lengthInTicks: 3840,
+    timeSignature: { numerator: 4, denominator: 4 },
+  };
+
+  it.each([
+    { ok: true, pattern },
+    { ok: false, error: 'missing file' },
+  ])('accepts %j', (value) => {
+    expect(isReadLibraryGrooveResult(value)).toBe(true);
+  });
+
+  it.each([
+    null,
+    { ok: true },
+    { ok: true, pattern: { ...pattern, hits: [{ tick: 0 }] } },
+    { ok: true, pattern: { ...pattern, name: 3 } },
+    { ok: false },
+  ])('rejects %j', (value) => {
+    expect(isReadLibraryGrooveResult(value)).toBe(false);
   });
 });
 

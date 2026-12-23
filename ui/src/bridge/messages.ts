@@ -21,6 +21,7 @@ export const nativeFunctions = {
   setSong: 'setSong',
   setPlaySource: 'setPlaySource',
   setSongPosition: 'setSongPosition',
+  readLibraryGroove: 'readLibraryGroove',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -230,6 +231,9 @@ export interface EngineSong {
 
 export type SongActionResult = { ok: true } | { ok: false; error: string };
 
+/** The reply of readLibraryGroove: a copy of the groove for a clip or a fill. */
+export type ReadLibraryGrooveResult = { ok: true; pattern: Pattern } | { ok: false; error: string };
+
 /** The song parts a groove can be filed under, in song order. */
 export const songParts = [
   'Intro',
@@ -403,6 +407,22 @@ export function isPlayhead(value: unknown): value is Playhead {
 
 export function isSongActionResult(value: unknown): value is SongActionResult {
   return isOkOrError(value);
+}
+
+function isPattern(value: unknown): value is Pattern {
+  return (
+    isRecord(value) &&
+    isString(value['name']) &&
+    isArrayOf(value['hits'], isPatternHit) &&
+    isNumber(value['lengthInTicks']) &&
+    isTimeSignature(value['timeSignature'])
+  );
+}
+
+export function isReadLibraryGrooveResult(value: unknown): value is ReadLibraryGrooveResult {
+  if (!isRecord(value)) return false;
+  if (value['ok'] === true) return isPattern(value['pattern']);
+  return value['ok'] === false && isString(value['error']);
 }
 
 export function isChooseGrooveResult(value: unknown): value is ChooseGrooveResult {

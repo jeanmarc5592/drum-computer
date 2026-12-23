@@ -1,7 +1,19 @@
 import { useAppStore } from '../store/appStore';
 import type { Bridge } from './bridge';
 import { newPattern } from '../features/editor/gridModel';
-import { toEngineSong, type Song } from '../features/arranger/songModel';
+import {
+  clipAt,
+  newClip,
+  placeClip,
+  setClipFill,
+  setTempo,
+  songLengthBars,
+  timeSignatureAt,
+  toEngineSong,
+  updateClipGroove,
+  type ClipOrigin,
+  type Song,
+} from '../features/arranger/songModel';
 import type { WorkTab } from '../store/songSlice';
 import { songLimits, type ImportRequest, type Pattern, type TransportUpdate } from './messages';
 
@@ -197,20 +209,24 @@ export function editPattern(
   if (next === store.pattern) return;
   store.patternChanged(next, options);
   schedulePatternSync();
+  syncOpenClip();
 }
 
 export function undoPattern(): void {
   useAppStore.getState().undo();
   schedulePatternSync();
+  syncOpenClip();
 }
 
 export function redoPattern(): void {
   useAppStore.getState().redo();
   schedulePatternSync();
+  syncOpenClip();
 }
 
 /** Starts an empty pattern of whole bars in the current time signature. It counts as unsaved. */
 export function createPattern(bars: number): void {
+  closeOpenClip(false);
   const store = useAppStore.getState();
   store.patternLoaded(newPattern(bars, store.transport.timeSignature), true);
   schedulePatternSync();
@@ -380,6 +396,7 @@ export async function selectWorkTab(tab: WorkTab): Promise<void> {
   const store = useAppStore.getState();
   if (store.workTab === tab) return;
   store.workTabChanged(tab);
+  if (tab === 'editor') startEditorVisit();
   if (tab === 'arranger') await flushPatternSync();
   else await flushSongSync();
   return runSongAction(async (bridge) => {
@@ -396,5 +413,141 @@ export function setSongStart(bar: number): Promise<void> {
   return runSongAction(async (bridge) => {
     const result = await bridge.setSongPosition(start);
     return result.ok ? null : result.error;
+  });
+}
+
+// Clips in the editor (docs/PLAN_M5.md) ------------------------------------------------------
+
+// Edits of an open clip count as one song step per editor visit.
+let editorVisit = 0;
+
+function startEditorVisit(): void {
+  editorVisit += 1;
+  const store = useAppStore.getState();
+  // An undo in the arranger may have taken the open clip away: show the loose pattern again.
+  if (store.openClipId !== null && !store.song.clips.some((clip) => clip.id === store.openClipId))
+    closeOpenClip(true);
+}
+
+/** Copies the editor's pattern into the open clip, if there is one. */
+function syncOpenClip(): void {
+  const { openClipId, pattern } = useAppStore.getState();
+  if (openClipId === null || pattern === null) return;
+  editSong((song) => updateClipGroove(song, openClipId, pattern), {
+    group: `clip-edit-${String(editorVisit)}`,
+  });
+}
+
+/** Ends editing the open clip; with restore, the editor gets its loose pattern back. */
+function closeOpenClip(restore: boolean): void {
+  const store = useAppStore.getState();
+  if (store.openClipId === null) return;
+  const stash = store.looseEditor;
+  store.clipOpened(null);
+  store.looseEditorStashed(null);
+  if (restore && stash !== null) {
+    store.patternRestored(stash);
+    schedulePatternSync();
+  }
+}
+
+/** Shows the clip's groove in the Editor tab; edits change only this clip. */
+export async function openClipInEditor(id: string): Promise<void> {
+  const store = useAppStore.getState();
+  const clip = store.song.clips.find((candidate) => candidate.id === id);
+  if (clip === undefined) return;
+  await flushPatternSync();
+  if (store.openClipId === null)
+    store.looseEditorStashed({
+      pattern: store.pattern,
+      edited: store.patternEdited,
+      undoStack: store.undoStack,
+      redoStack: store.redoStack,
+    });
+  store.clipOpened(id);
+  store.patternLoaded(clip.groove, false);
+  store.songSelectionChanged({ kind: 'clips', ids: [id] });
+  schedulePatternSync();
+  if (useAppStore.getState().workTab === 'editor') startEditorVisit();
+  else await selectWorkTab('editor');
+}
+
+/** Closes the open clip and goes back to the song. */
+export async function backToArranger(): Promise<void> {
+  await flushPatternSync();
+  closeOpenClip(true);
+  await selectWorkTab('arranger');
+}
+
+// Clips from the library ----------------------------------------------------------------------
+
+/** Places a clip; the song's tempo starts at the transport tempo when its first clip is placed. */
+function placeNewClip(song: Song, clip: ReturnType<typeof newClip>): Song {
+  const { transport } = useAppStore.getState();
+  const fresh = song.clips.length === 0 && song.tempoChanges.length === 1;
+  return placeClip(fresh ? setTempo(song, 0, transport.bpm) : song, clip);
+}
+
+/** Where "Add to song" and "+ New groove" put a clip: at the playhead, or at the song's end if
+    a clip is there. */
+function placeForNewClip(song: Song): number {
+  const start = useAppStore.getState().songStartBar;
+  return clipAt(song, start) === undefined ? start : songLengthBars(song);
+}
+
+async function readLibraryPattern(bridge: Bridge, id: string) {
+  const result = await bridge.readLibraryGroove(id);
+  return result.ok
+    ? { pattern: result.pattern, error: null }
+    : { pattern: null, error: result.error };
+}
+
+/** Copies a library groove into a new clip at the bar (by default the playhead) and selects it. */
+export function addLibraryGrooveToSong(id: string, bar?: number): Promise<void> {
+  return runSongAction(async (bridge) => {
+    const { pattern, error } = await readLibraryPattern(bridge, id);
+    if (pattern === null) return error;
+    const store = useAppStore.getState();
+    const entry = store.libraryGrooves.find((groove) => groove.id === id);
+    const origin: ClipOrigin | undefined =
+      entry === undefined ? undefined : { style: entry.style, part: entry.part };
+    const clip = newClip(pattern, bar ?? placeForNewClip(store.song), origin);
+    const before = store.song;
+    editSong((song) => placeNewClip(song, clip));
+    if (useAppStore.getState().song === before) return 'The groove does not fit into the song.';
+    useAppStore.getState().songSelectionChanged({ kind: 'clips', ids: [clip.id] });
+    return null;
+  });
+}
+
+/** Creates an empty clip and opens it in the editor. */
+export async function createClip(bar: number, bars: number): Promise<void> {
+  const { song } = useAppStore.getState();
+  const pattern = { ...newPattern(bars, timeSignatureAt(song, bar)), name: 'New groove' };
+  const clip = newClip(pattern, bar);
+  editSong((current) => placeNewClip(current, clip));
+  if (!useAppStore.getState().song.clips.some((candidate) => candidate.id === clip.id)) return;
+  await openClipInEditor(clip.id);
+}
+
+/** "+ New groove": an empty clip of the given bars at the playhead (or the song's end). */
+export function createClipAtPlayhead(bars: number): Promise<void> {
+  return createClip(placeForNewClip(useAppStore.getState().song), bars);
+}
+
+/** Sets the clip's fill to a copy of a library groove, or removes it with null. */
+export function setClipFillFromLibrary(clipId: string, id: string | null): Promise<void> {
+  if (id === null) {
+    editSong((song) => setClipFill(song, clipId, null));
+    return Promise.resolve();
+  }
+  return runSongAction(async (bridge) => {
+    const { pattern, error } = await readLibraryPattern(bridge, id);
+    if (pattern === null) return error;
+    const before = useAppStore.getState().song;
+    editSong((song) => setClipFill(song, clipId, pattern));
+    return useAppStore.getState().song === before
+      ? 'A fill must be shorter than its clip and in the same time signature.'
+      : null;
   });
 }

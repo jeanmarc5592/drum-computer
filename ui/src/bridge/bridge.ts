@@ -15,6 +15,7 @@ import type {
   PlaySource,
   EngineSong,
   SongActionResult,
+  ReadLibraryGrooveResult,
   SaveGrooveResult,
   SetPatternResult,
   TransportState,
@@ -50,4 +51,5 @@ export interface Bridge {
   setSong(song: EngineSong): Promise<SongActionResult>;
   setPlaySource(source: PlaySource): Promise<SongActionResult>;
   setSongPosition(bar: number): Promise<SongActionResult>;
+  readLibraryGroove(id: string): Promise<ReadLibraryGrooveResult>;
 }
