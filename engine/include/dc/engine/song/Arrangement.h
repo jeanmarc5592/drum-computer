@@ -16,12 +16,18 @@ namespace dc
     inline constexpr std::int64_t maxClipBars = 256;
     inline constexpr std::size_t maxSongHits = 400000;
 
+    /** The crash that "crash on the downbeat" adds: crash 1 at this velocity. */
+    inline constexpr int downbeatCrashNote = 49;
+    inline constexpr int downbeatCrashVelocity = 115;
+
     /** A clip on the song's timeline: its own copy of a groove, looped until lengthBars is full. */
     struct SongClip
     {
         std::int64_t startBar = 0; // zero-based
         std::int64_t lengthBars = 1;
         Groove groove;
+        std::optional<Groove> fill; // replaces the clip's last bars; shorter than the clip, same time signature
+        bool crashOnDownbeat = false; // adds a crash on the first tick unless the clip has one there
     };
 
     /** What the arranger sends to the engine. Clips are sorted by startBar and never overlap. */

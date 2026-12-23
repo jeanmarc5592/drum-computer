@@ -10,31 +10,43 @@ namespace dc
     {
         constexpr TimeSignature songStartTimeSignature { .numerator = 4, .denominator = 4 };
 
-        std::string clipName (const SongClip& clip)
+        std::string barNumber (const SongClip& clip)
         {
-            return "the clip at bar " + std::to_string (clip.startBar + 1);
+            return std::to_string (clip.startBar + 1);
         }
 
-        std::string capitalised (std::string text)
-        {
-            if (! text.empty() && text.front() >= 'a' && text.front() <= 'z')
-                text.front() = static_cast<char> (text.front() - 'a' + 'A');
-            return text;
-        }
-
-        std::optional<std::string> checkGroove (const Groove& groove, const std::string& owner)
+        std::optional<std::string> checkGroove (const Groove& groove, const std::string& subject)
         {
             if (! isSupportedTimeSignature (groove.timeSignature))
-                return "The groove of " + owner + " has an unsupported time signature.";
+                return subject + " has an unsupported time signature.";
 
             const auto barTicks = ticksPerBar (groove.timeSignature);
             if (groove.lengthInTicks <= 0 || groove.lengthInTicks % barTicks != 0)
-                return "The groove of " + owner + " must be whole bars long.";
+                return subject + " must be whole bars long.";
 
             const auto outside = [&groove] (const GrooveHit& hit)
             { return hit.tick < 0 || hit.tick >= groove.lengthInTicks; };
             if (std::ranges::any_of (groove.hits, outside))
-                return "The groove of " + owner + " has a hit outside its length.";
+                return subject + " has a hit outside its length.";
+
+            return std::nullopt;
+        }
+
+        std::optional<std::string> checkFill (const SongClip& clip)
+        {
+            if (! clip.fill.has_value())
+                return std::nullopt;
+
+            const auto& fill = *clip.fill;
+            const auto subject = "The fill of the clip at bar " + barNumber (clip);
+            if (auto error = checkGroove (fill, subject))
+                return error;
+
+            if (fill.timeSignature != clip.groove.timeSignature)
+                return subject + " must have the time signature of its groove.";
+
+            if (fill.lengthInTicks >= clip.lengthBars * ticksPerBar (clip.groove.timeSignature))
+                return subject + " must be shorter than the clip.";
 
             return std::nullopt;
         }
@@ -44,17 +56,80 @@ namespace dc
             if (clip.startBar < 0)
                 return "A clip starts before the song.";
 
-            const auto name = clipName (clip);
+            const auto name = "The clip at bar " + barNumber (clip);
             if (clip.startBar < previousEndBar)
-                return capitalised (name) + " overlaps the clip before it.";
+                return name + " overlaps the clip before it.";
 
             if (clip.lengthBars < 1 || clip.lengthBars > maxClipBars)
-                return capitalised (name) + " must be 1 to " + std::to_string (maxClipBars) + " bars long.";
+                return name + " must be 1 to " + std::to_string (maxClipBars) + " bars long.";
 
             if (clip.startBar + clip.lengthBars > maxSongBars)
                 return "The song is longer than " + std::to_string (maxSongBars) + " bars.";
 
-            return checkGroove (clip.groove, name);
+            if (auto error = checkGroove (clip.groove, "The groove of the clip at bar " + barNumber (clip)))
+                return error;
+
+            return checkFill (clip);
+        }
+
+        bool isCrash (int note) noexcept
+        {
+            return note == downbeatCrashNote || note == 57; // crash 1 and crash 2
+        }
+
+        bool needsDownbeatCrash (const SongClip& clip) noexcept
+        {
+            const auto crashOnFirstTick = [] (const GrooveHit& hit)
+            { return hit.tick == 0 && isCrash (hit.note); };
+            return clip.crashOnDownbeat && std::ranges::none_of (clip.groove.hits, crashOnFirstTick);
+        }
+
+        /** Collects the expanded hits and stops at the song's hit limit. */
+        class HitWriter
+        {
+        public:
+            explicit HitWriter (std::vector<GrooveHit>& target) : hits (&target) {}
+
+            /** Adds the hits of one pass of a groove that starts at passStart, up to (not including) end. */
+            bool addPass (const Groove& groove, std::int64_t passStart, std::int64_t end)
+            {
+                for (const auto& hit : groove.hits)
+                {
+                    const auto tick = passStart + hit.tick;
+                    if (tick >= end)
+                        break; // hits are sorted, so the rest of the pass is past the end too
+
+                    if (! add ({ .tick = tick, .note = hit.note, .velocity = hit.velocity }))
+                        return false;
+                }
+                return true;
+            }
+
+            bool add (const GrooveHit& hit)
+            {
+                if (hits->size() >= maxSongHits)
+                    return false;
+
+                hits->push_back (hit);
+                return true;
+            }
+
+        private:
+            std::vector<GrooveHit>* hits; // never nullptr
+        };
+
+        /** Adds a clip's hits: the crash on the downbeat, the looped groove and the fill. */
+        bool addClip (HitWriter& writer, const SongClip& clip, std::int64_t clipStart, std::int64_t clipTicks)
+        {
+            if (needsDownbeatCrash (clip) && ! writer.add ({ .tick = clipStart, .note = downbeatCrashNote, .velocity = downbeatCrashVelocity }))
+                return false;
+
+            const auto fillStart = clipStart + clipTicks - (clip.fill.has_value() ? clip.fill->lengthInTicks : 0);
+            for (auto passStart = clipStart; passStart < fillStart; passStart += clip.groove.lengthInTicks)
+                if (! writer.addPass (clip.groove, passStart, fillStart))
+                    return false;
+
+            return ! clip.fill.has_value() || writer.addPass (*clip.fill, fillStart, clipStart + clipTicks);
         }
 
         /** The meter change in force at a position: the last one whose key is not after it. */
@@ -72,6 +147,7 @@ namespace dc
         Arrangement arrangement;
         arrangement.meterChanges.push_back ({ .bar = 0, .tick = 0, .timeSignature = songStartTimeSignature });
 
+        HitWriter writer (arrangement.hits);
         auto timeSignature = songStartTimeSignature;
         std::int64_t bar = 0;
         std::int64_t tick = 0;
@@ -96,20 +172,8 @@ namespace dc
             }
 
             const auto clipTicks = clip.lengthBars * ticksPerBar (timeSignature);
-            for (std::int64_t passStart = 0; passStart < clipTicks; passStart += groove.lengthInTicks)
-            {
-                for (const auto& hit : groove.hits)
-                {
-                    const auto offset = passStart + hit.tick;
-                    if (offset >= clipTicks)
-                        break; // hits are sorted, so the rest of this pass is past the clip's end too
-
-                    if (arrangement.hits.size() >= maxSongHits)
-                        return { .arrangement = std::nullopt, .error = "The song has more than " + std::to_string (maxSongHits) + " hits." };
-
-                    arrangement.hits.push_back ({ .tick = tick + offset, .note = hit.note, .velocity = hit.velocity });
-                }
-            }
+            if (! addClip (writer, clip, tick, clipTicks))
+                return { .arrangement = std::nullopt, .error = "The song has more than " + std::to_string (maxSongHits) + " hits." };
 
             tick += clipTicks;
             bar += clip.lengthBars;

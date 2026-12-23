@@ -252,3 +252,85 @@ TEST_CASE ("arrangeSong refuses songs with too many hits", "[song]")
     song.clips.push_back (makeClip (3 * maxClipBars, 200, makeGroove (fourFour, 1, hits)));
     CHECK (errorOf (song) == "The song has more than 400000 hits.");
 }
+
+TEST_CASE ("arrangeSong puts a fill in place of the clip's last bars", "[song]")
+{
+    auto clip = makeClip (0, 4, makeGroove (fourFour, 1, { { .tick = 0, .note = 36, .velocity = 100 } }));
+    clip.fill = makeGroove (fourFour, 1, { { .tick = 0, .note = 45, .velocity = 110 }, { .tick = 1920, .note = 43, .velocity = 120 } });
+    SongDescription song;
+    song.clips.push_back (clip);
+
+    const auto arrangement = arrange (song);
+
+    CHECK (ticksOf (arrangement) == std::vector<std::int64_t> { 0, barOfFourFour, 2 * barOfFourFour, 3 * barOfFourFour, 3 * barOfFourFour + 1920 });
+    REQUIRE (arrangement.hits.size() == 5);
+    CHECK (arrangement.hits[3].note == 45);
+    CHECK (arrangement.hits[3].velocity == 110);
+    CHECK (arrangement.hits[4].note == 43);
+    CHECK (arrangement.lengthInBars == 4);
+}
+
+TEST_CASE ("arrangeSong cuts the groove where a longer fill starts", "[song]")
+{
+    auto clip = makeClip (1, 3, makeGroove (fourFour, 2, { { .tick = 0, .note = 36, .velocity = 100 }, { .tick = barOfFourFour, .note = 38, .velocity = 100 } }));
+    clip.fill = makeGroove (fourFour, 2, { { .tick = barOfFourFour, .note = 45, .velocity = 100 } });
+    SongDescription song;
+    song.clips.push_back (clip);
+
+    const auto arrangement = arrange (song);
+
+    // One bar of the groove, then the two-bar fill.
+    CHECK (ticksOf (arrangement) == std::vector<std::int64_t> { barOfFourFour, 3 * barOfFourFour });
+    REQUIRE (arrangement.hits.size() == 2);
+    CHECK (arrangement.hits[1].note == 45);
+}
+
+TEST_CASE ("arrangeSong refuses fills that do not fit the clip", "[song]")
+{
+    auto clip = makeClip (0, 2, makeGroove (fourFour, 1, {}));
+    clip.fill = makeGroove (fourFour, 2, {});
+    SongDescription song;
+    song.clips.push_back (clip);
+    CHECK (errorOf (song) == "The fill of the clip at bar 1 must be shorter than the clip.");
+
+    song.clips[0].fill = makeGroove (sevenEight, 1, {});
+    CHECK (errorOf (song) == "The fill of the clip at bar 1 must have the time signature of its groove.");
+
+    song.clips[0].fill = makeGroove (fourFour, 1, { { .tick = -1, .note = 45, .velocity = 100 } });
+    CHECK (errorOf (song) == "The fill of the clip at bar 1 has a hit outside its length.");
+}
+
+TEST_CASE ("arrangeSong adds a crash on the clip's downbeat", "[song]")
+{
+    auto clip = makeClip (2, 2, makeGroove (fourFour, 1, { { .tick = 0, .note = 36, .velocity = 100 }, { .tick = 0, .note = 42, .velocity = 80 } }));
+    clip.crashOnDownbeat = true;
+    SongDescription song;
+    song.clips.push_back (clip);
+
+    const auto arrangement = arrange (song);
+
+    // Only on the clip's first beat, not on every pass.
+    CHECK (ticksOf (arrangement) == std::vector<std::int64_t> { 2 * barOfFourFour, 2 * barOfFourFour, 2 * barOfFourFour, 3 * barOfFourFour, 3 * barOfFourFour });
+    REQUIRE (arrangement.hits.size() == 5);
+    CHECK (arrangement.hits[0].note == 49);
+    CHECK (arrangement.hits[0].velocity == downbeatCrashVelocity);
+    CHECK (arrangement.hits[1].note == 36);
+    CHECK (arrangement.hits[2].note == 42);
+}
+
+TEST_CASE ("arrangeSong adds no crash where the clip already has one", "[song]")
+{
+    for (const int crashNote : { 49, 57 })
+    {
+        INFO ("crash note " << crashNote);
+        auto clip = makeClip (0, 1, makeGroove (fourFour, 1, { { .tick = 0, .note = crashNote, .velocity = 90 } }));
+        clip.crashOnDownbeat = true;
+        SongDescription song;
+        song.clips.push_back (clip);
+
+        const auto arrangement = arrange (song);
+
+        REQUIRE (arrangement.hits.size() == 1);
+        CHECK (arrangement.hits[0].velocity == 90);
+    }
+}
