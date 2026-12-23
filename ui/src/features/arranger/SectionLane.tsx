@@ -4,7 +4,8 @@ import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import type { SongSelection } from '../../store/songSlice';
 import { laneAction } from './laneKeys';
-import { sectionLaneHeight, trackDrag, nextDragGroup } from './layout';
+import { sectionLaneHeight } from './layout';
+import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { sectionColors } from './sectionColors';
 import { moveSection, removeSection, type Section, type Song } from './songModel';
 

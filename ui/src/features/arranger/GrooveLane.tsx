@@ -6,7 +6,8 @@ import { useAppStore } from '../../store/appStore';
 import type { SongSelection } from '../../store/songSlice';
 import { barCount } from '../editor/gridModel';
 import { laneAction } from './laneKeys';
-import { grooveLaneHeight, trackDrag, nextDragGroup } from './layout';
+import { grooveLaneHeight } from './layout';
+import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { fillBackground } from './sectionColors';
 import { clipAt, moveClips, removeClips, resizeClip, type Clip, type Song } from './songModel';
 

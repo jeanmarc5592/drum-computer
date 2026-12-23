@@ -6,6 +6,7 @@ import { adjustVelocity, editorRows, setHitVelocity, stepCount, toggleCell } fro
 import { cellWidth, laneHeight, rowHeight, visibleSteps } from './layout';
 import { BarRuler } from './BarRuler';
 import { PatternGrid, type Cell } from './PatternGrid';
+import { useHitEditing } from './useHitEditing';
 import { useUndoShortcuts } from './useUndoShortcuts';
 import { VelocityLane } from './VelocityLane';
 
@@ -34,6 +35,21 @@ export function PatternEditor() {
     step: Math.min(cursor.step, Math.max(0, steps - 1)),
   };
   const selectedRow = rows[safeCursor.row] ?? rows[0];
+  const hitEditing = useHitEditing({
+    pattern: pattern ?? {
+      name: '',
+      hits: [],
+      lengthInTicks: 0,
+      timeSignature: { numerator: 4, denominator: 4 },
+    },
+    rows,
+    stepTicks,
+    steps,
+    cursor: safeCursor,
+    moveCursor: (cell) => {
+      moveCursor(cell);
+    },
+  });
   const range = visibleSteps(scroll.left, scroll.width, steps);
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
@@ -102,6 +118,10 @@ export function PatternEditor() {
                     editPattern((current) => toggleCell(current, row.note, cell.step, stepTicks));
                 }}
                 onCursorMove={moveCursor}
+                selection={hitEditing.selection}
+                marquee={hitEditing.marquee}
+                onCellPointerDown={hitEditing.onCellPointerDown}
+                onKeyDown={hitEditing.onKeyDown}
                 onVelocityStep={(cell, delta) => {
                   const row = rows[cell.row];
                   if (row !== undefined)
@@ -133,8 +153,9 @@ export function PatternEditor() {
         )}
 
         <p className="mt-auto text-[11px] text-ink-faint">
-          Click a cell or press Enter to add or remove a hit. Arrow keys move the cursor,
-          Alt+Up/Down changes the velocity, Cmd/Ctrl+Z undoes.
+          Click a cell or press Enter to add or remove a hit. Drag hits to move them (Alt for single
+          ticks), drag on an empty spot to select. Arrow keys move the cursor, Shift+arrows select,
+          Cmd/Ctrl+arrows move the selection, Alt+Up/Down changes the velocity, Cmd/Ctrl+Z undoes.
         </p>
       </div>
     </section>

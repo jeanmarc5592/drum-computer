@@ -2,7 +2,7 @@ import type { PointerEvent } from 'react';
 import { addLibraryGrooveToSong } from '../../bridge/engine';
 import type { LibraryGroove } from '../../bridge/messages';
 import { useAppStore } from '../../store/appStore';
-import { trackDrag } from '../arranger/layout';
+import { trackDrag } from '../../lib/trackDrag';
 
 /** The attribute that marks the Grooves lane as the place to drop library grooves. */
 export const grooveDropTarget = 'grooves';

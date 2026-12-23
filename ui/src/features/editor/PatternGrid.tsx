@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import type { Pattern, Playhead } from '../../bridge/messages';
 import { cn } from '../../lib/cn';
 import {
@@ -9,6 +9,7 @@ import {
   ticksPerBar,
   type EditorRow,
 } from './gridModel';
+import { hitKey } from './hitSelection';
 import { cellWidth, rowHeight, type StepRange } from './layout';
 
 export interface Cell {
@@ -28,6 +29,21 @@ interface PatternGridProps {
   onToggle: (cell: Cell) => void;
   onCursorMove: (cell: Cell) => void;
   onVelocityStep: (cell: Cell, delta: number) => void;
+  /** The selected hits, by key. */
+  selection?: ReadonlySet<string>;
+  /** The rectangle being drawn to select hits. */
+  marquee?: Marquee | null;
+  /** A press on a cell; without it a click toggles the cell. */
+  onCellPointerDown?: (event: PointerEvent<SVGRectElement>, cell: Cell) => void;
+  /** Runs first; keys it handles (preventDefault) are not handled by the grid. */
+  onKeyDown?: (event: KeyboardEvent<SVGSVGElement>) => void;
+}
+
+export interface Marquee {
+  rowFrom: number;
+  rowTo: number;
+  tickFrom: number;
+  tickTo: number;
 }
 
 const velocityStep = 10;
@@ -55,6 +71,10 @@ export function PatternGrid({
   onToggle,
   onCursorMove,
   onVelocityStep,
+  selection,
+  marquee = null,
+  onCellPointerDown,
+  onKeyDown,
 }: PatternGridProps) {
   const steps = stepCount(pattern, stepTicks);
   const barTicks = ticksPerBar(pattern.timeSignature);
@@ -71,6 +91,8 @@ export function PatternGrid({
   const endTick = range.end * stepTicks;
 
   const handleKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) return;
     const moves: Record<string, Cell> = {
       ArrowLeft: { row: cursor.row, step: Math.max(0, cursor.step - 1) },
       ArrowRight: { row: cursor.row, step: Math.min(steps - 1, cursor.step + 1) },
@@ -140,7 +162,11 @@ export function PatternGrid({
                   width={xOf(end) - xOf(start) - 2}
                   height={rowHeight - 2}
                   rx={3}
+                  onPointerDown={(event) => {
+                    onCellPointerDown?.(event, { row: rowIndex, step });
+                  }}
                   onClick={() => {
+                    if (onCellPointerDown !== undefined) return;
                     onCursorMove({ row: rowIndex, step });
                     onToggle({ row: rowIndex, step });
                   }}
@@ -179,10 +205,26 @@ export function PatternGrid({
             height={rowHeight - 2}
             rx={3}
             opacity={0.35 + (0.65 * hit.velocity) / 127}
-            className="pointer-events-none fill-accent"
+            data-selected={selection?.has(hitKey(hit)) === true ? 'true' : undefined}
+            className={cn(
+              'pointer-events-none fill-accent',
+              selection?.has(hitKey(hit)) === true && 'stroke-ink stroke-2',
+            )}
           />
         );
       })}
+
+      {marquee !== null && (
+        <rect
+          aria-hidden="true"
+          data-testid="selection-rectangle"
+          x={xOf(Math.min(marquee.tickFrom, marquee.tickTo))}
+          y={Math.min(marquee.rowFrom, marquee.rowTo) * rowHeight}
+          width={xOf(Math.abs(marquee.tickTo - marquee.tickFrom))}
+          height={(Math.abs(marquee.rowTo - marquee.rowFrom) + 1) * rowHeight}
+          className="pointer-events-none fill-accent/10 stroke-accent"
+        />
+      )}
 
       {cursorRange !== null && (
         <rect

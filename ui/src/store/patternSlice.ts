@@ -19,6 +19,9 @@ export interface PatternSlice {
   patternEdited: boolean;
   /** Grid resolution in ticks. */
   resolutionTicks: number;
+  /** The selected hits, by tick and note (see features/editor/hitSelection.ts). */
+  hitSelection: string[];
+  hitSelectionChanged: (keys: string[]) => void;
   undoStack: Pattern[];
   redoStack: Pattern[];
   /** The last failed attempt to send the pattern to the engine, if any. */
@@ -43,11 +46,22 @@ export const createPatternSlice: StateCreator<AppState, [], [], PatternSlice> = 
   patternEdited: false,
   lastEditGroup: null,
   resolutionTicks: 240,
+  hitSelection: [],
+  hitSelectionChanged: (keys) => {
+    set({ hitSelection: keys });
+  },
   undoStack: [],
   redoStack: [],
   patternSyncError: null,
   patternLoaded: (pattern, edited) => {
-    set({ pattern, patternEdited: edited, undoStack: [], redoStack: [], lastEditGroup: null });
+    set({
+      pattern,
+      patternEdited: edited,
+      undoStack: [],
+      redoStack: [],
+      lastEditGroup: null,
+      hitSelection: [],
+    });
   },
   patternRestored: (stash) => {
     set({
@@ -56,6 +70,7 @@ export const createPatternSlice: StateCreator<AppState, [], [], PatternSlice> = 
       undoStack: stash.undoStack,
       redoStack: stash.redoStack,
       lastEditGroup: null,
+      hitSelection: [],
     });
   },
   patternChanged: (pattern, options) => {

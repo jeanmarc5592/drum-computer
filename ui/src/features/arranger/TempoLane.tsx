@@ -3,7 +3,8 @@ import { editSong } from '../../bridge/engine';
 import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import type { SongSelection } from '../../store/songSlice';
-import { tempoLaneHeight, trackDrag, nextDragGroup } from './layout';
+import { tempoLaneHeight } from './layout';
+import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { addTempoChange, moveTempoChange, tempoAt, type Song } from './songModel';
 
 interface TempoLaneProps {

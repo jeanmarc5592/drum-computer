@@ -2,7 +2,8 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { editSong, setSongStart } from '../../bridge/engine';
 import { songLimits } from '../../bridge/messages';
 import { useAppStore } from '../../store/appStore';
-import { rulerHeight, trackDrag, nextDragGroup } from './layout';
+import { rulerHeight } from './layout';
+import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { setLoopRange } from './songModel';
 
 interface BarRulerProps {
