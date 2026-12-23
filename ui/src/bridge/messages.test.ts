@@ -11,6 +11,8 @@ import {
   isLibraryPreview,
   isPingResult,
   isPlayhead,
+  isSongActionResult,
+  isReadLibraryGrooveResult,
   isSaveGrooveResult,
   isSetPatternResult,
   isTransportState,
@@ -188,6 +190,67 @@ describe('isPlayhead', () => {
     { playing: true, countingIn: false, bar: 3, beat: 1 },
   ])('rejects %j', (value) => {
     expect(isPlayhead(value)).toBe(false);
+  });
+});
+
+describe('isPlayhead with played hits', () => {
+  it('accepts the hits played since the last event', () => {
+    expect(
+      isPlayhead({
+        playing: true,
+        countingIn: false,
+        bar: 3,
+        beat: 1,
+        tick: 960,
+        hits: [{ note: 36, velocity: 100 }],
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
+    { playing: true, countingIn: false, bar: 3, beat: 1, tick: 0, hits: 'none' },
+    { playing: true, countingIn: false, bar: 3, beat: 1, tick: 0, hits: [{ note: 36 }] },
+  ])('rejects %j', (value) => {
+    expect(isPlayhead(value)).toBe(false);
+  });
+});
+
+describe('isSongActionResult', () => {
+  it.each([{ ok: true }, { ok: false, error: 'setSong: the clip at bar 2 overlaps' }])(
+    'accepts %j',
+    (value) => {
+      expect(isSongActionResult(value)).toBe(true);
+    },
+  );
+
+  it.each([null, { ok: false }, { ok: 'yes' }])('rejects %j', (value) => {
+    expect(isSongActionResult(value)).toBe(false);
+  });
+});
+
+describe('isReadLibraryGrooveResult', () => {
+  const pattern = {
+    name: 'Gallop verse',
+    hits: [{ tick: 0, note: 36, velocity: 100 }],
+    lengthInTicks: 3840,
+    timeSignature: { numerator: 4, denominator: 4 },
+  };
+
+  it.each([
+    { ok: true, pattern },
+    { ok: false, error: 'missing file' },
+  ])('accepts %j', (value) => {
+    expect(isReadLibraryGrooveResult(value)).toBe(true);
+  });
+
+  it.each([
+    null,
+    { ok: true },
+    { ok: true, pattern: { ...pattern, hits: [{ tick: 0 }] } },
+    { ok: true, pattern: { ...pattern, name: 3 } },
+    { ok: false },
+  ])('rejects %j', (value) => {
+    expect(isReadLibraryGrooveResult(value)).toBe(false);
   });
 });
 

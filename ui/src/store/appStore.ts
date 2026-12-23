@@ -4,6 +4,7 @@ import { createGrooveSlice, type GrooveSlice } from './grooveSlice';
 import { createKitSlice, type KitSlice } from './kitSlice';
 import { createLibrarySlice, type LibrarySlice } from './librarySlice';
 import { createPatternSlice, type PatternSlice } from './patternSlice';
+import { createSongSlice, type SongSlice } from './songSlice';
 import { createTransportSlice, type TransportSlice } from './transportSlice';
 
 /** The whole UI state, composed from slices. Add new slices here. */
@@ -12,7 +13,8 @@ export type AppState = ConnectionSlice &
   GrooveSlice &
   TransportSlice &
   PatternSlice &
-  LibrarySlice;
+  LibrarySlice &
+  SongSlice;
 
 export const useAppStore = create<AppState>()((...args) => ({
   ...createConnectionSlice(...args),
@@ -21,4 +23,5 @@ export const useAppStore = create<AppState>()((...args) => ({
   ...createTransportSlice(...args),
   ...createPatternSlice(...args),
   ...createLibrarySlice(...args),
+  ...createSongSlice(...args),
 }));

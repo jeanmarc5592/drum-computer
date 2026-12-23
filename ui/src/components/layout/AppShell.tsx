@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 interface AppShellProps {
   topBar: ReactNode;
   library: ReactNode;
-  pads: ReactNode;
+  /** The pads column; the editor shows it, the arranger uses the room for the timeline. */
+  pads?: ReactNode;
   /** The work area, with its tabs. */
   children: ReactNode;
 }
@@ -24,12 +25,14 @@ export function AppShell({ topBar, library, pads, children }: AppShellProps) {
           {library}
         </aside>
         <main className="flex min-w-0 flex-1 flex-col bg-canvas">{children}</main>
-        <aside
-          aria-label="Pads"
-          className="flex w-[260px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-line bg-surface p-4"
-        >
-          {pads}
-        </aside>
+        {pads !== undefined && (
+          <aside
+            aria-label="Pads"
+            className="flex w-[260px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-line bg-surface p-4"
+          >
+            {pads}
+          </aside>
+        )}
       </div>
     </div>
   );

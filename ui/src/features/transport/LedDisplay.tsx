@@ -19,6 +19,8 @@ interface LedDisplayProps {
   playhead: Playhead;
   timeSignature: TimeSignature;
   onTimeSignatureChange: (timeSignature: TimeSignature) => void;
+  /** The time signature comes from the song's clips (Arranger tab). */
+  timeSignatureLocked?: boolean;
   message: DisplayMessage;
 }
 
@@ -33,6 +35,7 @@ export function LedDisplay({
   playhead,
   timeSignature,
   onTimeSignatureChange,
+  timeSignatureLocked = false,
   message,
 }: LedDisplayProps) {
   return (
@@ -47,7 +50,11 @@ export function LedDisplay({
         </p>
       </div>
 
-      <TimeSignaturePicker timeSignature={timeSignature} onChange={onTimeSignatureChange} />
+      <TimeSignaturePicker
+        timeSignature={timeSignature}
+        onChange={onTimeSignatureChange}
+        disabled={timeSignatureLocked}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <LedLabel>{message.label}</LedLabel>

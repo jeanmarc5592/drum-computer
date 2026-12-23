@@ -32,6 +32,30 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel', { name: 'Editor' })).toHaveTextContent('Editor content');
   });
 
+  it('lets the parent decide the selected tab', async () => {
+    const user = userEvent.setup();
+    const selected: string[] = [];
+    const { rerender } = render(
+      <Tabs
+        label="Work area"
+        tabs={threeTabs}
+        selectedId="arranger"
+        onSelect={(id) => selected.push(id)}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: 'Arranger' })).toHaveAttribute('aria-selected', 'true');
+
+    await user.click(screen.getByRole('tab', { name: 'Mixer' }));
+    expect(selected).toEqual(['mixer']);
+    // Until the parent follows, the tab it chose stays selected.
+    expect(screen.getByRole('tab', { name: 'Arranger' })).toHaveAttribute('aria-selected', 'true');
+
+    rerender(
+      <Tabs label="Work area" tabs={threeTabs} selectedId="mixer" onSelect={() => undefined} />,
+    );
+    expect(screen.getByRole('tabpanel', { name: 'Mixer' })).toHaveTextContent('Mixer content');
+  });
+
   it('selects a tab on click', async () => {
     const user = userEvent.setup();
     render(<Tabs label="Work area" tabs={threeTabs} />);

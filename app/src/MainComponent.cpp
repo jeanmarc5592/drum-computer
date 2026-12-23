@@ -4,6 +4,7 @@
 
 #include <dc/engine/sequencer/MidiGrooveReader.h>
 #include <dc/engine/sequencer/MidiGrooveWriter.h>
+#include <dc/engine/song/Arrangement.h>
 
 #include <span>
 #include <utility>
@@ -123,6 +124,14 @@ namespace dc::app
                                  { handleRenameGroove (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::removeGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleRemoveGroove (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setSong, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetSong (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setPlaySource, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetPlaySource (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setSongPosition, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetSongPosition (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::readLibraryGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleReadLibraryGroove (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -151,7 +160,7 @@ namespace dc::app
         emitKitState();
         emitGrooveState();
         emitTransportState();
-        emitPlayhead (engine.playPosition());
+        emitPlayhead (engine.playPosition(), {});
         emitGrooveLibrary();
         emitLibraryPreview();
     }
@@ -493,6 +502,7 @@ namespace dc::app
         if (starting)
         {
             timeSignatureBeforePreview = engine.transportSettings().timeSignature;
+            sourceBeforePreview = engine.playSource();
             previewStartedTransport = ! engine.playPosition().playing;
             previewSawPlaying = false;
         }
@@ -500,6 +510,7 @@ namespace dc::app
         // The preview keeps the current tempo; the time signature follows the groove.
         static_cast<void> (engine.setTimeSignature (read.groove->timeSignature));
         engine.setGroove (std::make_unique<Groove> (std::move (*read.groove)));
+        engine.setPlaySource (PlaySource::pattern);
         previewId = *id;
 
         if (starting && previewStartedTransport && ! engine.play())
@@ -657,6 +668,96 @@ namespace dc::app
         emitGrooveLibrary();
     }
 
+    void MainComponent::handleSetSong (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        auto parsed = bridge::parseSetSongArgs (args);
+
+        if (! parsed.song.has_value())
+        {
+            complete (failure (parsed.error));
+            return;
+        }
+
+        // The UI owns the song (docs/PLAN_M5.md): the engine plays what it was sent last.
+        auto arranged = arrangeSong (*parsed.song);
+
+        if (! arranged.arrangement.has_value())
+        {
+            complete (failure ("setSong: " + arranged.error.value_or ("the song cannot be played")));
+            return;
+        }
+
+        engine.setArrangement (std::make_unique<Arrangement> (std::move (*arranged.arrangement)));
+        complete (makeObject ({ { "ok", true } }));
+    }
+
+    void MainComponent::handleSetPlaySource (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto source = bridge::parsePlaySourceArgs (args);
+
+        if (! source.has_value())
+        {
+            complete (failure ("setPlaySource expects pattern or song"));
+            return;
+        }
+
+        // During a preview the source comes back when the preview ends.
+        if (! previewId.empty())
+        {
+            sourceBeforePreview = *source;
+            complete (makeObject ({ { "ok", true } }));
+            return;
+        }
+
+        // Switching between the editor and the arranger stops the transport.
+        const auto changed = *source != engine.playSource();
+
+        if (changed && engine.playPosition().playing)
+            static_cast<void> (engine.stop());
+
+        engine.setPlaySource (*source);
+        complete (makeObject ({ { "ok", true } }));
+
+        if (changed)
+            emitTransportState();
+    }
+
+    void MainComponent::handleSetSongPosition (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto bar = bridge::parseSongPositionArgs (args);
+
+        if (! bar.has_value())
+        {
+            complete (failure ("setSongPosition expects a bar from 0 to 999"));
+            return;
+        }
+
+        engine.setSongStart (*bar);
+        complete (makeObject ({ { "ok", true } }));
+    }
+
+    void MainComponent::handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto id = bridge::parseGrooveIdArgs (args);
+
+        if (! id.has_value())
+        {
+            complete (failure ("readLibraryGroove expects a groove id"));
+            return;
+        }
+
+        // The arranger copies the groove into a clip; nothing changes in the engine.
+        const auto read = library.read (*id);
+
+        if (! read.groove.has_value())
+        {
+            complete (failure (read.error.value_or ("the groove cannot be read")));
+            return;
+        }
+
+        complete (makeObject ({ { "ok", true }, { "pattern", bridge::patternToVar (*read.groove) } }));
+    }
+
     void MainComponent::endPreview()
     {
         if (previewId.empty())
@@ -665,6 +766,7 @@ namespace dc::app
         previewId.clear();
         static_cast<void> (engine.setTimeSignature (timeSignatureBeforePreview));
         engine.setGroove (pattern.has_value() ? std::make_unique<Groove> (*pattern) : nullptr);
+        engine.setPlaySource (sourceBeforePreview); // the song comes back at the same position
 
         if (std::exchange (previewStartedTransport, false))
             static_cast<void> (engine.stop());
@@ -680,6 +782,7 @@ namespace dc::app
 
         previewId.clear();
         previewStartedTransport = false;
+        engine.setPlaySource (sourceBeforePreview);
         emitLibraryPreview();
     }
 
@@ -745,12 +848,12 @@ namespace dc::app
         browser.emitEventIfBrowserIsVisible (bridge::events::transportState, bridge::transportStateToVar (state));
     }
 
-    void MainComponent::emitPlayhead (const PlayPosition& position)
+    void MainComponent::emitPlayhead (const PlayPosition& position, const std::vector<PlayedHit>& hits)
     {
         lastPlayhead = position;
 
         if (uiReady)
-            browser.emitEventIfBrowserIsVisible (bridge::events::playhead, bridge::playheadToVar (position));
+            browser.emitEventIfBrowserIsVisible (bridge::events::playhead, bridge::playheadToVar (position, hits));
     }
 
     void MainComponent::timerCallback()
@@ -776,9 +879,15 @@ namespace dc::app
             }
         }
 
+        // The hits played since the last tick light up the pads.
+        std::vector<PlayedHit> hits;
+        PlayedHit hit;
+        while (engine.popPlayedHit (hit))
+            hits.push_back (hit);
+
         // While playing, every tick moves the editor's playhead line; stopped, only changes count.
-        if (position.playing || position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
+        if (position.playing || ! hits.empty() || position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
             || position.bar != lastPlayhead.bar || position.beat != lastPlayhead.beat)
-            emitPlayhead (position);
+            emitPlayhead (position, hits);
     }
 } // namespace dc::app

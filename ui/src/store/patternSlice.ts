@@ -4,6 +4,14 @@ import type { AppState } from './appStore';
 
 export const maxUndoSteps = 100;
 
+/** The editor's loose pattern with its history, kept while a clip is open (docs/PLAN_M5.md). */
+export interface PatternStash {
+  pattern: Pattern | null;
+  edited: boolean;
+  undoStack: Pattern[];
+  redoStack: Pattern[];
+}
+
 export interface PatternSlice {
   /** The pattern the editor shows; the UI owns it while editing (docs/PLAN_M3.md). */
   pattern: Pattern | null;
@@ -11,11 +19,16 @@ export interface PatternSlice {
   patternEdited: boolean;
   /** Grid resolution in ticks. */
   resolutionTicks: number;
+  /** The selected hits, by tick and note (see features/editor/hitSelection.ts). */
+  hitSelection: string[];
+  hitSelectionChanged: (keys: string[]) => void;
   undoStack: Pattern[];
   redoStack: Pattern[];
   /** The last failed attempt to send the pattern to the engine, if any. */
   patternSyncError: string | null;
   patternLoaded: (pattern: Pattern, edited: boolean) => void;
+  /** Puts back an editor state stashed while a clip was open. */
+  patternRestored: (stash: PatternStash) => void;
   /** Edits with the same group (one drag) share an undo step. */
   patternChanged: (pattern: Pattern, options?: { group?: string }) => void;
   /** The group of the last edit, if it had one. */
@@ -33,11 +46,32 @@ export const createPatternSlice: StateCreator<AppState, [], [], PatternSlice> = 
   patternEdited: false,
   lastEditGroup: null,
   resolutionTicks: 240,
+  hitSelection: [],
+  hitSelectionChanged: (keys) => {
+    set({ hitSelection: keys });
+  },
   undoStack: [],
   redoStack: [],
   patternSyncError: null,
   patternLoaded: (pattern, edited) => {
-    set({ pattern, patternEdited: edited, undoStack: [], redoStack: [], lastEditGroup: null });
+    set({
+      pattern,
+      patternEdited: edited,
+      undoStack: [],
+      redoStack: [],
+      lastEditGroup: null,
+      hitSelection: [],
+    });
+  },
+  patternRestored: (stash) => {
+    set({
+      pattern: stash.pattern,
+      patternEdited: stash.edited,
+      undoStack: stash.undoStack,
+      redoStack: stash.redoStack,
+      lastEditGroup: null,
+      hitSelection: [],
+    });
   },
   patternChanged: (pattern, options) => {
     const { pattern: current, undoStack, lastEditGroup } = get();

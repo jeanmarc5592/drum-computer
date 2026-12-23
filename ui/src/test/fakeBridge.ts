@@ -13,6 +13,10 @@ import type {
   Pattern,
   PingResult,
   Playhead,
+  PlaySource,
+  EngineSong,
+  SongActionResult,
+  ReadLibraryGrooveResult,
   SaveGrooveResult,
   SetPatternResult,
   TransportState,
@@ -38,6 +42,10 @@ export class FakeBridge implements Bridge {
   importRequests: ImportRequest[] = [];
   renames: { id: string; name: string }[] = [];
   removedIds: string[] = [];
+  songs: EngineSong[] = [];
+  playSources: PlaySource[] = [];
+  songPositions: number[] = [];
+  readIds: string[] = [];
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
@@ -49,6 +57,9 @@ export class FakeBridge implements Bridge {
   setPatternResult: SetPatternResult | Error = { ok: true };
   saveGrooveResult: SaveGrooveResult | Error = { ok: true, cancelled: false };
   libraryActionResult: LibraryActionResult | Error = { ok: true };
+  songActionResult: SongActionResult | Error = { ok: true };
+  /** Replies of readLibraryGroove by id; an unknown id fails. */
+  libraryPatterns: Record<string, Pattern> = {};
   importGroovesResult: ImportGroovesResult | Error = {
     ok: true,
     cancelled: false,
@@ -150,6 +161,29 @@ export class FakeBridge implements Bridge {
   removeGroove(id: string): Promise<LibraryActionResult> {
     this.removedIds.push(id);
     return settle(this.libraryActionResult);
+  }
+
+  setSong(song: EngineSong): Promise<SongActionResult> {
+    this.songs.push(song);
+    return settle(this.songActionResult);
+  }
+
+  setPlaySource(source: PlaySource): Promise<SongActionResult> {
+    this.playSources.push(source);
+    return settle(this.songActionResult);
+  }
+
+  setSongPosition(bar: number): Promise<SongActionResult> {
+    this.songPositions.push(bar);
+    return settle(this.songActionResult);
+  }
+
+  readLibraryGroove(id: string): Promise<ReadLibraryGrooveResult> {
+    this.readIds.push(id);
+    const pattern = this.libraryPatterns[id];
+    return Promise.resolve(
+      pattern === undefined ? { ok: false, error: `unknown groove ${id}` } : { ok: true, pattern },
+    );
   }
 
   onGrooveLibrary(listener: (library: GrooveLibrary) => void): () => void {

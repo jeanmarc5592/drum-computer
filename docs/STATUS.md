@@ -37,12 +37,19 @@ _Last updated: 2026-12-23_
   - `GrooveTool` (`engine/tools/`) rebuilds `grooves/midi/` and `grooves/library.json` from the `.groove` files and `grooves/magenta/curation.json`; a Catch2 test checks that the committed files match their sources. The app embeds them as a C++ source that CMake writes at configure time (`cmake/EmbedFiles.cmake`).
   - Library browser: search, filters for style, part, time signature and source, preview in the current tempo (the editor's pattern comes back afterwards; Escape stops), **Use** with a confirmation for unsaved changes.
   - My grooves: "Import MIDI…" checks and copies files into `Grooves/` next to the settings file, filed under a style and part; imported grooves can be renamed and removed. The last library groove loads again on the next start.
-- **Design: restyle after `docs/BRAND.md`** (draft PR, `docs/PLAN_DESIGN.md`):
+- **Design: restyle after `docs/BRAND.md`** (merged in PR #15, `docs/PLAN_DESIGN.md`):
   - The brand tokens in `ui/src/index.css`, plus a few hardware tokens for the raised buttons, LED display and knobs. Inter and JetBrains Mono ship with the UI (Fontsource packages, bundled by Vite).
   - Layout of design draft D: the top bar, the groove library on the left (260px), the work area with tabs (only Editor until M5) and the pads column on the right (260px). The window opens at 1440 × 900 (smaller on a smaller screen) and has a minimum of 1280 × 720.
   - Top bar: raised transport buttons (Stop, Play, Loop, Click, Count-in; the toggles use `aria-pressed`), an LED display with tempo (type, drag or arrow keys), position, time signature (popover) and a text line for the groove, the preview or an error, and four knobs (groove volume, click volume, humanize timing and velocity).
   - Shared controls in `ui/src/components/ui/`: `Knob`, `Tabs`, `SegmentedControl` and a `Button` with primary, secondary, hardware and ghost variants.
   - The groove library in the sidebar, with the style as a segmented control and an LED button per row for the preview. The editor with an `EditorHeader` (Open MIDI…, New pattern…, Save as MIDI…, grid, length, undo) and the restyled grid. The pads in a kit layout under Load kit…. The engine panel of M0 shows only in Debug builds.
+- **M5 song arranger** (draft PR, `docs/PLAN_M5.md`; the manual check with the Muldjord kit is still open):
+  - Engine: `arrangeSong` expands a song (clips that loop and are cut, fills, a crash on the downbeat, gaps) into an `Arrangement` with all hits, a time signature map and a tempo map, within the limits (1000 bars, 400 000 hits, 500 tempo changes). The `Sequencer` plays an arrangement next to the M2 groove path: tempo and time signature changes on the exact tick, the count-in in the tempo and time signature of the start bar, a start bar, a loop range, and an end of the song with loop off.
+  - `DrumEngine`: songs are handed over and freed like grooves; a play source (pattern or song); the start bar; a lock-free queue of the hits it played.
+  - App and bridge: `setSong`, `setPlaySource` (a change stops the transport), `setSongPosition` and `readLibraryGroove`; the playhead event carries the song bar and the played hits. A preview plays as a pattern and gives the song back.
+  - UI: the **Arranger** tab with the bar ruler (playhead, loop range), the Sections, Grooves, Tempo and Time lanes, a white playhead that follows playback, zoom (8 to 64 px per bar), a toolbar and an inspector. Clips come from the library (drag or "Add to song"), from "+ New groove" or a double-click on a gap; they move, change their length, get a fill and a crash, and open in the editor, where edits change only that clip. Sections take their clips and tempo changes along when they move, are duplicated or removed. The song has its own undo history (100 steps); Cmd/Ctrl+Z undoes in the visible tab.
+  - In the Arranger tab the top bar shows the tempo, time signature, section and clip at the playhead; the tempo field edits the song's tempo there.
+  - Editor: hits are selected (rectangle, Shift-click, Shift+arrows, Cmd/Ctrl+A) and moved by grid steps or single ticks (Alt), by drag or Cmd/Ctrl+arrows. Pads light up with the hits that play.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -123,8 +130,8 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M2 Sequencer core | done: `docs/PLAN_M2.md` |
 | M3 Pattern editor | done: `docs/PLAN_M3.md` |
 | M4 Groove library | done: `docs/PLAN_M4.md` |
-| Design: restyle after `docs/BRAND.md` | in review (draft PR): `docs/PLAN_DESIGN.md` |
-| M5 Song arranger | planned: `docs/PLAN_M5.md` |
+| Design: restyle after `docs/BRAND.md` | done: `docs/PLAN_DESIGN.md` |
+| M5 Song arranger | in review (draft PR): `docs/PLAN_M5.md` |
 | M6 Mixer, export, projects | not started |
 | M7 Release | not started |
 
@@ -132,13 +139,14 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 
 - The Windows app builds and its tests pass in CI, but it has not been started on a Windows machine yet.
 - The Windows CI build time with a fully warm compiler cache has not been measured yet (last run: about 12 minutes with a partly warm cache).
-- The pads do not light up with the hits of the playing groove yet, as design draft D shows; that needs hit events from the engine.
 - At the minimum window size the LED display cuts the groove name short (the full text is in its tooltip), and the editor grid scrolls horizontally for two bars of 16 steps.
 - The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
 - Pad clicks go through the WebView and start at the next audio block. That is fine for trying kits, but not for playing live.
 - There is no limiter on the output yet. Dense grooves on loud kits can clip at full groove volume (the Muldjord kit peaks at about +2.4 dBFS with a 16th-note double kick); turn the groove volume down until the mixer in M6.
 - The position display follows the audio by up to one UI frame plus the device latency, and Play/Stop shows its new state once the audio thread has applied it.
 - Unsaved pattern changes are lost when the app quits; the warning on quit comes with projects in M6.
+- The song lives in memory only: it is lost when the app quits or the page reloads, until projects come in M6. WAV and MIDI export of a song also come in M6.
+- The pads column shows only in the Editor tab, so pad lights are not visible while the arranger plays.
 - The pattern grid does not scroll along with the playhead yet.
 - With humanize on and loop off, a last hit humanized past the end of the groove is cut off with the transport.
 - The metal grooves and the Magenta selection have not been checked by ear yet. The Magenta clips were picked by a script (steady bars, no fills inside a loop); some may still sound odd as loops.

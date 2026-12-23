@@ -293,71 +293,312 @@ namespace dc::bridge
         return juce::var { object.get() };
     }
 
-    juce::var playheadToVar (const PlayPosition& position)
+    juce::var playheadToVar (const PlayPosition& position, const std::vector<PlayedHit>& hits)
     {
+        juce::Array<juce::var> hitList;
+        hitList.ensureStorageAllocated (static_cast<int> (hits.size()));
+
+        for (const auto& hit : hits)
+        {
+            const juce::DynamicObject::Ptr entry { new juce::DynamicObject() };
+            entry->setProperty ("note", hit.note);
+            entry->setProperty ("velocity", hit.velocity);
+            hitList.add (juce::var { entry.get() });
+        }
+
         const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
         object->setProperty ("playing", position.playing);
         object->setProperty ("countingIn", position.countingIn);
         object->setProperty ("bar", static_cast<juce::int64> (position.bar));
         object->setProperty ("beat", position.beat);
         object->setProperty ("tick", position.tick);
+        object->setProperty ("hits", hitList);
         return juce::var { object.get() };
     }
 
-    PatternParseResult parseSetPatternArgs (const juce::Array<juce::var>& args)
+    namespace
     {
-        const auto fail = [] (const std::string& message)
-        { return PatternParseResult { .groove = std::nullopt, .error = "setPattern: " + message }; };
-
-        const auto* const object = args.size() == 1 ? args[0].getDynamicObject() : nullptr;
-
-        if (object == nullptr)
-            return fail ("expects one object");
-
-        const auto& name = object->getProperty ("name");
-
-        if (! name.isString() || name.toString().length() > maxPatternNameLength)
-            return fail ("the name must be a string of at most 200 characters");
-
-        const auto timeSignature = parseTimeSignature (object->getProperty ("timeSignature"));
-
-        if (! timeSignature.has_value())
-            return fail ("invalid time signature");
-
-        const auto bar = ticksPerBar (*timeSignature);
-        const auto length = wholeTickInRange (object->getProperty ("lengthInTicks"), bar, maxGrooveBars * bar);
-
-        if (! length.has_value() || *length % bar != 0)
-            return fail ("the length must be 1 to 64 whole bars");
-
-        const auto* const hitList = object->getProperty ("hits").getArray();
-
-        if (hitList == nullptr)
-            return fail ("hits must be an array");
-
-        if (std::cmp_greater (hitList->size(), maxGrooveHits))
-            return fail ("more than " + std::to_string (maxGrooveHits) + " hits");
-
-        Groove groove;
-        groove.name = name.toString().toStdString();
-        groove.lengthInTicks = *length;
-        groove.timeSignature = *timeSignature;
-        groove.hits.reserve (static_cast<std::size_t> (hitList->size()));
-
-        for (const auto& item : *hitList)
+        /** A pattern object as setPattern and setSong send it; error says what is wrong. */
+        std::optional<Groove> parsePattern (const juce::var& value, std::string& error)
         {
-            const auto tick = wholeTickInRange (item["tick"], 0, *length - 1);
-            const auto note = wholeNumberInRange (item["note"], 0, 127);
-            const auto velocity = wholeNumberInRange (item["velocity"], 1, 127);
+            const auto* const object = value.getDynamicObject();
 
-            if (! item.isObject() || ! tick.has_value() || ! note.has_value() || ! velocity.has_value())
-                return fail ("each hit needs a tick within the pattern, a note (0-127) and a velocity (1-127)");
+            if (object == nullptr)
+            {
+                error = "the pattern must be an object";
+                return std::nullopt;
+            }
 
-            groove.hits.push_back ({ .tick = *tick, .note = *note, .velocity = *velocity });
+            const auto& name = object->getProperty ("name");
+
+            if (! name.isString() || name.toString().length() > maxPatternNameLength)
+            {
+                error = "the name must be a string of at most 200 characters";
+                return std::nullopt;
+            }
+
+            const auto timeSignature = parseTimeSignature (object->getProperty ("timeSignature"));
+
+            if (! timeSignature.has_value())
+            {
+                error = "invalid time signature";
+                return std::nullopt;
+            }
+
+            const auto bar = ticksPerBar (*timeSignature);
+            const auto length = wholeTickInRange (object->getProperty ("lengthInTicks"), bar, maxGrooveBars * bar);
+
+            if (! length.has_value() || *length % bar != 0)
+            {
+                error = "the length must be 1 to 64 whole bars";
+                return std::nullopt;
+            }
+
+            const auto* const hitList = object->getProperty ("hits").getArray();
+
+            if (hitList == nullptr)
+            {
+                error = "hits must be an array";
+                return std::nullopt;
+            }
+
+            if (std::cmp_greater (hitList->size(), maxGrooveHits))
+            {
+                error = "more than " + std::to_string (maxGrooveHits) + " hits";
+                return std::nullopt;
+            }
+
+            Groove groove;
+            groove.name = name.toString().toStdString();
+            groove.lengthInTicks = *length;
+            groove.timeSignature = *timeSignature;
+            groove.hits.reserve (static_cast<std::size_t> (hitList->size()));
+
+            for (const auto& item : *hitList)
+            {
+                const auto tick = wholeTickInRange (item["tick"], 0, *length - 1);
+                const auto note = wholeNumberInRange (item["note"], 0, 127);
+                const auto velocity = wholeNumberInRange (item["velocity"], 1, 127);
+
+                if (! item.isObject() || ! tick.has_value() || ! note.has_value() || ! velocity.has_value())
+                {
+                    error = "each hit needs a tick within the pattern, a note (0-127) and a velocity (1-127)";
+                    return std::nullopt;
+                }
+
+                groove.hits.push_back ({ .tick = *tick, .note = *note, .velocity = *velocity });
+            }
+
+            std::ranges::stable_sort (groove.hits, {}, &GrooveHit::tick);
+            return groove;
         }
 
-        std::ranges::stable_sort (groove.hits, {}, &GrooveHit::tick);
+        /** True if value is an object with exactly the given property names. */
+        bool hasExactly (const juce::var& value, std::initializer_list<const char*> names)
+        {
+            const auto* const object = value.getDynamicObject();
+
+            if (object == nullptr || object->getProperties().size() != static_cast<int> (names.size()))
+                return false;
+
+            return std::ranges::all_of (names, [object] (const char* name)
+                                        { return object->hasProperty (name); });
+        }
+    } // namespace
+
+    PatternParseResult parseSetPatternArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || ! args[0].isObject())
+            return { .groove = std::nullopt, .error = "setPattern: expects one object" };
+
+        std::string error;
+        auto groove = parsePattern (args[0], error);
+
+        if (! groove.has_value())
+            return { .groove = std::nullopt, .error = "setPattern: " + error };
+
         return { .groove = std::move (groove), .error = {} };
+    }
+
+    namespace
+    {
+        constexpr const char* clipFieldsMessage = "each clip needs startBar (0-999), lengthBars (1-256), groove, fill (a pattern or null) and crashOnDownbeat";
+
+        /** One clip of setSong; adds its hits to hitCount and fails beyond the song's limit. */
+        std::optional<SongClip> parseClip (const juce::var& value, std::size_t& hitCount, std::string& error)
+        {
+            if (! hasExactly (value, { "startBar", "lengthBars", "groove", "fill", "crashOnDownbeat" }))
+            {
+                error = clipFieldsMessage;
+                return std::nullopt;
+            }
+
+            const auto startBar = wholeTickInRange (value["startBar"], 0, maxSongBars - 1);
+            const auto lengthBars = wholeTickInRange (value["lengthBars"], 1, maxClipBars);
+            const auto& fill = value["fill"];
+
+            if (! startBar.has_value() || ! lengthBars.has_value() || ! value["crashOnDownbeat"].isBool() || ! (fill.isVoid() || fill.isUndefined() || fill.isObject()))
+            {
+                error = clipFieldsMessage;
+                return std::nullopt;
+            }
+
+            const auto where = "the clip at bar " + std::to_string (*startBar + 1);
+            SongClip clip { .startBar = *startBar, .lengthBars = *lengthBars, .groove = {}, .fill = std::nullopt, .crashOnDownbeat = static_cast<bool> (value["crashOnDownbeat"]) };
+
+            std::string patternError;
+            auto groove = parsePattern (value["groove"], patternError);
+
+            if (! groove.has_value())
+            {
+                error = where + ": " + patternError;
+                return std::nullopt;
+            }
+
+            clip.groove = std::move (*groove);
+            hitCount += clip.groove.hits.size();
+
+            if (fill.isObject())
+            {
+                clip.fill = parsePattern (fill, patternError);
+
+                if (! clip.fill.has_value())
+                {
+                    error = "the fill of " + where + ": " + patternError;
+                    return std::nullopt;
+                }
+
+                hitCount += clip.fill->hits.size();
+            }
+
+            if (hitCount > maxSongHits)
+            {
+                error = "the clips hold more than " + std::to_string (maxSongHits) + " hits";
+                return std::nullopt;
+            }
+
+            return clip;
+        }
+
+        std::optional<std::vector<TempoChange>> parseTempoChanges (const juce::var& value, std::string& error)
+        {
+            const auto* const list = value.getArray();
+
+            if (list == nullptr || std::cmp_greater (list->size(), maxTempoChanges))
+            {
+                error = "tempoChanges must be a list of at most " + std::to_string (maxTempoChanges) + " changes";
+                return std::nullopt;
+            }
+
+            std::vector<TempoChange> changes;
+            changes.reserve (static_cast<std::size_t> (list->size()));
+
+            for (const auto& item : *list)
+            {
+                const auto bar = wholeTickInRange (item["bar"], 0, maxSongBars - 1);
+                const auto bpm = numberInRange (item["bpm"], minBpm, maxBpm);
+
+                if (! hasExactly (item, { "bar", "bpm" }) || ! bar.has_value() || ! bpm.has_value())
+                {
+                    error = "each tempo change needs a bar (0-999) and a bpm (20-300)";
+                    return std::nullopt;
+                }
+
+                changes.push_back ({ .bar = *bar, .bpm = *bpm });
+            }
+
+            return changes;
+        }
+    } // namespace
+
+    SongParseResult parseSetSongArgs (const juce::Array<juce::var>& args)
+    {
+        const auto fail = [] (const std::string& message)
+        { return SongParseResult { .song = std::nullopt, .error = "setSong: " + message }; };
+
+        if (args.size() != 1 || ! hasExactly (args[0], { "clips", "tempoChanges", "loopRange" }))
+            return fail ("expects one object with clips, tempoChanges and loopRange");
+
+        const auto& argument = args[0];
+        const auto* const clipList = argument["clips"].getArray();
+
+        if (clipList == nullptr || std::cmp_greater (clipList->size(), maxSongBars))
+            return fail ("clips must be a list of at most " + std::to_string (maxSongBars) + " clips");
+
+        SongDescription song;
+        song.clips.reserve (static_cast<std::size_t> (clipList->size()));
+        std::size_t hitCount = 0;
+        std::string error;
+
+        for (const auto& item : *clipList)
+        {
+            auto clip = parseClip (item, hitCount, error);
+
+            if (! clip.has_value())
+                return fail (error);
+
+            song.clips.push_back (std::move (*clip));
+        }
+
+        auto tempoChanges = parseTempoChanges (argument["tempoChanges"], error);
+
+        if (! tempoChanges.has_value())
+            return fail (error);
+
+        song.tempoChanges = std::move (*tempoChanges);
+
+        const auto& loopRange = argument["loopRange"];
+
+        if (loopRange.isObject())
+        {
+            const auto startBar = wholeTickInRange (loopRange["startBar"], 0, maxSongBars - 1);
+            const auto endBar = wholeTickInRange (loopRange["endBar"], 1, maxSongBars);
+
+            if (! hasExactly (loopRange, { "startBar", "endBar" }) || ! startBar.has_value() || ! endBar.has_value())
+                return fail ("the loop range needs startBar (0-999) and endBar (1-1000)");
+
+            song.loopRange = BarRange { .startBar = *startBar, .endBar = *endBar };
+        }
+        else if (! loopRange.isVoid() && ! loopRange.isUndefined())
+        {
+            return fail ("the loop range must be an object or null");
+        }
+
+        return { .song = std::move (song), .error = {} };
+    }
+
+    juce::var patternToVar (const Groove& groove)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("name", juce::String (groove.name));
+        object->setProperty ("hits", hitsToVar (groove.hits));
+        object->setProperty ("lengthInTicks", static_cast<juce::int64> (groove.lengthInTicks));
+        object->setProperty ("timeSignature", timeSignatureToVar (groove.timeSignature));
+        return juce::var { object.get() };
+    }
+
+    std::optional<PlaySource> parsePlaySourceArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || ! args[0].isString())
+            return std::nullopt;
+
+        const auto name = args[0].toString();
+
+        if (name == "pattern")
+            return PlaySource::pattern;
+
+        if (name == "song")
+            return PlaySource::song;
+
+        return std::nullopt;
+    }
+
+    std::optional<std::int64_t> parseSongPositionArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1)
+            return std::nullopt;
+
+        return wholeTickInRange (args[0], 0, maxSongBars - 1);
     }
 
     std::vector<int> grooveNotes (const Groove& groove)

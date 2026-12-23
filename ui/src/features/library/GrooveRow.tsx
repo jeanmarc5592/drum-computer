@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { removeGroove, renameGroove, togglePreview, loadLibraryGroove } from '../../bridge/engine';
+import {
+  addLibraryGrooveToSong,
+  removeGroove,
+  renameGroove,
+  togglePreview,
+  loadLibraryGroove,
+} from '../../bridge/engine';
 import { libraryLimits, type LibraryGroove } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
 import { fieldClass } from '../../components/ui/styles';
 import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
+import { startLibraryDrag } from './libraryDrag';
 import { timeSignatureLabel } from './libraryModel';
 
 type Mode = 'idle' | 'confirmUse' | 'renaming' | 'confirmRemove';
@@ -82,9 +89,11 @@ function Confirmation({
   );
 }
 
-/** One groove in the sidebar: the round LED button previews it, Use loads it into the editor. */
+/** One groove in the sidebar: the round LED button previews it, Use loads it into the editor.
+    In the arranger, Add puts it into the song, and the row can be dragged onto the Grooves lane. */
 export function GrooveRow({ groove }: { groove: LibraryGroove }) {
   const previewing = useAppStore((state) => state.previewId === groove.id);
+  const inArranger = useAppStore((state) => state.workTab === 'arranger');
   const edited = useAppStore((state) => state.patternEdited);
   const [mode, setMode] = useState<Mode>('idle');
   const close = () => {
@@ -104,7 +113,12 @@ export function GrooveRow({ groove }: { groove: LibraryGroove }) {
       )}
     >
       <div className="flex items-center gap-2.5">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className={cn('flex min-w-0 flex-1 flex-col', inArranger && 'cursor-grab select-none')}
+          onPointerDown={(event) => {
+            startLibraryDrag(event, groove);
+          }}
+        >
           <span className={cn('truncate', previewing ? 'text-led-soft' : 'text-ink')}>
             {groove.name}
             {isUserGroove && (
@@ -135,16 +149,28 @@ export function GrooveRow({ groove }: { groove: LibraryGroove }) {
           />
           <span className="sr-only">{previewing ? 'Stop' : 'Preview'}</span>
         </button>
-        <Button
-          aria-label={`Use ${groove.name}`}
-          className="h-6 px-2 text-[11px]"
-          onClick={() => {
-            if (edited) setMode('confirmUse');
-            else load();
-          }}
-        >
-          Use
-        </Button>
+        {inArranger ? (
+          <Button
+            aria-label={`Add ${groove.name} to the song`}
+            className="h-6 px-2 text-[11px]"
+            onClick={() => {
+              void addLibraryGrooveToSong(groove.id);
+            }}
+          >
+            Add to song
+          </Button>
+        ) : (
+          <Button
+            aria-label={`Use ${groove.name}`}
+            className="h-6 px-2 text-[11px]"
+            onClick={() => {
+              if (edited) setMode('confirmUse');
+              else load();
+            }}
+          >
+            Use
+          </Button>
+        )}
       </div>
 
       {isUserGroove && mode === 'idle' && (

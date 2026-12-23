@@ -4,8 +4,10 @@ add_executable (EngineTests
     engine/bridge/BridgeMessagesTests.cpp
     engine/bridge/LibraryMessagesTests.cpp
     engine/bridge/PatternMessagesTests.cpp
+    engine/bridge/SongMessagesTests.cpp
     engine/bridge/TransportMessagesTests.cpp
     engine/DrumEngineGoldenTests.cpp
+    engine/DrumEngineSongTests.cpp
     engine/DrumEngineTests.cpp
     engine/DrumEngineTransportTests.cpp
     engine/GmDrumMapTests.cpp
@@ -30,7 +32,8 @@ add_executable (EngineTests
     engine/sampler/VoiceTests.cpp
     engine/sfz/KitDescriptionTests.cpp
     engine/sfz/SfzParserTests.cpp
-    engine/sfz/SfzPreprocessorTests.cpp)
+    engine/sfz/SfzPreprocessorTests.cpp
+    engine/song/ArrangementTests.cpp)
 
 target_compile_definitions (EngineTests PRIVATE
     JUCE_STANDALONE_APPLICATION=1
