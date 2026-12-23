@@ -181,7 +181,8 @@ TEST_CASE ("playheadToVar sends the hits played since the last event", "[bridge]
     CHECK (static_cast<int> ((*sent)[1]["note"]) == 42);
     CHECK (static_cast<int> ((*sent)[1]["velocity"]) == 70);
 
-    const auto* const none = playheadToVar (PlayPosition {})["hits"].getArray();
+    const auto stopped = playheadToVar (PlayPosition {});
+    const auto* const none = stopped["hits"].getArray();
     REQUIRE (none != nullptr);
     CHECK (none->isEmpty());
 }
