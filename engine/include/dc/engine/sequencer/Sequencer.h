@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 
 namespace dc
@@ -77,6 +78,11 @@ namespace dc
             playing, the new arrangement continues at the same musical position. */
         void setArrangement (const Arrangement* newArrangement) noexcept DC_NONBLOCKING;
 
+        /** The bar a song starts at on the next start() (docs/PLAN_M5.md); a bar past the song's
+            end starts at bar 0. With loop on, playback from before the loop range runs into it, and
+            playback from after it plays to the song's end before it goes back to the loop start. */
+        void setSongStart (std::int64_t bar) noexcept DC_NONBLOCKING;
+
         void start (const TransportSettings& settings) noexcept DC_NONBLOCKING;
         void stop() noexcept DC_NONBLOCKING;
         [[nodiscard]] bool isPlaying() const noexcept { return playing; }
@@ -105,13 +111,23 @@ namespace dc
         double ticksPerSample = 0.0;
         double samplesPerTick = 0.0;
 
-        // Loop pass of the metronome grid and the position display.
+        // The current loop pass: an absolute tick T is the song or groove tick T - passOffset,
+        // and the pass ends (with a loop or the end of playback) at the local tick passEnd.
+        static constexpr std::int64_t noEnd = std::numeric_limits<std::int64_t>::max();
         std::int64_t pass = 0;
+        std::int64_t passOffset = 0;
+        std::int64_t passEnd = noEnd;
+        bool loopOn = true;
+        std::int64_t countInEnd = 0; // absolute tick at which the count-in ends
+        std::int64_t songStartBar = 0;
 
-        // Hit cursor: the next hit to schedule is hits[hitCursor] in loop pass hitPass. With
-        // humanize it runs ahead of the grid by the largest possible shift, because a hit may
-        // sound before its grid position.
+        // Hit cursor: the next hit to schedule is hits[hitCursor] in the loop pass that starts at
+        // hitOffset (number hitPass, ending at the local tick hitPassEnd). With humanize it runs
+        // ahead of the grid by the largest possible shift, because a hit may sound before its
+        // grid position.
         std::int64_t hitPass = 0;
+        std::int64_t hitOffset = 0;
+        std::int64_t hitPassEnd = noEnd;
         std::size_t hitCursor = 0;
 
         // Scheduled hits that have not played yet, kept until their shifted sample is reached.
@@ -145,15 +161,20 @@ namespace dc
         void setTempo (double newBpm) noexcept;
         void setTempoAt (double tick, double newBpm) noexcept;
         void setRates (double newBpm) noexcept;
-        void placeSongTempo (double localTick) noexcept;
         [[nodiscard]] double tickAt (std::int64_t sample) const noexcept;
         [[nodiscard]] std::int64_t sampleAt (double tick) const noexcept;
-        [[nodiscard]] std::int64_t loopLength() const noexcept;
+
         [[nodiscard]] std::span<const GrooveHit> hits() const noexcept;
+        [[nodiscard]] std::int64_t songEnd() const noexcept;
+        [[nodiscard]] std::int64_t regionStart() const noexcept;
+        [[nodiscard]] std::int64_t regionEnd() const noexcept;
+        [[nodiscard]] std::int64_t passEndFor (bool loop, std::int64_t localTick) const noexcept;
+        [[nodiscard]] std::size_t firstHitFrom (std::int64_t offset) const noexcept;
+
         [[nodiscard]] const TempoSegment* nextTempoChange() const noexcept;
-        [[nodiscard]] TimeSignature songTimeSignatureAt (std::int64_t tick) const noexcept;
+        void placeSongTempo (std::int64_t localTick) noexcept;
         void placeSongGrid (std::int64_t tick) noexcept;
-        [[nodiscard]] std::int64_t loopStart() const noexcept { return pass * loopLength(); }
+        void wrapPass() noexcept;
         void placeCursor (double tick) noexcept;
         void scheduleHits (std::int64_t blockEnd, bool loop) noexcept;
         [[nodiscard]] std::int64_t pendingSample (const PendingHit& hit, std::int64_t blockStart) const noexcept;

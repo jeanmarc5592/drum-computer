@@ -712,3 +712,211 @@ TEST_CASE ("Humanize keeps every hit across the song's tempo changes", "[sequenc
         CHECK (std::abs (hits[i].sample - exactSample (song, static_cast<std::int64_t> (i) * quarter, 48000.0)) <= maxShift);
     }
 }
+
+//==============================================================================
+// Songs: start bar, loop range and end (docs/PLAN_M5.md).
+
+namespace
+{
+    /** Four 4/4 bars; bar k has a hit of note 36 + k on every beat. */
+    SongDescription fourBarSong()
+    {
+        SongDescription song;
+        for (std::int64_t index = 0; index < 4; ++index)
+            song.clips.push_back ({ .startBar = index, .lengthBars = 1, .groove = beatGroove ({}, 36 + static_cast<int> (index)), .fill = std::nullopt, .crashOnDownbeat = false });
+        return song;
+    }
+
+    Arrangement arranged (const SongDescription& song)
+    {
+        auto result = arrangeSong (song);
+        REQUIRE (result.arrangement.has_value());
+        return std::move (result.arrangement).value_or (Arrangement {});
+    }
+
+    Sequencer startedAt (const Arrangement* arrangement, std::int64_t startBar, const TransportSettings& settings, double sampleRate = 48000.0)
+    {
+        Sequencer sequencer;
+        sequencer.prepare (sampleRate);
+        sequencer.setArrangement (arrangement);
+        sequencer.setSongStart (startBar);
+        sequencer.start (settings);
+        return sequencer;
+    }
+
+    /** The note of the first hit in each bar of 96000 samples. */
+    std::vector<int> barNotes (const std::vector<TimedEvent>& hits)
+    {
+        std::vector<int> notes;
+        for (const auto& hit : hits)
+            if (hit.sample % fourFourBar == 0)
+                notes.push_back (hit.note);
+        return notes;
+    }
+
+    constexpr TransportSettings loopOff { .bpm = 120.0, .timeSignature = {}, .loop = false, .countIn = false };
+} // namespace
+
+TEST_CASE ("Sequencer starts a song at the start bar", "[sequencer][song]")
+{
+    const auto song = arranged (fourBarSong());
+    auto sequencer = startedAt (&song, 2, loopOff);
+
+    CHECK (sequencer.position().bar == 2);
+    std::int64_t position = 0;
+    bool finished = false;
+    const auto hits = only (run (sequencer, 3 * fourFourBar, 512, loopOff, position, &finished), Kind::hit);
+
+    CHECK (barNotes (hits) == std::vector<int> { 38, 39 });
+    CHECK (hits.size() == 8);
+    CHECK (finished);
+}
+
+TEST_CASE ("Sequencer counts in with the time signature and tempo of the start bar", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.clips[1].groove = beatGroove (sevenEight, 37);
+    description.tempoChanges = { { .bar = 0, .bpm = 120.0 }, { .bar = 1, .bpm = 60.0 } };
+    const auto song = arranged (description);
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = true, .countIn = true };
+    auto sequencer = startedAt (&song, 1, settings);
+
+    CHECK (sequencer.position().countingIn);
+    std::int64_t position = 0;
+    const auto countIn = run (sequencer, std::int64_t { 7 } * 24000, 512, settings, position);
+
+    // An eighth note at 60 BPM is 24000 samples.
+    CHECK (samplesOf (countIn) == std::vector<std::int64_t> { 0, 24000, 48000, 72000, 96000, 120000, 144000 });
+    CHECK (countIn[0].kind == Kind::accentedClick);
+    CHECK (countIn[6].countIn);
+
+    const auto first = run (sequencer, 1, 512, settings, position);
+    REQUIRE (first.size() == 2);
+    CHECK (first[0].kind == Kind::hit);
+    CHECK (first[0].note == 37);
+    CHECK_FALSE (first[1].countIn);
+    CHECK (sequencer.position().bar == 1);
+}
+
+TEST_CASE ("Sequencer repeats the loop range", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.loopRange = BarRange { .startBar = 1, .endBar = 3 };
+    const auto song = arranged (description);
+    auto sequencer = startedAt (&song, 0, {});
+
+    const auto hits = only (run (sequencer, 7 * fourFourBar, 777, {}), Kind::hit);
+
+    CHECK (barNotes (hits) == std::vector<int> { 36, 37, 38, 37, 38, 37, 38 });
+}
+
+TEST_CASE ("Sequencer plays to the song's end before looping when it starts after the loop range", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.loopRange = BarRange { .startBar = 1, .endBar = 2 };
+    const auto song = arranged (description);
+    auto sequencer = startedAt (&song, 3, {});
+
+    CHECK (sequencer.position().bar == 3);
+    const auto hits = only (run (sequencer, 3 * fourFourBar, 512, {}), Kind::hit);
+    CHECK (barNotes (hits) == std::vector<int> { 39, 37, 37 });
+}
+
+TEST_CASE ("Sequencer starts at bar 1 when the start bar is past the song's end", "[sequencer][song]")
+{
+    const auto song = arranged (fourBarSong());
+    auto sequencer = startedAt (&song, 4, loopOff);
+
+    CHECK (sequencer.position().bar == 0);
+    const auto hits = only (run (sequencer, fourFourBar, 512, loopOff), Kind::hit);
+    CHECK (barNotes (hits) == std::vector<int> { 36 });
+}
+
+TEST_CASE ("Sequencer plays to the song's end with loop off, whatever the loop range", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.loopRange = BarRange { .startBar = 1, .endBar = 2 };
+    const auto song = arranged (description);
+    auto sequencer = startedAt (&song, 0, loopOff);
+
+    std::int64_t position = 0;
+    bool finished = false;
+    const auto hits = only (run (sequencer, 5 * fourFourBar, 512, loopOff, position, &finished), Kind::hit);
+
+    CHECK (barNotes (hits) == std::vector<int> { 36, 37, 38, 39 });
+    CHECK (finished);
+}
+
+TEST_CASE ("Sequencer returns to the tempo and time signature of the loop start", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.clips[1].groove = beatGroove (sevenEight, 37);
+    description.tempoChanges = { { .bar = 0, .bpm = 120.0 }, { .bar = 1, .bpm = 60.0 }, { .bar = 2, .bpm = 120.0 } };
+    description.loopRange = BarRange { .startBar = 1, .endBar = 3 };
+    const auto song = arranged (description);
+    auto sequencer = startedAt (&song, 1, {});
+
+    // Bar 2 (7/8 at 60 BPM) lasts 168000 samples, bar 3 (4/4 at 120 BPM) 96000.
+    const auto events = run (sequencer, 264000 + 24000 + 1, 512, {});
+
+    CHECK (samplesOf (only (events, Kind::accentedClick)) == std::vector<std::int64_t> { 0, 168000, 264000 });
+    const auto clicks = samplesOf (only (events, Kind::click));
+    REQUIRE_FALSE (clicks.empty());
+    CHECK (clicks.back() == 288000);
+    CHECK (only (events, Kind::hit).back().note == 37);
+}
+
+TEST_CASE ("Sequencer plays on to the song's end when loop is turned off", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.loopRange = BarRange { .startBar = 0, .endBar = 2 };
+    const auto song = arranged (description);
+    auto sequencer = startedAt (&song, 0, {});
+
+    std::int64_t position = 0;
+    auto hits = only (run (sequencer, 50000, 512, {}, position), Kind::hit);
+    bool finished = false;
+    const auto rest = only (run (sequencer, 5 * fourFourBar, 512, loopOff, position, &finished), Kind::hit);
+    hits.insert (hits.end(), rest.begin(), rest.end());
+
+    CHECK (barNotes (hits) == std::vector<int> { 36, 37, 38, 39 });
+    CHECK (finished);
+}
+
+TEST_CASE ("Sequencer finishes the song before looping when loop is turned on past the loop range", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.loopRange = BarRange { .startBar = 0, .endBar = 2 };
+    const auto song = arranged (description);
+    auto sequencer = startedAt (&song, 0, loopOff);
+
+    std::int64_t position = 0;
+    auto hits = only (run (sequencer, 2 * fourFourBar + 50000, 512, loopOff, position), Kind::hit);
+    const auto rest = only (run (sequencer, 3 * fourFourBar, 512, {}, position), Kind::hit);
+    hits.insert (hits.end(), rest.begin(), rest.end());
+
+    CHECK (barNotes (hits) == std::vector<int> { 36, 37, 38, 39, 36, 37 });
+}
+
+TEST_CASE ("Sequencer output with a start bar and a loop range does not depend on the block size", "[sequencer][song]")
+{
+    auto description = fourBarSong();
+    description.clips[2].groove = beatGroove (sevenEight, 38);
+    description.tempoChanges = { { .bar = 0, .bpm = 97.3 }, { .bar = 2, .bpm = 181.0 }, { .bar = 3, .bpm = 75.0 } };
+    description.loopRange = BarRange { .startBar = 1, .endBar = 4 };
+    const auto song = arranged (description);
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = true, .countIn = true };
+
+    auto reference = startedAt (&song, 2, settings, 44100.0);
+    reference.setHumanize (1.0, 1.0);
+    const auto expected = run (reference, 1'000'000, 512, settings);
+    REQUIRE (expected.size() > 60);
+
+    for (const int blockSize : { 1, 64, 333, 4096 })
+    {
+        auto sequencer = startedAt (&song, 2, settings, 44100.0);
+        sequencer.setHumanize (1.0, 1.0);
+        INFO ("block size " << blockSize);
+        CHECK (run (sequencer, 1'000'000, blockSize, settings) == expected);
+    }
+}
