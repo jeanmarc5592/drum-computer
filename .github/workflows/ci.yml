@@ -1,6 +1,8 @@
 # Format, lint, tests and builds on macOS and Windows. Runs when a PR is marked ready for
-# review, on every push to a ready PR, and on pushes to main. Draft PRs are skipped to save
-# CI minutes. Only the user changes this file.
+# review, on every push to a ready PR, and on pushes to main. The macOS and Windows builds run
+# only on main and in manual runs, not in PRs. Draft PRs are skipped to save CI minutes, and so
+# is every commit whose message contains [no-ci] (see "preconditions"). Only the user changes
+# this file.
 name: CI
 
 on:
@@ -24,9 +26,36 @@ env:
   LLVM_VERSION: 23
 
 jobs:
+  # Runs first; every other job needs it. Skipped for draft PRs, which skips all other jobs too.
+  # Sets run-ci to false when the head commit's message contains [no-ci]. Manual runs
+  # (workflow_dispatch) always run.
+  preconditions:
+    name: Preconditions
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    outputs:
+      run-ci: ${{ steps.check.outputs.run-ci }}
+    steps:
+      - name: Check the commit message for [no-ci]
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          message=$(gh api "repos/$REPO/commits/$HEAD_SHA" --jq .commit.message)
+          if [[ "$EVENT" != "workflow_dispatch" && "$message" == *"[no-ci]"* ]]; then
+            echo "::notice::Commit $HEAD_SHA contains [no-ci] in its message: the CI is skipped."
+            echo "run-ci=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run-ci=true" >> "$GITHUB_OUTPUT"
+          fi
+
   ui:
     name: UI (format, lint, types, tests, build)
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: preconditions
+    if: needs.preconditions.outputs.run-ci == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -55,7 +84,8 @@ jobs:
 
   guard:
     name: Guard hook self-test
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: preconditions
+    if: needs.preconditions.outputs.run-ci == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -63,7 +93,8 @@ jobs:
 
   cpp-quality:
     name: C++ format and clang-tidy
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: preconditions
+    if: needs.preconditions.outputs.run-ci == 'true'
     # Linux: runners are plentiful there, unlike macOS. The app's sources have no
     # platform-specific code, so clang-tidy sees the same code as on macOS.
     runs-on: ubuntu-latest
@@ -91,14 +122,24 @@ jobs:
         run: git ls-files 'engine/*.cpp' 'app/*.cpp' 'tests/*.cpp' 'benchmarks/*.cpp' | xargs "clang-tidy-$LLVM_VERSION" -p build --quiet
 
   build:
-    name: Build and test (${{ matrix.os }})
-    # Skipped automatically when "ui" is skipped (draft PRs).
-    needs: ui
+    name: Build and test (${{ matrix.name }})
+    needs: [preconditions, ui]
+    # Not in pull requests, where the builds take too long: only on pushes to main and in manual
+    # runs (workflow_dispatch, which can also be started on a PR's branch). The tests still run
+    # in PRs, in the sanitizer jobs on Linux.
+    if: needs.preconditions.outputs.run-ci == 'true' && github.event_name != 'pull_request'
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        # The job names stay fixed, so the required checks of the branch protection do not change
+        # when a runner label does. macos-latest (ARM) often got no runner and was cancelled after
+        # 15 minutes without starting (December 2026), so the macOS build uses macos-15.
+        include:
+          - name: macOS
+            runner: macos-15
+          - name: Windows
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -141,7 +182,8 @@ jobs:
 
   sanitizers:
     name: Sanitizers (${{ matrix.name }})
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: preconditions
+    if: needs.preconditions.outputs.run-ci == 'true'
     # Linux with apt.llvm.org Clang: the engine and its tests have no platform-specific code.
     runs-on: ubuntu-latest
     strategy:
