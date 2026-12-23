@@ -18,6 +18,7 @@ import {
   removeClips,
   removeSection,
   removeTempoChange,
+  renameClip,
   renameSection,
   resizeClip,
   sectionAt,
@@ -212,6 +213,17 @@ describe('clip settings', () => {
     expect(setClipFill(song, id, groove(4))).toBe(song);
     expect(setClipFill(song, id, groove(1, sevenEight))).toBe(song);
     expect(setClipFill(setClipFill(song, id, groove(1)), id, null).clips[0]?.fill).toBeNull();
+  });
+
+  it('renames a clip, trimmed and at most 100 characters; an empty name is refused', () => {
+    const song = songWith([0, 4], [4, 4]);
+    const id = song.clips[0]?.id ?? '';
+    const renamed = renameClip(song, id, '  Gallop verse  ');
+    expect(renamed.clips[0]?.groove.name).toBe('Gallop verse');
+    expect(renamed.clips[1]?.groove.name).toBe('Groove');
+    expect(renameClip(song, id, '   ')).toBe(song);
+    expect(renameClip(renamed, id, 'Gallop verse')).toBe(renamed);
+    expect(renameClip(song, id, 'x'.repeat(150)).clips[0]?.groove.name).toHaveLength(100);
   });
 
   it('switches the crash on the downbeat', () => {

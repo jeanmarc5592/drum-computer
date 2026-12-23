@@ -11,6 +11,7 @@ import { patternLimits } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
 import { fieldClass } from '../../components/ui/styles';
 import { useAppStore } from '../../store/appStore';
+import { ClipNameField } from '../arranger/ClipNameField';
 import { gmPads } from '../kit/gmPads';
 import { barCount, resizePattern, resolutions } from './gridModel';
 import { NewPatternForm } from './NewPatternForm';
@@ -68,7 +69,15 @@ export function EditorHeader() {
     <div className="shrink-0">
       <div className="flex min-h-[52px] items-center gap-3 border-b border-line px-5 py-2.5">
         {/* The editor's pattern is what plays, also before it was ever saved. */}
-        <h2 className="min-w-0 truncate font-semibold">{pattern?.name ?? 'No groove loaded'}</h2>
+        {openClip === undefined ? (
+          <h2 className="min-w-0 truncate font-semibold">{pattern?.name ?? 'No groove loaded'}</h2>
+        ) : (
+          <ClipNameField
+            clipId={openClip.id}
+            name={pattern?.name ?? openClip.groove.name}
+            className="w-56 font-semibold"
+          />
+        )}
         {openClip === undefined ? (
           edited && <span className="shrink-0 text-xs text-accent-soft">Unsaved changes</span>
         ) : (

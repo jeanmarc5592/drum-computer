@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { fieldClass, panelLabelClass } from '../../components/ui/styles';
 import { useAppStore } from '../../store/appStore';
 import { barCount } from '../editor/gridModel';
+import { ClipNameField } from './ClipNameField';
 import { NumberField } from './NumberField';
 import {
   maxSectionNameLength,
@@ -80,6 +81,9 @@ function ClipDetails({
         </p>
       </div>
       <div className="grid flex-1 grid-cols-3 content-start gap-x-7 gap-y-4">
+        <Field label="Name">
+          <ClipNameField clipId={clip.id} name={clip.groove.name} />
+        </Field>
         <Field label="Length (bars)">
           <NumberField
             label="Length in bars"

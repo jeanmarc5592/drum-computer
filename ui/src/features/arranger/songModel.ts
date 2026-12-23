@@ -2,6 +2,7 @@
 // every edit returns a new song, or the same one when nothing changes. Bars are zero-based.
 
 import {
+  libraryLimits,
   patternLimits,
   songLimits,
   transportLimits,
@@ -258,6 +259,16 @@ function updateClip(song: Song, id: string, change: (clip: Clip) => Clip | null)
     refused. */
 export function setClipFill(song: Song, id: string, fill: Pattern | null): Song {
   return updateClip(song, id, (clip) => (fillFits(fill, clip) ? { ...clip, fill } : null));
+}
+
+/** Renames the clip's groove; an empty name is refused, a long one is cut to 100 characters. */
+export function renameClip(song: Song, id: string, name: string): Song {
+  const trimmed = name.trim().slice(0, libraryLimits.maxNameLength);
+  return updateClip(song, id, (clip) =>
+    trimmed === '' || trimmed === clip.groove.name
+      ? null
+      : { ...clip, groove: { ...clip.groove, name: trimmed } },
+  );
 }
 
 export function setClipCrash(song: Song, id: string, crashOnDownbeat: boolean): Song {

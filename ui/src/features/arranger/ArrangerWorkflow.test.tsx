@@ -125,6 +125,39 @@ describe('the arranger in the app', () => {
     expect(clips()).toEqual([['New groove', 0, 2]]);
   });
 
+  it('renames a new groove in the editor header and in the inspector', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(screen.getByRole('tab', { name: 'Arranger' }));
+    await user.click(screen.getByRole('button', { name: '+ New groove' }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await expect.poll(() => useAppStore.getState().workTab).toBe('editor');
+
+    const header = screen.getByRole('textbox', { name: 'Clip name' });
+    expect(header).toHaveValue('New groove');
+    await user.clear(header);
+    await user.type(header, 'Intro groove{Enter}');
+    expect(clips()).toEqual([['Intro groove', 0, 4]]);
+
+    await user.click(screen.getByRole('button', { name: 'Back to arranger' }));
+    const field = screen.getByRole('textbox', { name: 'Clip name' });
+    expect(field).toHaveValue('Intro groove');
+    await user.clear(field);
+    await user.type(field, 'Big intro{Enter}');
+    expect(clips()).toEqual([['Big intro', 0, 4]]);
+    expect(screen.getByRole('option', { name: 'Big intro, bar 1, 4 bars' })).toBeInTheDocument();
+
+    // Escape gives the old name back; Cmd/Ctrl+Z undoes the rename in the song.
+    const renamed = screen.getByRole('textbox', { name: 'Clip name' });
+    await user.clear(renamed);
+    await user.type(renamed, 'Oops{Escape}');
+    expect(renamed).toHaveValue('Big intro');
+    expect(clips()).toEqual([['Big intro', 0, 4]]);
+    screen.getByRole('listbox', { name: 'Grooves' }).focus();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(clips()).toEqual([['Intro groove', 0, 4]]);
+  });
+
   it('creates a clip with a double-click on a gap and opens a clip from the inspector', async () => {
     const user = userEvent.setup();
     await renderApp();

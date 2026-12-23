@@ -13,6 +13,7 @@ import {
   editPattern,
   flushPatternSync,
   openClipInEditor,
+  renameClip,
   selectWorkTab,
   setClipFillFromLibrary,
   undoPattern,
@@ -204,6 +205,20 @@ describe('clips in the editor', () => {
     await selectWorkTab('editor');
     expect(useAppStore.getState().openClipId).toBeNull();
     expect(useAppStore.getState().pattern?.name).toBe('Loose');
+  });
+
+  it('renames a clip in the song, and the open clip through the editor pattern', async () => {
+    const { id } = await songWithClip();
+    renameClip(id, 'Verse gallop');
+    expect(useAppStore.getState().song.clips[0]?.groove.name).toBe('Verse gallop');
+
+    await openClipInEditor(id);
+    renameClip(id, '  Chorus gallop ');
+    expect(useAppStore.getState().pattern?.name).toBe('Chorus gallop');
+    expect(useAppStore.getState().song.clips[0]?.groove.name).toBe('Chorus gallop');
+
+    renameClip(id, '   ');
+    expect(useAppStore.getState().song.clips[0]?.groove.name).toBe('Chorus gallop');
   });
 
   it('lets a new pattern replace the open clip in the editor', async () => {

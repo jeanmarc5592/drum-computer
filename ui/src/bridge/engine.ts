@@ -5,6 +5,7 @@ import {
   clipAt,
   newClip,
   placeClip,
+  renameClip as renameSongClip,
   setClipFill,
   setTempo,
   songLengthBars,
@@ -15,7 +16,13 @@ import {
   type Song,
 } from '../features/arranger/songModel';
 import type { WorkTab } from '../store/songSlice';
-import { songLimits, type ImportRequest, type Pattern, type TransportUpdate } from './messages';
+import {
+  libraryLimits,
+  songLimits,
+  type ImportRequest,
+  type Pattern,
+  type TransportUpdate,
+} from './messages';
 
 // The bridge lives outside React and writes engine state into the store.
 let activeBridge: Bridge | null = null;
@@ -471,6 +478,21 @@ export async function openClipInEditor(id: string): Promise<void> {
   schedulePatternSync();
   if (useAppStore.getState().workTab === 'editor') startEditorVisit();
   else await selectWorkTab('editor');
+}
+
+/** Renames a clip. The clip open in the editor is renamed through its pattern, so the editor and
+    the song keep the same name. */
+export function renameClip(id: string, name: string): void {
+  const { openClipId } = useAppStore.getState();
+  if (openClipId === id) {
+    const trimmed = name.trim().slice(0, libraryLimits.maxNameLength);
+    if (trimmed !== '')
+      editPattern((pattern) =>
+        pattern.name === trimmed ? pattern : { ...pattern, name: trimmed },
+      );
+    return;
+  }
+  editSong((song) => renameSongClip(song, id, name));
 }
 
 /** Closes the open clip and goes back to the song. */
