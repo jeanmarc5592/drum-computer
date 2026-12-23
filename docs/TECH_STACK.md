@@ -27,7 +27,7 @@
 | Sanitizers (CI) | ASan, UBSan, **RTSan** (`-fsanitize=realtime`, LLVM ≥ 20, macOS/Linux only) | – |
 | Benchmarks | Catch2 `BENCHMARK`, separate target | – |
 | Git hooks | **lefthook** (single binary, works for C++ and TS, runs jobs in parallel) | |
-| CI | GitHub Actions on macOS and Windows | |
+| CI | GitHub Actions: builds on macOS and Windows; clang-tidy and sanitizers on Linux | |
 
 ## Repository layout
 
@@ -51,7 +51,7 @@ drum-computer/
 - **JUCE 9** is current (9.0.7, December 2026). The JS interop moved to TypeScript and ships as the npm package `@juce-framework/webview`.
 - **TypeScript 6.x**, not 7: typescript-eslint does not support TS 7 yet.
 - **Vitest 5**: many tutorials still assume v3/v4; check the migration notes.
-- **RTSan** is not available on Windows; it runs in a macOS CI job with Homebrew LLVM.
+- **RTSan** is not available on Windows; it runs in a Linux CI job with Clang from apt.llvm.org, on the same LLVM major version as the Homebrew LLVM the pre-commit hook uses.
 - **ESLint 9**, not 10: `eslint-plugin-jsx-a11y` does not support ESLint 10 yet.
 - **React Compiler** runs through Babel (`@rolldown/plugin-babel` + `reactCompilerPreset` from `@vitejs/plugin-react` 6); the plugin's Rust compiler option is still experimental.
 - **The engine is a CMake `INTERFACE` target**, not a static library. JUCE modules must be linked `PRIVATE` into real targets; a static engine library would compile JUCE a second time into the app (ODR risk, see JUCE's `docs/CMake API.md`). App, tests and benchmarks each compile the engine sources. The tests link only the non-GUI modules, so GUI code in the engine breaks the test build.
