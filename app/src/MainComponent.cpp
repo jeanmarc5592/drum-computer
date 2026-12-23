@@ -130,6 +130,8 @@ namespace dc::app
                                  { handleSetPlaySource (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::setSongPosition, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleSetSongPosition (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::readLibraryGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleReadLibraryGroove (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -732,6 +734,28 @@ namespace dc::app
 
         engine.setSongStart (*bar);
         complete (makeObject ({ { "ok", true } }));
+    }
+
+    void MainComponent::handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto id = bridge::parseGrooveIdArgs (args);
+
+        if (! id.has_value())
+        {
+            complete (failure ("readLibraryGroove expects a groove id"));
+            return;
+        }
+
+        // The arranger copies the groove into a clip; nothing changes in the engine.
+        const auto read = library.read (*id);
+
+        if (! read.groove.has_value())
+        {
+            complete (failure (read.error.value_or ("the groove cannot be read")));
+            return;
+        }
+
+        complete (makeObject ({ { "ok", true }, { "pattern", bridge::patternToVar (*read.groove) } }));
     }
 
     void MainComponent::endPreview()

@@ -567,6 +567,16 @@ namespace dc::bridge
         return { .song = std::move (song), .error = {} };
     }
 
+    juce::var patternToVar (const Groove& groove)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("name", juce::String (groove.name));
+        object->setProperty ("hits", hitsToVar (groove.hits));
+        object->setProperty ("lengthInTicks", static_cast<juce::int64> (groove.lengthInTicks));
+        object->setProperty ("timeSignature", timeSignatureToVar (groove.timeSignature));
+        return juce::var { object.get() };
+    }
+
     std::optional<PlaySource> parsePlaySourceArgs (const juce::Array<juce::var>& args)
     {
         if (args.size() != 1 || ! args[0].isString())

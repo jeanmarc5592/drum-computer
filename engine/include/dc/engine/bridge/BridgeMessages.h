@@ -37,6 +37,7 @@ namespace dc::bridge
         inline constexpr const char* setSong = "setSong";
         inline constexpr const char* setPlaySource = "setPlaySource";
         inline constexpr const char* setSongPosition = "setSongPosition";
+        inline constexpr const char* readLibraryGroove = "readLibraryGroove";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -218,6 +219,10 @@ namespace dc::bridge
         maxSongHits hits may be sent in all. The order and overlaps of the clips are checked by
         arrangeSong. */
     [[nodiscard]] SongParseResult parseSetSongArgs (const juce::Array<juce::var>& args);
+
+    /** A groove as a pattern object ({name, hits, lengthInTicks, timeSignature}), the shape
+        setPattern and setSong take; readLibraryGroove replies with it. */
+    [[nodiscard]] juce::var patternToVar (const Groove& groove);
 
     /** Validates the argument of setPlaySource: "pattern" or "song". */
     [[nodiscard]] std::optional<PlaySource> parsePlaySourceArgs (const juce::Array<juce::var>& args);

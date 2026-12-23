@@ -185,3 +185,27 @@ TEST_CASE ("playheadToVar sends the hits played since the last event", "[bridge]
     REQUIRE (none != nullptr);
     CHECK (none->isEmpty());
 }
+
+TEST_CASE ("patternToVar sends a groove as setPattern takes it", "[bridge][song]")
+{
+    Groove groove;
+    groove.name = "Gallop verse";
+    groove.lengthInTicks = 3360;
+    groove.timeSignature = { .numerator = 7, .denominator = 8 };
+    groove.hits = { { .tick = 0, .note = 36, .velocity = 100 }, { .tick = 480, .note = 38, .velocity = 90 } };
+
+    const auto value = patternToVar (groove);
+
+    CHECK (value["name"].toString() == "Gallop verse");
+    CHECK (static_cast<juce::int64> (value["lengthInTicks"]) == 3360);
+    CHECK (static_cast<int> (value["timeSignature"]["numerator"]) == 7);
+    REQUIRE (value["hits"].getArray() != nullptr);
+    CHECK (value["hits"].getArray()->size() == 2);
+
+    // What patternToVar sends, setPattern accepts unchanged.
+    const auto parsed = parseSetPatternArgs (juce::Array<juce::var> { value });
+    REQUIRE (parsed.groove.has_value());
+    const auto copy = parsed.groove.value_or (Groove {});
+    REQUIRE (copy.hits.size() == 2);
+    CHECK (copy.hits[1].note == 38);
+}

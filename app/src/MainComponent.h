@@ -85,6 +85,7 @@ namespace dc::app
         void handleSetSong (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetPlaySource (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetSongPosition (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
