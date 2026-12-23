@@ -43,7 +43,7 @@ _Last updated: 2026-12-23_
   - Top bar: raised transport buttons (Stop, Play, Loop, Click, Count-in; the toggles use `aria-pressed`), an LED display with tempo (type, drag or arrow keys), position, time signature (popover) and a text line for the groove, the preview or an error, and four knobs (groove volume, click volume, humanize timing and velocity).
   - Shared controls in `ui/src/components/ui/`: `Knob`, `Tabs`, `SegmentedControl` and a `Button` with primary, secondary, hardware and ghost variants.
   - The groove library in the sidebar, with the style as a segmented control and an LED button per row for the preview. The editor with an `EditorHeader` (Open MIDI…, New pattern…, Save as MIDI…, grid, length, undo) and the restyled grid. The pads in a kit layout under Load kit…. The engine panel of M0 shows only in Debug builds.
-- **M5 song arranger** (draft PR, `docs/PLAN_M5.md`; the manual check with the Muldjord kit is still open):
+- **M5 song arranger** (merged in PR #16, `docs/PLAN_M5.md`):
   - Engine: `arrangeSong` expands a song (clips that loop and are cut, fills, a crash on the downbeat, gaps) into an `Arrangement` with all hits, a time signature map and a tempo map, within the limits (1000 bars, 400 000 hits, 500 tempo changes). The `Sequencer` plays an arrangement next to the M2 groove path: tempo and time signature changes on the exact tick, the count-in in the tempo and time signature of the start bar, a start bar, a loop range, and an end of the song with loop off.
   - `DrumEngine`: songs are handed over and freed like grooves; a play source (pattern or song); the start bar; a lock-free queue of the hits it played.
   - App and bridge: `setSong`, `setPlaySource` (a change stops the transport), `setSongPosition` and `readLibraryGroove`; the playhead event carries the song bar and the played hits. A preview plays as a pattern and gives the song back.
@@ -131,7 +131,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M3 Pattern editor | done: `docs/PLAN_M3.md` |
 | M4 Groove library | done: `docs/PLAN_M4.md` |
 | Design: restyle after `docs/BRAND.md` | done: `docs/PLAN_DESIGN.md` |
-| M5 Song arranger | in review (draft PR): `docs/PLAN_M5.md` |
+| M5 Song arranger | done: `docs/PLAN_M5.md` |
 | M6 Mixer, export, projects | not started |
 | M7 Release | not started |
 
