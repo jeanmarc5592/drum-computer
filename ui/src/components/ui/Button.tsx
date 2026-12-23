@@ -12,9 +12,10 @@ const buttonVariants = cva(
           'border border-line-strong bg-surface-raised text-ink hover:border-ink-faint hover:bg-surface-raised/70',
         hardware:
           'border border-line-strong bg-linear-to-b from-raised-from to-raised-to text-ink shadow-raised hover:border-ink-faint aria-pressed:border-accent aria-pressed:from-pressed-from aria-pressed:to-pressed-to aria-pressed:shadow-raised-on',
+        ghost: 'h-auto px-0 text-ink-soft hover:text-ink',
       },
     },
-    defaultVariants: { variant: 'primary' },
+    defaultVariants: { variant: 'secondary' },
   },
 );
 

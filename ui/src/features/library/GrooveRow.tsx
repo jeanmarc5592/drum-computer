@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { removeGroove, renameGroove, togglePreview, loadLibraryGroove } from '../../bridge/engine';
 import { libraryLimits, type LibraryGroove } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
+import { fieldClass } from '../../components/ui/styles';
 import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import { timeSignatureLabel } from './libraryModel';
@@ -26,7 +27,7 @@ function RenameForm({ groove, onClose }: { groove: LibraryGroove; onClose: () =>
   return (
     <form
       aria-label={`Rename ${groove.name}`}
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (trimmed === '') return;
@@ -34,7 +35,7 @@ function RenameForm({ groove, onClose }: { groove: LibraryGroove; onClose: () =>
         void renameGroove(groove.id, trimmed);
       }}
     >
-      <label className="flex items-center gap-2">
+      <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
         Name
         <input
           value={name}
@@ -42,19 +43,46 @@ function RenameForm({ groove, onClose }: { groove: LibraryGroove; onClose: () =>
           onChange={(event) => {
             setName(event.target.value);
           }}
-          className="w-56 rounded-md bg-surface px-2 py-1"
+          className={cn(fieldClass, 'w-full')}
         />
       </label>
-      <Button type="submit" disabled={trimmed === ''}>
-        Save
-      </Button>
-      <Button variant="secondary" onClick={onClose}>
-        Cancel
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" disabled={trimmed === ''}>
+          Save
+        </Button>
+        <Button onClick={onClose}>Cancel</Button>
+      </div>
     </form>
   );
 }
 
+function Confirmation({
+  label,
+  question,
+  confirm,
+  onConfirm,
+  onCancel,
+}: {
+  label: string;
+  question: string;
+  confirm: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-2 text-xs">
+      <span className="text-danger">{question}</span>
+      <div className="flex gap-2">
+        <Button variant="primary" onClick={onConfirm}>
+          {confirm}
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+/** One groove in the sidebar: the round LED button previews it, Use loads it into the editor. */
 export function GrooveRow({ groove }: { groove: LibraryGroove }) {
   const previewing = useAppStore((state) => state.previewId === groove.id);
   const edited = useAppStore((state) => state.patternEdited);
@@ -66,36 +94,50 @@ export function GrooveRow({ groove }: { groove: LibraryGroove }) {
     close();
     void loadLibraryGroove(groove.id);
   };
+  const isUserGroove = groove.source === 'user';
 
   return (
     <li
       className={cn(
-        'flex flex-col gap-2 rounded-md px-3 py-2',
-        previewing ? 'bg-accent/15' : 'hover:bg-surface/60',
+        'flex flex-col gap-2 border-b border-surface-raised px-4 py-[9px]',
+        previewing ? 'bg-accent-bg' : 'hover:bg-panel',
       )}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-w-48 flex-1 flex-col">
-          <span className="font-medium">
+      <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className={cn('truncate', previewing ? 'text-led-soft' : 'text-ink')}>
             {groove.name}
-            {groove.source === 'user' && (
-              <span className="ml-2 text-xs text-ink-muted">My grooves</span>
+            {isUserGroove && (
+              <span className="ml-1.5 text-[10px] tracking-[0.1em] text-ink-faint uppercase">
+                My grooves
+              </span>
             )}
           </span>
-          <span className="text-xs text-ink-muted">{details(groove)}</span>
+          <span title={details(groove)} className="truncate text-[11px] text-ink-faint">
+            {details(groove)}
+          </span>
         </div>
-        <Button
-          variant="secondary"
+        <button
+          type="button"
           aria-pressed={previewing}
           aria-label={`Preview ${groove.name}`}
           onClick={() => {
             void togglePreview(groove.id);
           }}
+          className="group order-first grid size-5 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
         >
-          {previewing ? 'Stop' : 'Preview'}
-        </Button>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'size-2 rounded-full',
+              previewing ? 'bg-accent shadow-led' : 'bg-led-off group-hover:bg-ink-faint',
+            )}
+          />
+          <span className="sr-only">{previewing ? 'Stop' : 'Preview'}</span>
+        </button>
         <Button
           aria-label={`Use ${groove.name}`}
+          className="h-6 px-2 text-[11px]"
           onClick={() => {
             if (edited) setMode('confirmUse');
             else load();
@@ -103,67 +145,56 @@ export function GrooveRow({ groove }: { groove: LibraryGroove }) {
         >
           Use
         </Button>
-        {groove.source === 'user' && (
-          <>
-            <Button
-              variant="secondary"
-              aria-label={`Rename ${groove.name}`}
-              onClick={() => {
-                setMode('renaming');
-              }}
-            >
-              Rename
-            </Button>
-            <Button
-              variant="secondary"
-              aria-label={`Remove ${groove.name}`}
-              onClick={() => {
-                setMode('confirmRemove');
-              }}
-            >
-              Remove
-            </Button>
-          </>
-        )}
       </div>
 
-      {mode === 'confirmUse' && (
-        <div
-          role="group"
-          aria-label="Unsaved changes"
-          className="flex flex-wrap items-center gap-3 text-sm"
-        >
-          <span className="text-danger">Discard the unsaved changes and use {groove.name}?</span>
-          <Button onClick={load}>Discard and use</Button>
-          <Button variant="secondary" onClick={close}>
-            Cancel
+      {isUserGroove && mode === 'idle' && (
+        <div className="flex gap-3 pl-[30px] text-[11px]">
+          <Button
+            variant="ghost"
+            aria-label={`Rename ${groove.name}`}
+            className="text-[11px]"
+            onClick={() => {
+              setMode('renaming');
+            }}
+          >
+            Rename
+          </Button>
+          <Button
+            variant="ghost"
+            aria-label={`Remove ${groove.name}`}
+            className="text-[11px]"
+            onClick={() => {
+              setMode('confirmRemove');
+            }}
+          >
+            Remove
           </Button>
         </div>
+      )}
+
+      {mode === 'confirmUse' && (
+        <Confirmation
+          label="Unsaved changes"
+          question={`Discard the unsaved changes and use ${groove.name}?`}
+          confirm="Discard and use"
+          onConfirm={load}
+          onCancel={close}
+        />
       )}
 
       {mode === 'renaming' && <RenameForm groove={groove} onClose={close} />}
 
       {mode === 'confirmRemove' && (
-        <div
-          role="group"
-          aria-label={`Remove ${groove.name}`}
-          className="flex flex-wrap items-center gap-3 text-sm"
-        >
-          <span className="text-danger">
-            Remove {groove.name} from My grooves and delete its file?
-          </span>
-          <Button
-            onClick={() => {
-              close();
-              void removeGroove(groove.id);
-            }}
-          >
-            Remove
-          </Button>
-          <Button variant="secondary" onClick={close}>
-            Cancel
-          </Button>
-        </div>
+        <Confirmation
+          label={`Remove ${groove.name}`}
+          question={`Remove ${groove.name} from My grooves and delete its file?`}
+          confirm="Remove"
+          onConfirm={() => {
+            close();
+            void removeGroove(groove.id);
+          }}
+          onCancel={close}
+        />
       )}
     </li>
   );

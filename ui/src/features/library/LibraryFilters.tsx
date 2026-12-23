@@ -1,52 +1,50 @@
 import { songParts } from '../../bridge/messages';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { fieldClass } from '../../components/ui/styles';
+import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import { stylesOf, timeSignaturesOf } from './libraryModel';
 
-const selectClass = 'rounded-md bg-surface px-2 py-1';
+const compactSelectClass = cn(fieldClass, 'px-1.5 text-xs');
 
+/** Search, the style as a segmented control, and compact selects for part, time signature and
+    source (docs/PLAN_DESIGN.md). */
 export function LibraryFilters() {
   const grooves = useAppStore((state) => state.libraryGrooves);
   const filter = useAppStore((state) => state.libraryFilter);
   const filterChanged = useAppStore((state) => state.libraryFilterChanged);
 
   return (
-    <div className="flex flex-wrap items-center gap-4 text-sm">
-      <label className="flex items-center gap-2">
-        Search
-        <input
-          type="search"
-          value={filter.search}
-          onChange={(event) => {
-            filterChanged({ search: event.target.value });
-          }}
-          className="w-48 rounded-md bg-surface px-2 py-1"
-        />
-      </label>
-      <label className="flex items-center gap-2">
-        Style
+    <div className="flex flex-col gap-2.5">
+      <input
+        type="search"
+        aria-label="Search"
+        placeholder="Search grooves"
+        value={filter.search}
+        onChange={(event) => {
+          filterChanged({ search: event.target.value });
+        }}
+        className={cn(fieldClass, 'h-[34px] w-full')}
+      />
+      <SegmentedControl
+        label="Style"
+        options={[
+          { value: '', label: 'All' },
+          ...stylesOf(grooves).map((style) => ({ value: style, label: style })),
+        ]}
+        value={filter.style}
+        onChange={(style) => {
+          filterChanged({ style });
+        }}
+      />
+      <div className="grid grid-cols-2 gap-1.5">
         <select
-          value={filter.style}
-          onChange={(event) => {
-            filterChanged({ style: event.target.value });
-          }}
-          className={selectClass}
-        >
-          <option value="">All styles</option>
-          {stylesOf(grooves).map((style) => (
-            <option key={style} value={style}>
-              {style}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-2">
-        Part
-        <select
+          aria-label="Part"
           value={filter.part}
           onChange={(event) => {
             filterChanged({ part: event.target.value });
           }}
-          className={selectClass}
+          className={compactSelectClass}
         >
           <option value="">All parts</option>
           {songParts.map((part) => (
@@ -55,38 +53,34 @@ export function LibraryFilters() {
             </option>
           ))}
         </select>
-      </label>
-      <label className="flex items-center gap-2">
-        Time
         <select
+          aria-label="Time"
           value={filter.timeSignature}
           onChange={(event) => {
             filterChanged({ timeSignature: event.target.value });
           }}
-          className={selectClass}
+          className={compactSelectClass}
         >
-          <option value="">All</option>
+          <option value="">All times</option>
           {timeSignaturesOf(grooves).map((label) => (
             <option key={label} value={label}>
               {label}
             </option>
           ))}
         </select>
-      </label>
-      <label className="flex items-center gap-2">
-        Show
         <select
+          aria-label="Show"
           value={filter.source}
           onChange={(event) => {
             filterChanged({ source: event.target.value });
           }}
-          className={selectClass}
+          className={cn(compactSelectClass, 'col-span-2')}
         >
           <option value="">All grooves</option>
           <option value="shipped">Shipped grooves</option>
           <option value="user">My grooves</option>
         </select>
-      </label>
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function AppShell({ topBar, library, pads, children }: AppShellProps) {
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label="Groove library"
-          className="flex w-[260px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface"
+          className="flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-line bg-surface"
         >
           {library}
         </aside>
