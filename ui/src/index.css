@@ -25,6 +25,10 @@
   --color-led-label: #a87450;
   --color-danger: #ff6b6b;
 
+  /* Hardware accents (docs/BRAND.md): knob track, LED display and top bar edges; knob cap. */
+  --color-hardware-line: #2a2a30;
+  --color-knob-cap: #202025;
+
   /* @fontsource-variable/inter registers the family as "Inter Variable". */
   --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
