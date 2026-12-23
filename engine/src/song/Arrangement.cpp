@@ -217,6 +217,17 @@ namespace dc
         if (auto error = checkTempoChanges (song.tempoChanges))
             return { .arrangement = std::nullopt, .error = std::move (error) };
 
+        arrangement.loopEndTick = arrangement.lengthInTicks;
+        if (song.loopRange.has_value())
+        {
+            const auto range = *song.loopRange;
+            if (range.startBar < 0 || range.startBar >= range.endBar || range.endBar > maxSongBars)
+                return { .arrangement = std::nullopt, .error = "The loop range must start before it ends, within " + std::to_string (maxSongBars) + " bars." };
+
+            arrangement.loopStartTick = tickAtBar (arrangement, range.startBar);
+            arrangement.loopEndTick = tickAtBar (arrangement, range.endBar);
+        }
+
         arrangement.tempoChanges.reserve (song.tempoChanges.size());
         for (const auto& change : song.tempoChanges)
             arrangement.tempoChanges.push_back ({ .tick = tickAtBar (arrangement, change.bar), .bpm = change.bpm });

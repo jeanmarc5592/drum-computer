@@ -411,3 +411,40 @@ TEST_CASE ("arrangeSong refuses more than 500 tempo changes", "[song]")
     song.tempoChanges.push_back ({ .bar = static_cast<std::int64_t> (maxTempoChanges), .bpm = 120.0 });
     CHECK (errorOf (song) == "The song has more than 500 tempo changes.");
 }
+
+TEST_CASE ("arrangeSong loops the whole song unless a loop range is set", "[song]")
+{
+    SongDescription song;
+    song.clips.push_back (makeClip (0, 2, makeGroove (fourFour, 1, {})));
+    song.clips.push_back (makeClip (2, 2, makeGroove (sevenEight, 1, {})));
+
+    auto arrangement = arrange (song);
+    CHECK (arrangement.loopStartTick == 0);
+    CHECK (arrangement.loopEndTick == arrangement.lengthInTicks);
+
+    song.loopRange = BarRange { .startBar = 1, .endBar = 3 };
+    arrangement = arrange (song);
+    CHECK (arrangement.loopStartTick == barOfFourFour);
+    CHECK (arrangement.loopEndTick == 2 * barOfFourFour + barOfSevenEight);
+
+    // A loop range may reach past the song's end: the bars there are silent.
+    song.loopRange = BarRange { .startBar = 3, .endBar = 6 };
+    arrangement = arrange (song);
+    CHECK (arrangement.loopEndTick == 2 * barOfFourFour + 4 * barOfSevenEight);
+}
+
+TEST_CASE ("arrangeSong refuses invalid loop ranges", "[song]")
+{
+    SongDescription song;
+    song.loopRange = BarRange { .startBar = 2, .endBar = 2 };
+    CHECK (errorOf (song) == "The loop range must start before it ends, within 1000 bars.");
+
+    song.loopRange = BarRange { .startBar = -1, .endBar = 2 };
+    CHECK (errorOf (song) == "The loop range must start before it ends, within 1000 bars.");
+
+    song.loopRange = BarRange { .startBar = 0, .endBar = maxSongBars + 1 };
+    CHECK (errorOf (song) == "The loop range must start before it ends, within 1000 bars.");
+
+    song.loopRange = BarRange { .startBar = 0, .endBar = maxSongBars };
+    CHECK (arrangeSong (song).arrangement.has_value());
+}

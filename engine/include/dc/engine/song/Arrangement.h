@@ -38,12 +38,20 @@ namespace dc
         double bpm = 120.0; // minBpm … maxBpm
     };
 
+    /** A range of bars: startBar up to, not including, endBar. */
+    struct BarRange
+    {
+        std::int64_t startBar = 0;
+        std::int64_t endBar = 1;
+    };
+
     /** What the arranger sends to the engine. Clips are sorted by startBar and never overlap;
         tempo changes are sorted by bar, one per bar at most, and the first is at bar 0. */
     struct SongDescription
     {
         std::vector<SongClip> clips;
         std::vector<TempoChange> tempoChanges { TempoChange {} };
+        std::optional<BarRange> loopRange; // the whole song when empty
     };
 
     /** A time signature that starts at a bar and lasts until the next change. */
@@ -70,6 +78,8 @@ namespace dc
         std::vector<TempoSegment> tempoChanges; // sorted by tick; the first is at tick 0
         std::int64_t lengthInBars = 0;
         std::int64_t lengthInTicks = 0;
+        std::int64_t loopStartTick = 0; // what loop on repeats: the loop range, or the whole song
+        std::int64_t loopEndTick = 0;
     };
 
     struct ArrangeResult
