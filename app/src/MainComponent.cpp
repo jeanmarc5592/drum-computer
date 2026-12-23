@@ -14,6 +14,8 @@ namespace dc::app
     {
         constexpr int maxPingMessageLength = 256;
         constexpr int timerHz = 30; // playhead updates and freeing replaced kits and grooves
+        constexpr int initialWidth = 1440; // the window shrinks to the screen if it is smaller
+        constexpr int initialHeight = 900;
 
         juce::var makeObject (std::initializer_list<std::pair<juce::Identifier, juce::var>> properties)
         {
@@ -56,7 +58,7 @@ namespace dc::app
     {
         addAndMakeVisible (browser);
         browser.goToURL (getUiStartUrl());
-        setSize (1100, 720);
+        setSize (initialWidth, initialHeight);
         startTimerHz (timerHz);
         restoreTransport();
 
