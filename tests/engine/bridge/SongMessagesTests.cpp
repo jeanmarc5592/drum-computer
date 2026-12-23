@@ -110,8 +110,8 @@ TEST_CASE ("parseSetSongArgs rejects malformed songs", "[bridge][song]")
     CHECK (rejects (song (varList ({ clip (-1, 1) }))));
     CHECK (rejects (song (varList ({ clip (0.5, 1) }))));
     CHECK (rejects (song (varList ({ clip (0, 0) }))));
-    CHECK (rejects (song (varList ({ clip (0, maxClipBars + 1) }))));
-    CHECK (rejects (song (varList ({ clip (maxSongBars, 1) }))));
+    CHECK (rejects (song (varList ({ clip (0, static_cast<juce::int64> (maxClipBars + 1)) }))));
+    CHECK (rejects (song (varList ({ clip (static_cast<juce::int64> (maxSongBars), 1) }))));
     CHECK (rejects (song (varList ({ clip (0, 1, "not a pattern") }))));
     CHECK (rejects (song (varList ({ clip (0, 1, juce::var(), 1) }))));
     CHECK (rejects (song (varList ({ clip (0, 1) }), "not a list")));
@@ -164,7 +164,7 @@ TEST_CASE ("parseSongPositionArgs accepts a bar of the song", "[bridge][song]")
     CHECK (parseSongPositionArgs (one (0)) == std::optional<std::int64_t> { 0 });
     CHECK (parseSongPositionArgs (one (999.0)) == std::optional<std::int64_t> { 999 });
     CHECK_FALSE (parseSongPositionArgs (one (-1)).has_value());
-    CHECK_FALSE (parseSongPositionArgs (one (maxSongBars)).has_value());
+    CHECK_FALSE (parseSongPositionArgs (one (static_cast<juce::int64> (maxSongBars))).has_value());
     CHECK_FALSE (parseSongPositionArgs (one (1.5)).has_value());
     CHECK_FALSE (parseSongPositionArgs (one ("1")).has_value());
 }
