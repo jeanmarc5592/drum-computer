@@ -1,7 +1,15 @@
 import { useState } from 'react';
-import { updateTransport } from '../../bridge/engine';
+import { editSong, updateTransport } from '../../bridge/engine';
 import { Knob } from '../../components/ui/Knob';
 import { useAppStore } from '../../store/appStore';
+import {
+  barAtTick,
+  clipAt,
+  sectionAt,
+  setTempo,
+  tempoAt,
+  timeSignatureAt,
+} from '../arranger/songModel';
 import { LedDisplay, type DisplayMessage } from './LedDisplay';
 import { TransportButton } from './TransportButton';
 import { useSpaceToTogglePlayback } from './useSpaceToTogglePlayback';
@@ -49,9 +57,19 @@ export function TopBar() {
   const previewName = useAppStore(
     (state) => state.libraryGrooves.find((groove) => groove.id === state.previewId)?.name,
   );
+  const inSong = useAppStore((state) => state.workTab === 'arranger');
+  const song = useAppStore((state) => state.song);
+  const songStartBar = useAppStore((state) => state.songStartBar);
   const [tempoError, setTempoError] = useState<string | null>(null);
 
   useSpaceToTogglePlayback();
+
+  // In the Arranger tab the display follows the song at the playhead (docs/PLAN_M5.md).
+  const songMoving = playhead.playing && !playhead.countingIn && previewName === undefined;
+  const songBar = songMoving ? Math.floor(barAtTick(song, playhead.tick)) : songStartBar;
+  const songText = [sectionAt(song, songBar)?.name, clipAt(song, songBar)?.groove.name]
+    .filter((part) => part !== undefined)
+    .join(' · ');
 
   const error = tempoError ?? actionError;
   const message: DisplayMessage =
@@ -59,12 +77,14 @@ export function TopBar() {
       ? { label: 'Error', text: error, isError: true }
       : previewName !== undefined
         ? { label: 'Preview', text: previewName }
-        : {
-            label: 'Groove',
-            text: [patternName === '' ? 'No groove' : patternName, kitName]
-              .filter((part) => part !== '')
-              .join(' · '),
-          };
+        : inSong
+          ? { label: 'Song', text: (songText === '' ? song.name : songText).toUpperCase() }
+          : {
+              label: 'Groove',
+              text: [patternName === '' ? 'No groove' : patternName, kitName]
+                .filter((part) => part !== '')
+                .join(' · '),
+            };
 
   return (
     <>
@@ -116,17 +136,20 @@ export function TopBar() {
       </div>
 
       <LedDisplay
-        bpm={transport.bpm}
+        bpm={inSong ? tempoAt(song, songBar) : transport.bpm}
         onTempoChange={(bpm) => {
           setTempoError(null);
-          void updateTransport({ bpm });
+          // In the song, the tempo field changes the tempo change in force at the playhead.
+          if (inSong) editSong((current) => setTempo(current, songBar, bpm));
+          else void updateTransport({ bpm });
         }}
         onTempoInvalid={setTempoError}
         playhead={playhead}
-        timeSignature={transport.timeSignature}
+        timeSignature={inSong ? timeSignatureAt(song, songBar) : transport.timeSignature}
         onTimeSignatureChange={(timeSignature) => {
           void updateTransport({ timeSignature });
         }}
+        timeSignatureLocked={inSong}
         message={message}
       />
 

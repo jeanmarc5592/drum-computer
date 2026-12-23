@@ -5,6 +5,8 @@ import { LedLabel } from './LedLabel';
 interface TimeSignaturePickerProps {
   timeSignature: TimeSignature;
   onChange: (timeSignature: TimeSignature) => void;
+  /** In the arranger the time signature comes from the clips and cannot be picked here. */
+  disabled?: boolean;
 }
 
 const numerators = Array.from({ length: transportLimits.maxNumerator }, (_, index) => index + 1);
@@ -14,7 +16,11 @@ const selectClass =
 
 /** The time signature digits of the LED display. A click opens a small popover with the beats
     per bar and the beat unit; Escape, a click outside or moving the focus away closes it. */
-export function TimeSignaturePicker({ timeSignature, onChange }: TimeSignaturePickerProps) {
+export function TimeSignaturePicker({
+  timeSignature,
+  onChange,
+  disabled = false,
+}: TimeSignaturePickerProps) {
   const dialogId = useId();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -64,16 +70,18 @@ export function TimeSignaturePicker({ timeSignature, onChange }: TimeSignaturePi
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
+        disabled={disabled}
+        title={disabled ? 'The time signature comes from the clips' : undefined}
         onClick={() => {
           setOpen(!open);
         }}
-        className="rounded-sm text-left font-mono text-[30px] leading-none font-bold text-led text-shadow-led focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="rounded-sm text-left font-mono text-[30px] leading-none font-bold text-led text-shadow-led focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default"
       >
         <span className="sr-only">Time signature </span>
         {numerator}/{denominator}
       </button>
 
-      {open && (
+      {open && !disabled && (
         <div
           id={dialogId}
           role="dialog"

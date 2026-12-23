@@ -7,6 +7,8 @@ import { noGroove } from '../../store/grooveSlice';
 import { noKit } from '../../store/kitSlice';
 import { defaultTransport } from '../../store/transportSlice';
 import { FakeBridge } from '../../test/fakeBridge';
+import { useAppStore } from '../../store/appStore';
+import { addSection, addTempoChange, newClip, placeClip } from '../arranger/songModel';
 import { TopBar } from './TopBar';
 
 let disconnect: (() => void) | undefined;
@@ -223,5 +225,93 @@ describe('TopBar', () => {
       'aria-valuetext',
       '±10 %',
     );
+  });
+
+  describe('in the Arranger tab', () => {
+    function arrangeSong() {
+      let song = useAppStore.getState().song;
+      song = placeClip(
+        song,
+        newClip(
+          {
+            name: 'Intro beat',
+            hits: [],
+            lengthInTicks: 4 * 3840,
+            timeSignature: { numerator: 4, denominator: 4 },
+          },
+          0,
+        ),
+      );
+      song = placeClip(
+        song,
+        newClip(
+          {
+            name: 'Odd riff',
+            hits: [],
+            lengthInTicks: 2 * 3360,
+            timeSignature: { numerator: 7, denominator: 8 },
+          },
+          4,
+        ),
+      );
+      song = addSection(song, 'verse', 4, 2);
+      song = addTempoChange(song, 4, 150);
+      useAppStore.getState().songChanged(song);
+      useAppStore.getState().workTabChanged('arranger');
+    }
+
+    it('shows the tempo, time signature, section and clip at the playhead', () => {
+      arrangeSong();
+      renderConnected({ bpm: 97 });
+      expect(screen.getByRole('spinbutton', { name: /tempo/i })).toHaveDisplayValue('120.0');
+      expect(screen.getByText('INTRO BEAT')).toBeInTheDocument();
+
+      act(() => {
+        useAppStore.getState().songStartBarChanged(5);
+      });
+      expect(screen.getByRole('spinbutton', { name: /tempo/i })).toHaveDisplayValue('150.0');
+      expect(screen.getByText('VERSE 1 · ODD RIFF')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /time signature/i })).toHaveTextContent('7/8');
+      expect(screen.getByText('Song')).toBeInTheDocument();
+    });
+
+    it('follows the playhead while the song plays', () => {
+      arrangeSong();
+      const bridge = renderConnected();
+      emitPlayhead(bridge, {
+        playing: true,
+        countingIn: false,
+        bar: 4,
+        beat: 0,
+        tick: 4 * 3840 + 100,
+      });
+      expect(screen.getByText('VERSE 1 · ODD RIFF')).toBeInTheDocument();
+    });
+
+    it('changes the tempo change in force at the playhead instead of the transport tempo', async () => {
+      arrangeSong();
+      useAppStore.getState().songStartBarChanged(5);
+      const bridge = renderConnected();
+      const field = screen.getByRole('spinbutton', { name: /tempo/i });
+      await userEvent.clear(field);
+      await userEvent.type(field, '160{Enter}');
+      expect(useAppStore.getState().song.tempoChanges).toEqual([
+        { bar: 0, bpm: 120 },
+        { bar: 4, bpm: 160 },
+      ]);
+      expect(bridge.transportUpdates).toEqual([]);
+    });
+
+    it('locks the time signature, which comes from the clips', () => {
+      arrangeSong();
+      renderConnected();
+      expect(screen.getByRole('button', { name: /time signature/i })).toBeDisabled();
+    });
+
+    it('names the song when nothing is at the playhead', () => {
+      useAppStore.getState().workTabChanged('arranger');
+      renderConnected();
+      expect(screen.getByText('UNTITLED SONG')).toBeInTheDocument();
+    });
   });
 });
