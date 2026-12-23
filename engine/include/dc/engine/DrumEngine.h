@@ -6,6 +6,7 @@
 #include <dc/engine/sequencer/Groove.h>
 #include <dc/engine/sequencer/Metronome.h>
 #include <dc/engine/sequencer/Sequencer.h>
+#include <dc/engine/song/Arrangement.h>
 
 #include <farbot/fifo.hpp>
 #include <juce_audio_basics/juce_audio_basics.h>
@@ -19,6 +20,20 @@
 
 namespace dc
 {
+    /** What Play plays (docs/PLAN_M5.md): the pattern of the editor or the song of the arranger. */
+    enum class PlaySource : std::uint8_t
+    {
+        pattern,
+        song
+    };
+
+    /** A groove or song hit the engine played, for the pads to light up. */
+    struct PlayedHit
+    {
+        int note = 0;
+        int velocity = 0;
+    };
+
     /** Connects the message thread with the audio thread: pad hits and transport commands go
         through lock-free queues, transport settings through atomics, and kits and grooves are
         handed over through atomic pointers. Replaced kits and grooves are freed on the message
@@ -30,6 +45,7 @@ namespace dc
     {
     public:
         static constexpr int eventQueueCapacity = 256;
+        static constexpr int playedHitCapacity = 1024;
 
         DrumEngine();
         ~DrumEngine();
@@ -62,6 +78,22 @@ namespace dc
         /** Hands a groove to the audio thread (nullptr removes it; the metronome keeps running).
             While playing, the new groove continues at the same musical position. */
         void setGroove (std::unique_ptr<Groove> groove);
+
+        /** Hands a song to the audio thread (nullptr removes it), like setGroove. It plays while the
+            play source is the song. */
+        void setArrangement (std::unique_ptr<Arrangement> arrangement);
+
+        /** Switches between the pattern and the song. Switching while playing continues the new
+            source at the same position; the app stops the transport first (docs/PLAN_M5.md). */
+        void setPlaySource (PlaySource source);
+        [[nodiscard]] PlaySource playSource() const noexcept { return wantedSource.load (std::memory_order_relaxed); }
+
+        /** The bar the song starts at on the next play (values below 0 count as 0). */
+        void setSongStart (std::int64_t bar);
+
+        /** Takes the oldest hit the audio thread played. Hits nobody takes are dropped when the
+            queue is full; call it regularly. */
+        [[nodiscard]] bool popPlayedHit (PlayedHit& hit);
 
         /** Transport commands for the audio thread. They return false if the command queue is full. */
         [[nodiscard]] bool play();
@@ -104,6 +136,10 @@ namespace dc
         /** Grooves still in memory, the current one included. */
         [[nodiscard]] std::size_t groovesInMemory() const noexcept { return grooves.size(); }
 
+        [[nodiscard]] const Arrangement* currentArrangement() const noexcept { return wantedArrangement.load (std::memory_order_relaxed); }
+        /** Songs still in memory, the current one included. */
+        [[nodiscard]] std::size_t arrangementsInMemory() const noexcept { return arrangements.size(); }
+
     private:
         struct NoteEvent
         {
@@ -135,10 +171,13 @@ namespace dc
         Metronome metronome;
         std::array<SequencerEvent, 64> sequencerEvents {};
         const Groove* activeGroove = nullptr;
+        const Arrangement* activeArrangement = nullptr;
+        PlaySource activeSource = PlaySource::pattern;
         float grooveGain = 1.0f; // the gain reached at the end of the last block
 
         EventQueue events { eventQueueCapacity };
         CommandQueue commands { 16 };
+        EventQueue playedHits { playedHitCapacity }; // audio thread → message thread
 
         void renderRange (juce::AudioBuffer<float>& output, int startSample, int numSamples, float startGain, float endGain) noexcept DC_NONBLOCKING;
         void applyEvent (const SequencerEvent& event, bool metronomeEnabled) noexcept DC_NONBLOCKING;
@@ -175,6 +214,18 @@ namespace dc
         std::vector<GrooveEntry> grooves;
         std::atomic<const Groove*> wantedGroove { nullptr };
 
+        struct ArrangementEntry
+        {
+            std::unique_ptr<Arrangement> arrangement;
+            std::uint64_t replacedAfterBlock = notReplaced;
+        };
+
+        // Message thread: every song still in memory, freed like grooves.
+        std::vector<ArrangementEntry> arrangements;
+        std::atomic<const Arrangement*> wantedArrangement { nullptr };
+        std::atomic<PlaySource> wantedSource { PlaySource::pattern };
+        std::atomic<std::int64_t> songStart { 0 };
+
         // Transport settings, written by the message thread.
         std::atomic<double> bpm { 120.0 };
         std::atomic<std::uint32_t> timeSignature { packTimeSignature ({}) };
@@ -208,5 +259,7 @@ namespace dc
         static_assert (std::atomic<float>::is_always_lock_free);
         static_assert (std::atomic<bool>::is_always_lock_free);
         static_assert (std::atomic<std::uint64_t>::is_always_lock_free);
+        static_assert (std::atomic<std::int64_t>::is_always_lock_free);
+        static_assert (std::atomic<PlaySource>::is_always_lock_free);
     };
 } // namespace dc

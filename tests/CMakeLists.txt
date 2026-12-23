@@ -6,6 +6,7 @@ add_executable (EngineTests
     engine/bridge/PatternMessagesTests.cpp
     engine/bridge/TransportMessagesTests.cpp
     engine/DrumEngineGoldenTests.cpp
+    engine/DrumEngineSongTests.cpp
     engine/DrumEngineTests.cpp
     engine/DrumEngineTransportTests.cpp
     engine/GmDrumMapTests.cpp

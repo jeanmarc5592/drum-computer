@@ -25,11 +25,20 @@ namespace dc
 
         sampler.setKit (wantedKit.load (std::memory_order_acquire));
 
-        if (const auto* const groove = wantedGroove.load (std::memory_order_acquire); groove != activeGroove)
-        {
-            activeGroove = groove;
+        // Hand the source that plays to the sequencer when it or its groove or song changed.
+        const auto source = wantedSource.load (std::memory_order_relaxed);
+        const auto* const groove = wantedGroove.load (std::memory_order_acquire);
+        const auto* const arrangement = wantedArrangement.load (std::memory_order_acquire);
+
+        if (source == PlaySource::song && (arrangement != activeArrangement || activeSource != source))
+            sequencer.setArrangement (arrangement);
+        else if (source == PlaySource::pattern && (groove != activeGroove || activeSource != source))
             sequencer.setGroove (groove);
-        }
+
+        activeSource = source;
+        activeGroove = groove;
+        activeArrangement = arrangement;
+        sequencer.setSongStart (songStart.load (std::memory_order_relaxed));
 
         NoteEvent event;
 
@@ -107,6 +116,7 @@ namespace dc
         {
             case SequencerEvent::Kind::hit:
                 sampler.noteOn (event.note, event.velocity);
+                static_cast<void> (playedHits.push ({ .note = event.note, .velocity = event.velocity })); // dropped when full
                 break;
 
             case SequencerEvent::Kind::click:
@@ -185,6 +195,42 @@ namespace dc
             grooves.push_back ({ .groove = std::move (groove), .replacedAfterBlock = notReplaced });
 
         wantedGroove.store (newGroove, std::memory_order_release);
+    }
+
+    void DrumEngine::setArrangement (std::unique_ptr<Arrangement> arrangement)
+    {
+        const auto blocks = completedBlocks.load (std::memory_order_acquire);
+
+        for (auto& entry : arrangements)
+            if (entry.replacedAfterBlock == notReplaced)
+                entry.replacedAfterBlock = blocks;
+
+        const auto* const newArrangement = arrangement.get();
+
+        if (arrangement != nullptr)
+            arrangements.push_back ({ .arrangement = std::move (arrangement), .replacedAfterBlock = notReplaced });
+
+        wantedArrangement.store (newArrangement, std::memory_order_release);
+    }
+
+    void DrumEngine::setPlaySource (PlaySource source)
+    {
+        wantedSource.store (source, std::memory_order_relaxed);
+    }
+
+    void DrumEngine::setSongStart (std::int64_t bar)
+    {
+        songStart.store (std::max (std::int64_t { 0 }, bar), std::memory_order_relaxed);
+    }
+
+    bool DrumEngine::popPlayedHit (PlayedHit& hit)
+    {
+        NoteEvent event;
+        if (! playedHits.pop (event))
+            return false;
+
+        hit = { .note = event.note, .velocity = event.velocity };
+        return true;
     }
 
     bool DrumEngine::play()
@@ -295,6 +341,9 @@ namespace dc
                        { return entry.replacedAfterBlock != notReplaced && blocks > entry.replacedAfterBlock && entry.kit->generation < inUseFrom; });
 
         std::erase_if (grooves, [blocks] (const GrooveEntry& entry)
+                       { return entry.replacedAfterBlock != notReplaced && blocks > entry.replacedAfterBlock; });
+
+        std::erase_if (arrangements, [blocks] (const ArrangementEntry& entry)
                        { return entry.replacedAfterBlock != notReplaced && blocks > entry.replacedAfterBlock; });
     }
 } // namespace dc
