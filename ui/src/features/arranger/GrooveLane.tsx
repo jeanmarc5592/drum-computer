@@ -152,6 +152,7 @@ export function GrooveLane({
     <div
       role="listbox"
       aria-label="Grooves"
+      data-drop-target="grooves"
       aria-multiselectable="true"
       aria-activedescendant={lastSelected === undefined ? undefined : clipElementId(lastSelected)}
       tabIndex={0}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  backToArranger,
   chooseGroove,
   editPattern,
   redoPattern,
@@ -39,6 +40,9 @@ export function EditorHeader() {
   const resolutionChanged = useAppStore((state) => state.resolutionChanged);
   const canUndo = useAppStore((state) => state.undoStack.length > 0);
   const canRedo = useAppStore((state) => state.redoStack.length > 0);
+  const openClip = useAppStore((state) =>
+    state.song.clips.find((clip) => clip.id === state.openClipId),
+  );
   const [confirmingOpen, setConfirmingOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -65,7 +69,24 @@ export function EditorHeader() {
       <div className="flex min-h-[52px] items-center gap-3 border-b border-line px-5 py-2.5">
         {/* The editor's pattern is what plays, also before it was ever saved. */}
         <h2 className="min-w-0 truncate font-semibold">{pattern?.name ?? 'No groove loaded'}</h2>
-        {edited && <span className="shrink-0 text-xs text-accent-soft">Unsaved changes</span>}
+        {openClip === undefined ? (
+          edited && <span className="shrink-0 text-xs text-accent-soft">Unsaved changes</span>
+        ) : (
+          <span className="shrink-0 text-xs text-ink-muted">
+            {`Clip at bar ${String(openClip.startBar + 1)} · ${String(openClip.lengthBars)} bars · only this clip`}
+          </span>
+        )}
+        {openClip !== undefined && (
+          <Button
+            variant="ghost"
+            className="shrink-0 text-xs underline-offset-2 hover:underline"
+            onClick={() => {
+              void backToArranger();
+            }}
+          >
+            Back to arranger
+          </Button>
+        )}
         <div className="flex-1" />
         <Button
           onClick={() => {

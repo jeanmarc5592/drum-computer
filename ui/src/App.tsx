@@ -1,7 +1,10 @@
 import { AppShell } from './components/layout/AppShell';
-import { selectWorkTab } from './bridge/engine';
+import { createClip, openClipInEditor, selectWorkTab } from './bridge/engine';
 import { Tabs } from './components/ui/Tabs';
 import { Arranger } from './features/arranger/Arranger';
+import { FillPicker } from './features/arranger/FillPicker';
+import { LibraryDragGhost } from './features/arranger/LibraryDragGhost';
+import { NewGrooveButton } from './features/arranger/NewGrooveButton';
 import { PatternEditor } from './features/editor/PatternEditor';
 import { PadColumn } from './features/kit/PadColumn';
 import { GrooveLibrary } from './features/library/GrooveLibrary';
@@ -28,10 +31,22 @@ export function App() {
           {
             id: 'arranger',
             label: 'Arranger',
-            content: <Arranger onOpenClip={() => undefined} />,
+            content: (
+              <Arranger
+                onOpenClip={(id) => {
+                  void openClipInEditor(id);
+                }}
+                onCreateAt={(bar, freeBars) => {
+                  void createClip(bar, freeBars);
+                }}
+                newGroove={<NewGrooveButton />}
+                fillPicker={(clip) => <FillPicker clip={clip} />}
+              />
+            ),
           },
         ]}
       />
+      <LibraryDragGhost />
     </AppShell>
   );
 }
