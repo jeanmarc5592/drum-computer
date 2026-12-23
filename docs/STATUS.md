@@ -10,7 +10,8 @@ _Last updated: 2026-12-21_
   - UI: React 19, TypeScript 6, Vite 8, Tailwind v4, a Zustand store with a connection slice, and Vitest with Testing Library.
   - Quality gate: a lefthook pre-commit hook runs clang-format, clang-tidy, ESLint, Prettier, `tsc`, Catch2 and Vitest. It also checks the identity and rejects forbidden patterns (`NOLINT`, `eslint-disable`, `@ts-ignore`, skipped tests).
   - Claude Code protection: deny rules in `.claude/settings.json` and the PreToolUse guard `.claude/hooks/guard-git.sh`. Its self-test is `scripts/hooks/test-guard.sh`.
-  - CI workflow (`.github/workflows/ci.yml`): UI checks, C++ format and clang-tidy, builds and tests on macOS and Windows, and ASan/UBSan and RTSan on macOS. It runs on pushes to `main` and on pull requests that are ready for review; draft PRs skip it.
+  - CI workflow (`.github/workflows/ci.yml`): UI checks, C++ format and clang-tidy, ASan/UBSan and RTSan on Linux (Clang from apt.llvm.org, `LLVM_VERSION` in the workflow), and builds and tests on macOS and Windows. Only the macOS build uses a macOS runner, as those are scarce. It runs on pushes to `main` and on pull requests that are ready for review; draft PRs skip it. `main` is protected: all seven jobs must pass before a merge.
+  - UBSan ignore list (`cmake/ubsan-ignorelist.txt`): narrow exceptions for third-party code, each with its reason. Today only the `function` check in JUCE's bundled libFLAC.
 - **M1 make sound** (merged in PR #3, checked by ear with the Salamander kit):
   - SFZ reader for the drum subset of `docs/PLAN_M1.md`: `#define`/`#include`, header inheritance, velocity layers, round-robin (`seq_*`) and random (`lo/hirand`) alternatives, choke groups (`group`/`off_by`/`off_mode`), and MIDI controllers at their default values (`set_cc`, `locc`/`hicc`, `amplitude_oncc`, `pan_oncc`), which real kits use to mix their microphones. Unknown opcodes, invalid values and skipped regions become warnings with file and line.
   - Sampler with 64 voices (plus fade headroom), velocity curves, pitch, pan and fast release. Every sample is decoded into RAM. Real-time entry points are marked `[[clang::nonblocking]]` and tested under RTSan.
@@ -109,7 +110,6 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 ## Known issues
 
 - The Windows app builds and its tests pass in CI, but it has not been started on a Windows machine yet.
-- Branch protection on `main` is not active: GitHub offers it for private repositories only with a paid plan. It becomes available once the repository is public.
 - The Windows CI build time with a fully warm compiler cache has not been measured yet (last run: about 12 minutes with a partly warm cache).
 - `docs/BRAND.md` is agreed, but the UI still uses the placeholder colours. The restyle comes in its own pull request before M5.
 - The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
