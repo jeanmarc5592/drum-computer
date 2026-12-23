@@ -1,0 +1,11 @@
+# UndefinedBehaviorSanitizer ignore list, used by dc_apply_sanitizers with Clang.
+#
+# Keep this list as short as possible: every entry turns a check off. Only third-party code
+# that we cannot change belongs here, never our own code.
+
+# JUCE compiles its bundled libFLAC as C++ inside namespace juce. libFLAC calls JUCE's
+# callbacks (such as FlacWriter::encodeTellCallback) through function pointers whose type
+# differs formally from the callback's, which Clang's -fsanitize=function reports.
+# Only that check, and only in libFLAC's sources, is turned off.
+[function]
+src:*/juce_audio_formats/codecs/flac/*
