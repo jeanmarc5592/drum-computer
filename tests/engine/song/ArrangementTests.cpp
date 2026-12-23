@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace dc;
@@ -333,4 +334,75 @@ TEST_CASE ("arrangeSong adds no crash where the clip already has one", "[song]")
         REQUIRE (arrangement.hits.size() == 1);
         CHECK (arrangement.hits[0].velocity == 90);
     }
+}
+
+TEST_CASE ("a new song has 120 BPM from bar 1", "[song]")
+{
+    const auto arrangement = arrange ({});
+
+    REQUIRE (arrangement.tempoChanges.size() == 1);
+    CHECK (arrangement.tempoChanges[0].tick == 0);
+    CHECK (arrangement.tempoChanges[0].bpm == 120.0);
+}
+
+TEST_CASE ("arrangeSong builds the tempo map in ticks across time signature changes", "[song]")
+{
+    SongDescription song;
+    song.clips.push_back (makeClip (0, 2, makeGroove (fourFour, 1, {})));
+    song.clips.push_back (makeClip (2, 2, makeGroove (sevenEight, 1, {})));
+    song.tempoChanges = { { .bar = 0, .bpm = 168.0 }, { .bar = 3, .bpm = 140.0 }, { .bar = 6, .bpm = 90.5 } };
+
+    const auto arrangement = arrange (song);
+
+    REQUIRE (arrangement.tempoChanges.size() == 3);
+    CHECK (arrangement.tempoChanges[0].tick == 0);
+    CHECK (arrangement.tempoChanges[0].bpm == 168.0);
+    CHECK (arrangement.tempoChanges[1].tick == 2 * barOfFourFour + barOfSevenEight);
+    CHECK (arrangement.tempoChanges[1].bpm == 140.0);
+    // Past the song's end, as the time signature map goes on.
+    CHECK (arrangement.tempoChanges[2].tick == 2 * barOfFourFour + 4 * barOfSevenEight);
+
+    CHECK (tempoAtTick (arrangement, 0) == 168.0);
+    CHECK (tempoAtTick (arrangement, arrangement.tempoChanges[1].tick - 1) == 168.0);
+    CHECK (tempoAtTick (arrangement, arrangement.tempoChanges[1].tick) == 140.0);
+    CHECK (tempoAtTick (arrangement, 1'000'000) == 90.5);
+}
+
+TEST_CASE ("arrangeSong refuses invalid tempo changes", "[song]")
+{
+    SongDescription song;
+
+    song.tempoChanges.clear();
+    CHECK (errorOf (song) == "The song needs a tempo at bar 1.");
+
+    song.tempoChanges = { { .bar = 1, .bpm = 120.0 } };
+    CHECK (errorOf (song) == "The song needs a tempo at bar 1.");
+
+    song.tempoChanges = { { .bar = 0, .bpm = 120.0 }, { .bar = 4, .bpm = 130.0 }, { .bar = 4, .bpm = 140.0 } };
+    CHECK (errorOf (song) == "The tempo changes must be sorted, at most one per bar.");
+
+    song.tempoChanges = { { .bar = 0, .bpm = 120.0 }, { .bar = 4, .bpm = 130.0 }, { .bar = 2, .bpm = 140.0 } };
+    CHECK (errorOf (song) == "The tempo changes must be sorted, at most one per bar.");
+
+    song.tempoChanges = { { .bar = 0, .bpm = 120.0 }, { .bar = 3, .bpm = maxBpm + 1.0 } };
+    CHECK (errorOf (song) == "The tempo at bar 4 must be 20 to 300 BPM.");
+
+    song.tempoChanges = { { .bar = 0, .bpm = minBpm - 0.5 } };
+    CHECK (errorOf (song) == "The tempo at bar 1 must be 20 to 300 BPM.");
+
+    song.tempoChanges = { { .bar = 0, .bpm = 120.0 }, { .bar = maxSongBars, .bpm = 130.0 } };
+    CHECK (errorOf (song) == "The tempo change at bar 1001 is past the song's limit.");
+}
+
+TEST_CASE ("arrangeSong refuses more than 500 tempo changes", "[song]")
+{
+    SongDescription song;
+    song.tempoChanges.clear();
+    song.tempoChanges.reserve (maxTempoChanges + 1);
+    for (std::int64_t bar = 0; std::cmp_less (bar, maxTempoChanges); ++bar)
+        song.tempoChanges.push_back ({ .bar = bar, .bpm = 100.0 + static_cast<double> (bar % 50) });
+    CHECK (arrangeSong (song).arrangement.has_value());
+
+    song.tempoChanges.push_back ({ .bar = static_cast<std::int64_t> (maxTempoChanges), .bpm = 120.0 });
+    CHECK (errorOf (song) == "The song has more than 500 tempo changes.");
 }

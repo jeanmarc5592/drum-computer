@@ -15,6 +15,7 @@ namespace dc
     inline constexpr std::int64_t maxSongBars = 1000;
     inline constexpr std::int64_t maxClipBars = 256;
     inline constexpr std::size_t maxSongHits = 400000;
+    inline constexpr std::size_t maxTempoChanges = 500;
 
     /** The crash that "crash on the downbeat" adds: crash 1 at this velocity. */
     inline constexpr int downbeatCrashNote = 49;
@@ -30,10 +31,19 @@ namespace dc
         bool crashOnDownbeat = false; // adds a crash on the first tick unless the clip has one there
     };
 
-    /** What the arranger sends to the engine. Clips are sorted by startBar and never overlap. */
+    /** The song's tempo from a bar on, until the next change. Changes are sudden, without ramps. */
+    struct TempoChange
+    {
+        std::int64_t bar = 0; // zero-based
+        double bpm = 120.0; // minBpm … maxBpm
+    };
+
+    /** What the arranger sends to the engine. Clips are sorted by startBar and never overlap;
+        tempo changes are sorted by bar, one per bar at most, and the first is at bar 0. */
     struct SongDescription
     {
         std::vector<SongClip> clips;
+        std::vector<TempoChange> tempoChanges { TempoChange {} };
     };
 
     /** A time signature that starts at a bar and lasts until the next change. */
@@ -44,12 +54,20 @@ namespace dc
         TimeSignature timeSignature;
     };
 
-    /** A song expanded into one timeline: every hit in ticks from the song's start, and the time
-        signature map. Immutable once built. */
+    /** A tempo that starts at a tick and lasts until the next one. */
+    struct TempoSegment
+    {
+        std::int64_t tick = 0;
+        double bpm = 120.0;
+    };
+
+    /** A song expanded into one timeline: every hit in ticks from the song's start, the time
+        signature map and the tempo map. Immutable once built. */
     struct Arrangement
     {
         std::vector<GrooveHit> hits; // sorted by tick
         std::vector<MeterChange> meterChanges; // sorted by bar; the first is at bar 0
+        std::vector<TempoSegment> tempoChanges; // sorted by tick; the first is at tick 0
         std::int64_t lengthInBars = 0;
         std::int64_t lengthInTicks = 0;
     };
@@ -62,7 +80,8 @@ namespace dc
 
     /** Expands a song (see docs/PLAN_M5.md, "Playback"): clips loop their groove and are cut at
         their end, gaps stay empty and keep the time signature of the clip before them (4/4 at
-        the song's start). Songs over the limits are refused. */
+        the song's start), and tempo changes move from bars to ticks. Songs over the limits are
+        refused. */
     [[nodiscard]] ArrangeResult arrangeSong (const SongDescription& song);
 
     /** The tick at which a bar starts. Bars past the song's end continue in its last time signature. */
@@ -70,6 +89,9 @@ namespace dc
 
     /** The bar that contains a tick (ticks from 0). */
     [[nodiscard]] std::int64_t barAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept;
+
+    /** The tempo in force at a tick (ticks from 0). */
+    [[nodiscard]] double tempoAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept;
 
     [[nodiscard]] TimeSignature timeSignatureAtBar (const Arrangement& arrangement, std::int64_t bar) noexcept;
 } // namespace dc

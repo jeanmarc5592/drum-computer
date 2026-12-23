@@ -1,6 +1,7 @@
 #include <dc/engine/song/Arrangement.h>
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <string>
 
@@ -132,6 +133,37 @@ namespace dc
             return ! clip.fill.has_value() || writer.addPass (*clip.fill, fillStart, clipStart + clipTicks);
         }
 
+        std::string bpmLimits()
+        {
+            return std::to_string (static_cast<int> (minBpm)) + " to " + std::to_string (static_cast<int> (maxBpm)) + " BPM";
+        }
+
+        std::optional<std::string> checkTempoChanges (const std::vector<TempoChange>& changes)
+        {
+            if (changes.empty() || changes.front().bar != 0)
+                return "The song needs a tempo at bar 1.";
+
+            if (changes.size() > maxTempoChanges)
+                return "The song has more than " + std::to_string (maxTempoChanges) + " tempo changes.";
+
+            std::int64_t previousBar = -1;
+            for (const auto& change : changes)
+            {
+                const auto bar = std::to_string (change.bar + 1);
+                if (change.bar <= previousBar)
+                    return "The tempo changes must be sorted, at most one per bar.";
+
+                if (change.bar >= maxSongBars)
+                    return "The tempo change at bar " + bar + " is past the song's limit.";
+
+                if (! std::isfinite (change.bpm) || change.bpm < minBpm || change.bpm > maxBpm)
+                    return "The tempo at bar " + bar + " must be " + bpmLimits() + ".";
+
+                previousBar = change.bar;
+            }
+            return std::nullopt;
+        }
+
         /** The meter change in force at a position: the last one whose key is not after it. */
         template <typename Key>
         const MeterChange& changeAt (const Arrangement& arrangement, std::int64_t position, Key key) noexcept
@@ -181,6 +213,14 @@ namespace dc
 
         arrangement.lengthInBars = bar;
         arrangement.lengthInTicks = tick;
+
+        if (auto error = checkTempoChanges (song.tempoChanges))
+            return { .arrangement = std::nullopt, .error = std::move (error) };
+
+        arrangement.tempoChanges.reserve (song.tempoChanges.size());
+        for (const auto& change : song.tempoChanges)
+            arrangement.tempoChanges.push_back ({ .tick = tickAtBar (arrangement, change.bar), .bpm = change.bpm });
+
         return { .arrangement = std::move (arrangement), .error = std::nullopt };
     }
 
@@ -194,6 +234,16 @@ namespace dc
     {
         const auto& change = changeAt (arrangement, tick, &MeterChange::tick);
         return change.bar + (tick - change.tick) / ticksPerBar (change.timeSignature);
+    }
+
+    double tempoAtTick (const Arrangement& arrangement, std::int64_t tick) noexcept
+    {
+        const auto& changes = arrangement.tempoChanges;
+        if (changes.empty())
+            return TempoChange {}.bpm;
+
+        const auto next = std::ranges::upper_bound (changes, tick, {}, &TempoSegment::tick);
+        return next == changes.begin() ? changes.front().bpm : std::prev (next)->bpm;
     }
 
     TimeSignature timeSignatureAtBar (const Arrangement& arrangement, std::int64_t bar) noexcept
