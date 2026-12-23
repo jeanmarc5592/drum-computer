@@ -37,6 +37,12 @@ _Last updated: 2026-12-23_
   - `GrooveTool` (`engine/tools/`) rebuilds `grooves/midi/` and `grooves/library.json` from the `.groove` files and `grooves/magenta/curation.json`; a Catch2 test checks that the committed files match their sources. The app embeds them as a C++ source that CMake writes at configure time (`cmake/EmbedFiles.cmake`).
   - Library browser: search, filters for style, part, time signature and source, preview in the current tempo (the editor's pattern comes back afterwards; Escape stops), **Use** with a confirmation for unsaved changes.
   - My grooves: "Import MIDI…" checks and copies files into `Grooves/` next to the settings file, filed under a style and part; imported grooves can be renamed and removed. The last library groove loads again on the next start.
+- **Design: restyle after `docs/BRAND.md`** (draft PR, `docs/PLAN_DESIGN.md`):
+  - The brand tokens in `ui/src/index.css`, plus a few hardware tokens for the raised buttons, LED display and knobs. Inter and JetBrains Mono ship with the UI (Fontsource packages, bundled by Vite).
+  - Layout of design draft D: the top bar, the groove library on the left (260px), the work area with tabs (only Editor until M5) and the pads column on the right (260px). The window opens at 1440 × 900 (smaller on a smaller screen) and has a minimum of 1280 × 720.
+  - Top bar: raised transport buttons (Stop, Play, Loop, Click, Count-in; the toggles use `aria-pressed`), an LED display with tempo (type, drag or arrow keys), position, time signature (popover) and a text line for the groove, the preview or an error, and four knobs (groove volume, click volume, humanize timing and velocity).
+  - Shared controls in `ui/src/components/ui/`: `Knob`, `Tabs`, `SegmentedControl` and a `Button` with primary, secondary, hardware and ghost variants.
+  - The groove library in the sidebar, with the style as a segmented control and an LED button per row for the preview. The editor with an `EditorHeader` (Open MIDI…, New pattern…, Save as MIDI…, grid, length, undo) and the restyled grid. The pads in a kit layout under Load kit…. The engine panel of M0 shows only in Debug builds.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -117,7 +123,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M2 Sequencer core | done: `docs/PLAN_M2.md` |
 | M3 Pattern editor | done: `docs/PLAN_M3.md` |
 | M4 Groove library | done: `docs/PLAN_M4.md` |
-| Design: restyle after `docs/BRAND.md` | planned, next: `docs/PLAN_DESIGN.md` |
+| Design: restyle after `docs/BRAND.md` | in review (draft PR): `docs/PLAN_DESIGN.md` |
 | M5 Song arranger | not started |
 | M6 Mixer, export, projects | not started |
 | M7 Release | not started |
@@ -126,7 +132,8 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 
 - The Windows app builds and its tests pass in CI, but it has not been started on a Windows machine yet.
 - The Windows CI build time with a fully warm compiler cache has not been measured yet (last run: about 12 minutes with a partly warm cache).
-- `docs/BRAND.md` is agreed, but the UI still uses the placeholder colours. The restyle comes in its own pull request before M5.
+- The pads do not light up with the hits of the playing groove yet, as design draft D shows; that needs hit events from the engine.
+- At the minimum window size the LED display cuts the groove name short (the full text is in its tooltip), and the editor grid scrolls horizontally for two bars of 16 steps.
 - The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
 - Pad clicks go through the WebView and start at the next audio block. That is fine for trying kits, but not for playing live.
 - There is no limiter on the output yet. Dense grooves on loud kits can clip at full groove volume (the Muldjord kit peaks at about +2.4 dBFS with a 16th-note double kick); turn the groove volume down until the mixer in M6.
