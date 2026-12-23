@@ -99,7 +99,7 @@ namespace dc
 
         // Tempo segment: tick(sample) = segmentTick + (sample - segmentSample) * ticksPerSample
         std::int64_t sampleCounter = 0;
-        std::int64_t segmentSample = 0;
+        double segmentSample = 0.0; // exact, so tempo changes on a tick add up no rounding error
         double segmentTick = 0.0;
         double bpm = 120.0;
         double ticksPerSample = 0.0;
@@ -140,11 +140,17 @@ namespace dc
         std::int64_t originBar = 0;
         std::int64_t nextClick = 0;
 
+        std::size_t tempoIndex = 0; // the song's next tempo change, within the loop pass
+
         void setTempo (double newBpm) noexcept;
+        void setTempoAt (double tick, double newBpm) noexcept;
+        void setRates (double newBpm) noexcept;
+        void placeSongTempo (double localTick) noexcept;
         [[nodiscard]] double tickAt (std::int64_t sample) const noexcept;
         [[nodiscard]] std::int64_t sampleAt (double tick) const noexcept;
         [[nodiscard]] std::int64_t loopLength() const noexcept;
         [[nodiscard]] std::span<const GrooveHit> hits() const noexcept;
+        [[nodiscard]] const TempoSegment* nextTempoChange() const noexcept;
         [[nodiscard]] TimeSignature songTimeSignatureAt (std::int64_t tick) const noexcept;
         void placeSongGrid (std::int64_t tick) noexcept;
         [[nodiscard]] std::int64_t loopStart() const noexcept { return pass * loopLength(); }

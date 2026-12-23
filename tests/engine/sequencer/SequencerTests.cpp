@@ -562,3 +562,153 @@ TEST_CASE ("Sequencer switches between a groove and an arrangement", "[sequencer
     CHECK (samplesOf (hits) == std::vector<std::int64_t> { quarterSamples });
     CHECK (hits[0].note == 38);
 }
+
+//==============================================================================
+// Songs: the tempo map (docs/PLAN_M5.md).
+
+namespace
+{
+    /** A song of 4/4 bars with a quarter-note hit on every beat and the given tempo changes. */
+    Arrangement songWithTempos (std::int64_t bars, std::vector<TempoChange> tempoChanges)
+    {
+        SongDescription song;
+        for (std::int64_t start = 0; start < bars; start += maxClipBars)
+            song.clips.push_back ({ .startBar = start, .lengthBars = std::min (maxClipBars, bars - start), .groove = beatGroove ({}, 36), .fill = std::nullopt, .crashOnDownbeat = false });
+        song.tempoChanges = std::move (tempoChanges);
+        auto result = arrangeSong (song);
+        REQUIRE (result.arrangement.has_value());
+        return std::move (result.arrangement).value_or (Arrangement {});
+    }
+
+    /** The exact sample of a tick under a tempo map, rounded once: no error builds up over changes. */
+    std::int64_t exactSample (const Arrangement& song, std::int64_t tick, double sampleRate)
+    {
+        double sample = 0.0;
+        for (std::size_t i = 0; i < song.tempoChanges.size(); ++i)
+        {
+            const auto& change = song.tempoChanges[i];
+            const auto end = i + 1 < song.tempoChanges.size() ? std::min (song.tempoChanges[i + 1].tick, tick) : tick;
+            if (end <= change.tick)
+                break;
+            const auto samplesPerTick = sampleRate * 60.0 / (change.bpm * static_cast<double> (quarter));
+            sample += static_cast<double> (end - change.tick) * samplesPerTick;
+        }
+        return std::llround (sample);
+    }
+} // namespace
+
+TEST_CASE ("Sequencer changes the song's tempo on the exact tick", "[sequencer][song]")
+{
+    const auto song = songWithTempos (2, { { .bar = 0, .bpm = 120.0 }, { .bar = 1, .bpm = 60.0 } });
+    auto sequencer = startedSequencer (&song, {});
+
+    // One bar at 120 BPM (96000 samples), one at 60 BPM (192000 samples), then the loop at 120 again.
+    const auto hits = only (run (sequencer, 288000 + 48001, 777, {}), Kind::hit);
+
+    CHECK (samplesOf (hits) == std::vector<std::int64_t> { 0, 24000, 48000, 72000, 96000, 144000, 192000, 240000, 288000, 312000, 336000 });
+}
+
+TEST_CASE ("Sequencer ignores the transport's tempo while a song plays", "[sequencer][song]")
+{
+    const auto song = songWithTempos (2, { { .bar = 0, .bpm = 120.0 }, { .bar = 1, .bpm = 60.0 } });
+    const TransportSettings fast { .bpm = 200.0, .timeSignature = {}, .loop = true, .countIn = false };
+    auto sequencer = startedSequencer (&song, fast);
+
+    const auto hits = only (run (sequencer, 288000, 512, fast), Kind::hit);
+
+    CHECK (samplesOf (hits) == std::vector<std::int64_t> { 0, 24000, 48000, 72000, 96000, 144000, 192000, 240000 });
+}
+
+TEST_CASE ("Sequencer counts in at the song's first tempo", "[sequencer][song]")
+{
+    const auto song = songWithTempos (1, { { .bar = 0, .bpm = 60.0 } });
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = true, .countIn = true };
+    auto sequencer = startedSequencer (&song, settings);
+
+    const auto events = run (sequencer, 4 * 48000 + 1, 512, settings);
+
+    CHECK (samplesOf (only (events, Kind::accentedClick)) == std::vector<std::int64_t> { 0, 192000 });
+    CHECK (samplesOf (only (events, Kind::hit)) == std::vector<std::int64_t> { 192000 });
+}
+
+TEST_CASE ("Sequencer takes the tempo at the position when the song changes while playing", "[sequencer][song]")
+{
+    const auto first = songWithTempos (2, { { .bar = 0, .bpm = 120.0 } });
+    const auto second = songWithTempos (2, { { .bar = 0, .bpm = 120.0 }, { .bar = 1, .bpm = 60.0 } });
+    auto sequencer = startedSequencer (&first, {});
+
+    // At sample 108000 (bar 2, half a beat in) the second bar becomes 60 BPM.
+    std::int64_t position = 0;
+    static_cast<void> (run (sequencer, 108000, 512, {}, position));
+    sequencer.setArrangement (&second);
+    const auto hits = only (run (sequencer, 120001, 512, {}, position), Kind::hit);
+
+    // Half a beat left until tick 4800: 24000 samples at 60 BPM.
+    CHECK (samplesOf (hits) == std::vector<std::int64_t> { 132000, 180000, 228000 });
+}
+
+TEST_CASE ("Sequencer output for a song with tempo changes does not depend on the block size", "[sequencer][song]")
+{
+    const auto song = songWithTempos (6, { { .bar = 0, .bpm = 97.3 }, { .bar = 1, .bpm = 180.0 }, { .bar = 3, .bpm = 61.5 }, { .bar = 5, .bpm = 240.0 } });
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = true, .countIn = true };
+
+    for (const double humanize : { 0.0, 1.0 })
+    {
+        auto reference = startedSequencer (&song, settings, 44100.0);
+        reference.setHumanize (humanize, humanize);
+        const auto expected = run (reference, 1'500'000, 512, settings);
+        REQUIRE (expected.size() > 60);
+
+        for (const int blockSize : { 1, 64, 333, 4096 })
+        {
+            auto sequencer = startedSequencer (&song, settings, 44100.0);
+            sequencer.setHumanize (humanize, humanize);
+            INFO ("humanize " << humanize << ", block size " << blockSize);
+            CHECK (run (sequencer, 1'500'000, blockSize, settings) == expected);
+        }
+    }
+}
+
+TEST_CASE ("Sequencer does not drift over a long song with many tempo changes", "[sequencer][song]")
+{
+    // 400 bars with a new tempo every 4 bars, played once through.
+    std::vector<TempoChange> tempos;
+    tempos.reserve (100);
+    for (std::int64_t start = 0; start < 400; start += 4)
+        tempos.push_back ({ .bar = start, .bpm = 60.0 + static_cast<double> ((start * 37) % 181) + 0.37 });
+    const auto song = songWithTempos (400, tempos);
+
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = false, .countIn = false };
+    auto sequencer = startedSequencer (&song, settings, 44100.0);
+    std::int64_t position = 0;
+    bool finished = false;
+    const auto hits = only (run (sequencer, exactSample (song, song.lengthInTicks, 44100.0) + 1, 333, settings, position, &finished), Kind::hit);
+
+    REQUIRE (hits.size() == 1600);
+    CHECK (finished);
+    std::size_t mismatches = 0;
+    for (std::size_t i = 0; i < hits.size(); ++i)
+        if (hits[i].sample != exactSample (song, static_cast<std::int64_t> (i) * quarter, 44100.0))
+            ++mismatches;
+    CHECK (mismatches == 0);
+}
+
+TEST_CASE ("Humanize keeps every hit across the song's tempo changes", "[sequencer][song][humanize]")
+{
+    // Tempo jumps from 60 to 300 BPM and back: hits after a jump to a faster tempo come much earlier.
+    const auto song = songWithTempos (4, { { .bar = 0, .bpm = 60.0 }, { .bar = 1, .bpm = 300.0 }, { .bar = 2, .bpm = 60.0 }, { .bar = 3, .bpm = 300.0 } });
+    const TransportSettings settings { .bpm = 120.0, .timeSignature = {}, .loop = false, .countIn = false };
+
+    auto sequencer = startedSequencer (&song, settings);
+    sequencer.setHumanize (1.0, 0.0);
+    std::int64_t position = 0;
+    const auto hits = only (run (sequencer, exactSample (song, song.lengthInTicks, 48000.0) + 4800, 4096, settings, position), Kind::hit);
+
+    REQUIRE (hits.size() == 16);
+    const auto maxShift = static_cast<std::int64_t> (std::ceil (maxHumanizeSeconds * 48000.0));
+    for (std::size_t i = 0; i < hits.size(); ++i)
+    {
+        INFO ("hit " << i);
+        CHECK (std::abs (hits[i].sample - exactSample (song, static_cast<std::int64_t> (i) * quarter, 48000.0)) <= maxShift);
+    }
+}

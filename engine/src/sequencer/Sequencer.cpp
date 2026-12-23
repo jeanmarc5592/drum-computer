@@ -52,7 +52,19 @@ namespace dc
     void Sequencer::setTempo (double newBpm) noexcept
     {
         segmentTick = tickAt (sampleCounter);
-        segmentSample = sampleCounter;
+        segmentSample = static_cast<double> (sampleCounter);
+        setRates (newBpm);
+    }
+
+    void Sequencer::setTempoAt (double tick, double newBpm) noexcept
+    {
+        segmentSample += (tick - segmentTick) * samplesPerTick;
+        segmentTick = tick;
+        setRates (newBpm);
+    }
+
+    void Sequencer::setRates (double newBpm) noexcept
+    {
         bpm = std::isfinite (newBpm) ? std::clamp (newBpm, minBpm, maxBpm) : 120.0;
         ticksPerSample = bpm * static_cast<double> (ticksPerQuarterNote) / (60.0 * sampleRate);
         samplesPerTick = sampleRate * 60.0 / (bpm * static_cast<double> (ticksPerQuarterNote));
@@ -60,12 +72,12 @@ namespace dc
 
     double Sequencer::tickAt (std::int64_t sample) const noexcept
     {
-        return segmentTick + static_cast<double> (sample - segmentSample) * ticksPerSample;
+        return segmentTick + (static_cast<double> (sample) - segmentSample) * ticksPerSample;
     }
 
     std::int64_t Sequencer::sampleAt (double tick) const noexcept
     {
-        return segmentSample + static_cast<std::int64_t> (std::llround ((tick - segmentTick) * samplesPerTick));
+        return static_cast<std::int64_t> (std::llround (segmentSample + (tick - segmentTick) * samplesPerTick));
     }
 
     std::int64_t Sequencer::loopLength() const noexcept
@@ -74,6 +86,17 @@ namespace dc
             return groove->lengthInTicks;
 
         return arrangement != nullptr ? arrangement->lengthInTicks : 0; // without either the metronome runs on
+    }
+
+    const TempoSegment* Sequencer::nextTempoChange() const noexcept
+    {
+        if (arrangement == nullptr || tempoIndex >= arrangement->tempoChanges.size())
+            return nullptr;
+
+        // Changes past the song's end never play: the loop or the end of playback comes first.
+        const auto& change = arrangement->tempoChanges[tempoIndex];
+        const auto length = loopLength();
+        return (length == 0 || change.tick < length) ? &change : nullptr;
     }
 
     std::span<const GrooveHit> Sequencer::hits() const noexcept
@@ -87,6 +110,15 @@ namespace dc
     TimeSignature Sequencer::songTimeSignatureAt (std::int64_t tick) const noexcept
     {
         return meterChangeAtTick (*arrangement, tick - loopStart()).timeSignature;
+    }
+
+    void Sequencer::placeSongTempo (double localTick) noexcept
+    {
+        // Live, like a tempo change from the transport: the new tempo starts at the current sample.
+        const auto tick = std::max (std::int64_t { 0 }, static_cast<std::int64_t> (std::floor (localTick)));
+        setTempo (tempoAtTick (*arrangement, tick));
+        const auto& changes = arrangement->tempoChanges;
+        tempoIndex = static_cast<std::size_t> (std::ranges::upper_bound (changes, tick, {}, &TempoSegment::tick) - changes.begin());
     }
 
     void Sequencer::placeSongGrid (std::int64_t tick) noexcept
@@ -133,15 +165,22 @@ namespace dc
         hitCursor = 0;
         pendingCount = 0; // hits of the previous groove
 
-        if (tick < 0.0)
-            return; // counting in: the groove starts at its beginning
-
         const auto length = loopLength();
 
-        if (length > 0)
+        if (tick >= 0.0 && length > 0)
         {
             pass = static_cast<std::int64_t> (std::floor (tick / static_cast<double> (length)));
             hitPass = pass;
+        }
+
+        if (arrangement != nullptr)
+            placeSongTempo (tick - static_cast<double> (loopStart()));
+
+        if (tick < 0.0)
+            return; // counting in: the groove starts at its beginning
+
+        if (length > 0)
+        {
             const auto start = static_cast<double> (loopStart());
             const auto all = hits();
 
@@ -175,9 +214,13 @@ namespace dc
 
         const auto startTick = settings.countIn ? -ticksPerBar (timeSignature) : std::int64_t { 0 };
         sampleCounter = 0;
-        segmentSample = 0;
+        segmentSample = 0.0;
         segmentTick = static_cast<double> (startTick);
-        setTempo (settings.bpm);
+
+        // A song counts in at its first tempo.
+        const bool songTempo = arrangement != nullptr && ! arrangement->tempoChanges.empty();
+        setRates (songTempo ? arrangement->tempoChanges.front().bpm : settings.bpm);
+        tempoIndex = 1;
 
         pass = 0;
         hitPass = 0;
@@ -263,11 +306,13 @@ namespace dc
         if (! playing || numSamples <= 0)
             return result;
 
-        if (settings.bpm != bpm)
-            setTempo (settings.bpm);
-
         if (arrangement == nullptr)
+        {
+            if (settings.bpm != bpm)
+                setTempo (settings.bpm);
+
             pendingTimeSignature = supportedOr44 (settings.timeSignature);
+        }
 
         const auto blockStart = sampleCounter;
         const auto blockEnd = blockStart + numSamples;
@@ -275,6 +320,7 @@ namespace dc
         enum class Next : std::uint8_t
         {
             loopEnd,
+            tempoChange,
             hit,
             click
         };
@@ -283,7 +329,7 @@ namespace dc
 
         for (;;)
         {
-            // The earliest event; at equal samples the loop end comes first, then hits, then clicks.
+            // The earliest event; at equal samples the loop end comes first, then tempo changes, hits and clicks.
             const auto length = loopLength();
             auto next = Next::click;
             auto sample = std::max (sampleAt (static_cast<double> (nextClick)), blockStart);
@@ -298,6 +344,18 @@ namespace dc
                 {
                     next = Next::hit;
                     sample = hitSample;
+                }
+            }
+
+            const auto* tempoChange = nextTempoChange();
+            if (tempoChange != nullptr)
+            {
+                const auto changeSample = std::max (sampleAt (static_cast<double> (loopStart() + tempoChange->tick)), blockStart);
+
+                if (changeSample <= sample)
+                {
+                    next = Next::tempoChange;
+                    sample = changeSample;
                 }
             }
 
@@ -331,6 +389,23 @@ namespace dc
                 originBar = 0;
                 timeSignature = arrangement != nullptr ? arrangement->meterChanges.front().timeSignature : pendingTimeSignature; // the loop start is a bar line
                 nextClick = gridOrigin;
+
+                if (arrangement != nullptr && ! arrangement->tempoChanges.empty())
+                {
+                    // The song starts again at its first tempo; hits planned ahead move with it.
+                    setTempoAt (static_cast<double> (loopStart()), arrangement->tempoChanges.front().bpm);
+                    tempoIndex = 1;
+                    scheduleHits (blockEnd, settings.loop);
+                }
+                continue;
+            }
+
+            if (next == Next::tempoChange && tempoChange != nullptr)
+            {
+                setTempoAt (static_cast<double> (loopStart() + tempoChange->tick), tempoChange->bpm);
+                ++tempoIndex;
+                // A faster tempo brings later hits into this block.
+                scheduleHits (blockEnd, settings.loop);
                 continue;
             }
 
