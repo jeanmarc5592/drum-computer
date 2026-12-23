@@ -74,6 +74,24 @@ describe('Knob', () => {
     );
   });
 
+  it('can show a shorter caption and keep its full name', () => {
+    render(
+      <Knob
+        label="Metronome volume"
+        caption="Click"
+        value={100}
+        min={0}
+        max={100}
+        defaultValue={100}
+        formatValue={formatPercent}
+        onChange={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole('slider', { name: 'Metronome volume' })).toBeInTheDocument();
+    expect(screen.getByText('Click')).toBeVisible();
+  });
+
   it('steps with the arrow keys', async () => {
     const user = userEvent.setup();
     render(<Harness initial={50} />);
@@ -122,7 +140,7 @@ describe('Knob', () => {
     expect(onChange).toHaveBeenCalledWith(100);
   });
 
-  it('keeps its own value while keys are pressed faster than the engine confirms them', () => {
+  it('keeps its own value until it loses the focus, so fast key presses add up', () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <Knob
@@ -142,7 +160,7 @@ describe('Knob', () => {
     expect(onChange).toHaveBeenLastCalledWith(52);
     expect(knob).toHaveAttribute('aria-valuenow', '52');
 
-    fireEvent.keyUp(knob, { key: 'ArrowUp' });
+    fireEvent.blur(knob);
     rerender(
       <Knob
         label="Groove volume"

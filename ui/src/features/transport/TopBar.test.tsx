@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { connectEngine } from '../../bridge/engine';
 import type { Playhead, TransportState } from '../../bridge/messages';
+import { noGroove } from '../../store/grooveSlice';
+import { noKit } from '../../store/kitSlice';
 import { defaultTransport } from '../../store/transportSlice';
 import { FakeBridge } from '../../test/fakeBridge';
-import { TransportBar } from './TransportBar';
+import { TopBar } from './TopBar';
 
 let disconnect: (() => void) | undefined;
 
@@ -17,7 +19,7 @@ afterEach(() => {
 function renderConnected(state: Partial<TransportState> = {}) {
   const bridge = new FakeBridge();
   disconnect = connectEngine(bridge);
-  render(<TransportBar />);
+  render(<TopBar />);
   act(() => {
     bridge.emitTransportState({ ...defaultTransport, ...state });
   });
@@ -30,7 +32,7 @@ function emitPlayhead(bridge: FakeBridge, playhead: Playhead) {
   });
 }
 
-describe('TransportBar', () => {
+describe('TopBar', () => {
   it('starts and stops playback', async () => {
     const bridge = renderConnected();
     await userEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -39,8 +41,19 @@ describe('TransportBar', () => {
     act(() => {
       bridge.emitTransportState({ ...defaultTransport, playing: true });
     });
+    expect(screen.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(bridge.transportUpdates).toEqual([{ playing: true }, { playing: false }]);
+  });
+
+  it('ignores Play while playing and Stop while stopped', async () => {
+    const bridge = renderConnected();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    act(() => {
+      bridge.emitTransportState({ ...defaultTransport, playing: true });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(bridge.transportUpdates).toEqual([]);
   });
 
   it('toggles playback with Space', async () => {
@@ -49,9 +62,9 @@ describe('TransportBar', () => {
     expect(bridge.transportUpdates).toEqual([{ playing: true }]);
   });
 
-  it('toggles playback with Space while a checkbox has the focus, without ticking it', async () => {
+  it('toggles playback with Space while a toggle button has the focus, without pressing it', async () => {
     const bridge = renderConnected();
-    screen.getByRole('checkbox', { name: 'Loop' }).focus();
+    screen.getByRole('button', { name: 'Loop' }).focus();
     await userEvent.keyboard(' ');
     expect(bridge.transportUpdates).toEqual([{ playing: true }]);
   });
@@ -85,16 +98,17 @@ describe('TransportBar', () => {
     await userEvent.tab();
     expect(bridge.transportUpdates).toEqual([]);
     expect(screen.getByRole('alert')).toHaveTextContent(/20.*300/);
-    expect(tempo).toHaveValue(120);
+    expect(tempo).toHaveDisplayValue('120.0');
   });
 
   it('shows the tempo from the engine', () => {
     renderConnected({ bpm: 97 });
-    expect(screen.getByRole('spinbutton', { name: /tempo/i })).toHaveValue(97);
+    expect(screen.getByRole('spinbutton', { name: /tempo/i })).toHaveDisplayValue('97.0');
   });
 
   it('changes the time signature', async () => {
     const bridge = renderConnected();
+    await userEvent.click(screen.getByRole('button', { name: /time signature/i }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: /beats per bar/i }), '7');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: /beat unit/i }), '8');
     expect(bridge.transportUpdates).toEqual([
@@ -105,9 +119,14 @@ describe('TransportBar', () => {
 
   it('switches loop, metronome and count-in', async () => {
     const bridge = renderConnected({ loop: true, metronome: true, countIn: false });
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Loop' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Metronome' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Count-in' }));
+    expect(screen.getByRole('button', { name: 'Loop' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Count-in' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Loop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Metronome' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Count-in' }));
     expect(bridge.transportUpdates).toEqual([
       { loop: false },
       { metronome: false },
@@ -115,15 +134,13 @@ describe('TransportBar', () => {
     ]);
   });
 
-  it('sets the volumes', () => {
+  it('sets the volumes', async () => {
     const bridge = renderConnected();
-    fireEvent.change(screen.getByRole('slider', { name: /groove volume/i }), {
-      target: { value: '40' },
-    });
-    fireEvent.change(screen.getByRole('slider', { name: /metronome volume/i }), {
-      target: { value: '75' },
-    });
-    expect(bridge.transportUpdates).toEqual([{ grooveVolume: 0.4 }, { metronomeVolume: 0.75 }]);
+    screen.getByRole('slider', { name: /groove volume/i }).focus();
+    await userEvent.keyboard('{Home}');
+    screen.getByRole('slider', { name: /metronome volume/i }).focus();
+    await userEvent.keyboard('{PageDown}');
+    expect(bridge.transportUpdates).toEqual([{ grooveVolume: 0 }, { metronomeVolume: 0.9 }]);
   });
 
   it('shows the position while playing', () => {
@@ -143,6 +160,39 @@ describe('TransportBar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Stopped');
   });
 
+  it('names the groove and the kit in the display', () => {
+    const bridge = renderConnected();
+    act(() => {
+      bridge.emitGrooveState({ ...noGroove, status: 'ready', name: 'Gallop verse', bars: 1 });
+      bridge.emitKitState({ ...noKit, status: 'ready', kitName: 'Muldjord kit' });
+    });
+    expect(screen.getByText('Gallop verse · Muldjord kit')).toBeInTheDocument();
+  });
+
+  it('names the groove being previewed in the display', () => {
+    const bridge = renderConnected();
+    act(() => {
+      bridge.emitGrooveLibrary({
+        grooves: [
+          {
+            id: 'blast',
+            name: 'Blast beat',
+            style: 'Metal',
+            part: 'Chorus',
+            bpm: 210,
+            timeSignature: { numerator: 4, denominator: 4 },
+            bars: 4,
+            source: 'own',
+          },
+        ],
+        problems: [],
+      });
+      bridge.emitLibraryPreview({ id: 'blast' });
+    });
+    expect(screen.getByText('Preview')).toBeInTheDocument();
+    expect(screen.getByText('Blast beat')).toBeInTheDocument();
+  });
+
   it('shows a failed transport action', async () => {
     const bridge = renderConnected();
     bridge.updateTransportResult = { ok: false, error: 'too many transport commands at once' };
@@ -150,19 +200,28 @@ describe('TransportBar', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('too many transport commands at once');
   });
 
-  it('sets the humanize amounts', () => {
+  it('sets the humanize amounts', async () => {
     const bridge = renderConnected();
-    fireEvent.change(screen.getByRole('slider', { name: /humanize timing/i }), {
-      target: { value: '30' },
-    });
-    fireEvent.change(screen.getByRole('slider', { name: /humanize velocity/i }), {
-      target: { value: '100' },
-    });
-    expect(bridge.transportUpdates).toEqual([{ humanizeTiming: 0.3 }, { humanizeVelocity: 1 }]);
+    screen.getByRole('slider', { name: /humanize timing/i }).focus();
+    await userEvent.keyboard('{PageUp}{PageUp}{PageUp}');
+    screen.getByRole('slider', { name: /humanize velocity/i }).focus();
+    await userEvent.keyboard('{End}');
+    expect(bridge.transportUpdates).toEqual([
+      { humanizeTiming: 0.1 },
+      { humanizeTiming: 0.2 },
+      { humanizeTiming: 0.3 },
+      { humanizeVelocity: 1 },
+    ]);
   });
 
   it('shows the humanize amounts from the engine', () => {
-    renderConnected({ humanizeTiming: 0.25 });
-    expect(screen.getByRole('slider', { name: /humanize timing/i })).toHaveValue('25');
+    renderConnected({ humanizeTiming: 0.25, humanizeVelocity: 0.5 });
+    const timing = screen.getByRole('slider', { name: /humanize timing/i });
+    expect(timing).toHaveAttribute('aria-valuenow', '25');
+    expect(timing).toHaveAttribute('aria-valuetext', '±5 ms');
+    expect(screen.getByRole('slider', { name: /humanize velocity/i })).toHaveAttribute(
+      'aria-valuetext',
+      '±10 %',
+    );
   });
 });

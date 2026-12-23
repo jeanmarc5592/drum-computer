@@ -13,7 +13,7 @@ interface AppShellProps {
 export function AppShell({ topBar, library, pads, children }: AppShellProps) {
   return (
     <div className="flex h-screen flex-col bg-base text-ink">
-      <header className="flex min-h-[104px] shrink-0 items-center gap-6 border-b border-hardware-line bg-linear-to-b from-hardware-top to-panel px-6 shadow-[inset_0_1px_0_var(--color-hardware-highlight)]">
+      <header className="relative z-10 flex h-[104px] shrink-0 items-center gap-6 border-b border-hardware-line bg-linear-to-b from-hardware-top to-panel px-6 shadow-[inset_0_1px_0_var(--color-hardware-highlight)]">
         {topBar}
       </header>
       <div className="flex min-h-0 flex-1">

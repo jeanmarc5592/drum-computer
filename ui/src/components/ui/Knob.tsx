@@ -10,8 +10,10 @@ import {
 import { cn } from '../../lib/cn';
 
 interface KnobProps {
-  /** Visible label under the knob and the slider's accessible name. */
+  /** The slider's accessible name, and the visible label unless there is a caption. */
   label: string;
+  /** A shorter visible label under the knob, such as VOLUME for "Groove volume". */
+  caption?: string;
   /** The confirmed value, as the engine reports it. */
   value: number;
   min: number;
@@ -61,10 +63,11 @@ function arcPath(radius: number, fromDegrees: number, toDegrees: number): string
 
 /** A rotary control with a 270° arc, as on the front of a drum machine (docs/BRAND.md). Drag
     vertically (Shift for fine steps), use the mouse wheel or the keyboard; double-click resets.
-    While it is being moved it shows its own value, so it does not jump back before the engine
-    has confirmed the change. */
+    While it is being moved, and until it loses the focus, it shows its own value, so it does not
+    jump back or lose steps before the engine has confirmed a change. */
 export function Knob({
   label,
+  caption,
   value,
   min,
   max,
@@ -175,7 +178,6 @@ export function Knob({
         aria-valuenow={shown}
         aria-valuetext={valueText}
         onKeyDown={handleKeyDown}
-        onKeyUp={release}
         onBlur={release}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -233,8 +235,12 @@ export function Knob({
           {valueText}
         </span>
       </div>
-      <span id={labelId} className="text-[10px] tracking-[0.1em] text-ink-muted uppercase">
-        {label}
+      <span
+        id={labelId}
+        aria-label={caption === undefined ? undefined : label}
+        className="text-[10px] tracking-[0.1em] whitespace-nowrap text-ink-muted uppercase"
+      >
+        {caption ?? label}
       </span>
     </div>
   );
