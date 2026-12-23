@@ -111,7 +111,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - The Windows app builds and its tests pass in CI, but it has not been started on a Windows machine yet.
 - Branch protection on `main` is not active: GitHub offers it for private repositories only with a paid plan. It becomes available once the repository is public.
 - The Windows CI build time with a fully warm compiler cache has not been measured yet (last run: about 12 minutes with a partly warm cache).
-- `docs/BRAND.md` is not defined yet, so the UI uses placeholder colours.
+- `docs/BRAND.md` is agreed, but the UI still uses the placeholder colours. The restyle comes in its own pull request before M5.
 - The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
 - Pad clicks go through the WebView and start at the next audio block. That is fine for trying kits, but not for playing live.
 - There is no limiter on the output yet. Dense grooves on loud kits can clip at full groove volume (the Muldjord kit peaks at about +2.4 dBFS with a 16th-note double kick); turn the groove volume down until the mixer in M6.
