@@ -2,8 +2,13 @@ import type {
   ChooseGrooveResult,
   ChooseKitResult,
   EngineInfo,
+  GrooveLibrary,
   GrooveState,
+  ImportGroovesResult,
+  ImportRequest,
   KitState,
+  LibraryActionResult,
+  LibraryPreview,
   Pattern,
   PingResult,
   Playhead,
@@ -31,4 +36,12 @@ export interface Bridge {
   onPlayhead(listener: (playhead: Playhead) => void): () => void;
   setPattern(pattern: Pattern): Promise<SetPatternResult>;
   saveGroove(): Promise<SaveGrooveResult>;
+  previewGroove(id: string): Promise<LibraryActionResult>;
+  stopPreview(): Promise<LibraryActionResult>;
+  useGroove(id: string): Promise<LibraryActionResult>;
+  importGrooves(request: ImportRequest): Promise<ImportGroovesResult>;
+  renameGroove(id: string, name: string): Promise<LibraryActionResult>;
+  removeGroove(id: string): Promise<LibraryActionResult>;
+  onGrooveLibrary(listener: (library: GrooveLibrary) => void): () => void;
+  onLibraryPreview(listener: (preview: LibraryPreview) => void): () => void;
 }

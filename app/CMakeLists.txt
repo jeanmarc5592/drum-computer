@@ -12,7 +12,24 @@ target_sources (DrumComputer PRIVATE
     src/BackgroundKitLoader.cpp
     src/Main.cpp
     src/MainComponent.cpp
+    src/ShippedGrooveData.cpp
     src/WebUi.cpp)
+
+# The shipped groove library (docs/PLAN_M4.md), embedded in every build type. GrooveTool and
+# tests/engine/library/ShippedLibraryTests.cpp keep these files in step with their sources.
+# The data source is written at configure time, so clang-tidy can check the app without a build.
+include ("${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake")
+file (GLOB DC_GROOVE_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/grooves/midi/*.mid")
+
+dc_embed_files (DrumComputerGrooves
+    BASE_DIR "${PROJECT_SOURCE_DIR}/grooves"
+    HEADER ShippedGrooveFiles.h
+    FUNCTION shippedGrooveFiles
+    NAMESPACE dc::app
+    FILES "${PROJECT_SOURCE_DIR}/grooves/library.json" ${DC_GROOVE_FILES})
+
+target_include_directories (DrumComputerGrooves PRIVATE src)
+target_link_libraries (DrumComputer PRIVATE DrumComputerGrooves)
 
 # Debug builds load the Vite dev server (pnpm dev). Other builds embed ui/dist.
 set (DC_UI_DIST_DIR "${PROJECT_SOURCE_DIR}/ui/dist")

@@ -11,6 +11,8 @@ namespace dc
     {
         int numerator = 4;
         int denominator = 4;
+
+        bool operator== (const TimeSignature&) const = default;
     };
 
     /** A musical position. Both fields are zero-based: { 0, 0 } is the first beat of the first bar. */

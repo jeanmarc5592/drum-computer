@@ -10,10 +10,16 @@ import {
   createPattern,
   editPattern,
   flushPatternSync,
+  importGrooves,
+  loadLibraryGroove,
   openAudioSettings,
   pingEngine,
   redoPattern,
+  removeGroove,
+  renameGroove,
   saveGroove,
+  stopPreview,
+  togglePreview,
   togglePlayback,
   triggerPad,
   undoPattern,
@@ -391,5 +397,100 @@ describe('saveGroove', () => {
     disconnect = connectEngine(bridge);
     await saveGroove();
     expect(useAppStore.getState().grooveActionError).toBe('could not write');
+  });
+});
+
+describe('groove library', () => {
+  const library = {
+    grooves: [
+      {
+        id: 'blast',
+        name: 'Blast',
+        style: 'Metal',
+        part: 'Chorus',
+        bpm: 200,
+        timeSignature: { numerator: 4, denominator: 4 },
+        bars: 2,
+        source: 'own' as const,
+      },
+    ],
+    problems: [],
+  };
+
+  it('stores the library and the preview sent by the engine', () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    bridge.emitGrooveLibrary(library);
+    bridge.emitLibraryPreview({ id: 'blast' });
+    expect(useAppStore.getState().libraryGrooves).toEqual(library.grooves);
+    expect(useAppStore.getState().previewId).toBe('blast');
+  });
+
+  it('previews a groove after sending pending edits', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    useAppStore.getState().patternLoaded(twoBars, false);
+    editPattern((pattern) => ({ ...pattern, hits: [] }));
+
+    await togglePreview('blast');
+    expect(bridge.patterns).toHaveLength(1);
+    expect(bridge.previewedIds).toEqual(['blast']);
+  });
+
+  it('stops the preview when the previewed groove is toggled again', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    bridge.emitLibraryPreview({ id: 'blast' });
+
+    await togglePreview('blast');
+    expect(bridge.previewedIds).toEqual([]);
+    expect(bridge.stopPreviewCalls).toBe(1);
+
+    await stopPreview();
+    expect(bridge.stopPreviewCalls).toBe(2);
+  });
+
+  it('uses, renames and removes grooves', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    await loadLibraryGroove('blast');
+    await renameGroove('user-mine', 'Better');
+    await removeGroove('user-mine');
+    expect(bridge.usedIds).toEqual(['blast']);
+    expect(bridge.renames).toEqual([{ id: 'user-mine', name: 'Better' }]);
+    expect(bridge.removedIds).toEqual(['user-mine']);
+  });
+
+  it('records the outcome of an import', async () => {
+    const bridge = new FakeBridge();
+    bridge.importGroovesResult = {
+      ok: true,
+      cancelled: false,
+      imported: 2,
+      errors: ['x.mid: bad'],
+    };
+    disconnect = connectEngine(bridge);
+
+    await importGrooves({ style: 'Metal', part: 'Fill' });
+    expect(bridge.importRequests).toEqual([{ style: 'Metal', part: 'Fill' }]);
+    expect(useAppStore.getState().libraryNotice).toBe('Imported 2 grooves');
+    expect(useAppStore.getState().importErrors).toEqual(['x.mid: bad']);
+  });
+
+  it('records nothing when the import dialog is cancelled', async () => {
+    const bridge = new FakeBridge();
+    bridge.importGroovesResult = { ok: true, cancelled: true, imported: 0, errors: [] };
+    disconnect = connectEngine(bridge);
+
+    await importGrooves({ style: 'Metal', part: 'Fill' });
+    expect(useAppStore.getState().libraryNotice).toBeNull();
+  });
+
+  it('stores an error reply', async () => {
+    const bridge = new FakeBridge();
+    bridge.libraryActionResult = { ok: false, error: 'unknown groove' };
+    disconnect = connectEngine(bridge);
+    await loadLibraryGroove('nope');
+    expect(useAppStore.getState().libraryActionError).toBe('unknown groove');
   });
 });

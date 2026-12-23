@@ -5,7 +5,11 @@ import {
   isChooseGrooveResult,
   isChooseKitResult,
   isEngineInfo,
+  isGrooveLibrary,
   isGrooveState,
+  isImportGroovesResult,
+  isLibraryActionResult,
+  isLibraryPreview,
   isKitState,
   isPingResult,
   isPlayhead,
@@ -41,6 +45,18 @@ export function createJuceBridge(): Bridge {
   const updateTransport = getNativeFunction(nativeFunctions.updateTransport);
   const setPattern = getNativeFunction(nativeFunctions.setPattern);
   const saveGroove = getNativeFunction(nativeFunctions.saveGroove);
+  const previewGroove = getNativeFunction(nativeFunctions.previewGroove);
+  const stopPreview = getNativeFunction(nativeFunctions.stopPreview);
+  const useGroove = getNativeFunction(nativeFunctions.useGroove);
+  const importGrooves = getNativeFunction(nativeFunctions.importGrooves);
+  const renameGroove = getNativeFunction(nativeFunctions.renameGroove);
+  const removeGroove = getNativeFunction(nativeFunctions.removeGroove);
+
+  const libraryAction = async (name: string, reply: unknown) => {
+    const result = await reply;
+    if (!isLibraryActionResult(result)) throw new Error(`Unexpected ${name} reply from the engine`);
+    return result;
+  };
 
   return {
     async ping(message) {
@@ -116,6 +132,41 @@ export function createJuceBridge(): Bridge {
       if (!isSaveGrooveResult(result))
         throw new Error('Unexpected saveGroove reply from the engine');
       return result;
+    },
+
+    previewGroove(id) {
+      return libraryAction('previewGroove', previewGroove(id));
+    },
+
+    stopPreview() {
+      return libraryAction('stopPreview', stopPreview());
+    },
+
+    useGroove(id) {
+      return libraryAction('useGroove', useGroove(id));
+    },
+
+    async importGrooves(request) {
+      const result = await importGrooves(request);
+      if (!isImportGroovesResult(result))
+        throw new Error('Unexpected importGrooves reply from the engine');
+      return result;
+    },
+
+    renameGroove(id, name) {
+      return libraryAction('renameGroove', renameGroove({ id, name }));
+    },
+
+    removeGroove(id) {
+      return libraryAction('removeGroove', removeGroove(id));
+    },
+
+    onGrooveLibrary(listener) {
+      return listen(engineEvents.grooveLibrary, isGrooveLibrary, listener);
+    },
+
+    onLibraryPreview(listener) {
+      return listen(engineEvents.libraryPreview, isLibraryPreview, listener);
     },
   };
 }

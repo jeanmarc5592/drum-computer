@@ -1,0 +1,2233 @@
+{
+  "version": 1,
+  "grooves": [
+    {
+      "id": "crash-accent-breakdown",
+      "name": "Breakdown with crash accents",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 95.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/crash-accent-breakdown.mid"
+    },
+    {
+      "id": "chug-breakdown",
+      "name": "Chug breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/chug-breakdown.mid"
+    },
+    {
+      "id": "double-kick-breakdown",
+      "name": "Double kick breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-breakdown.mid"
+    },
+    {
+      "id": "half-time-breakdown",
+      "name": "Half-time breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 80.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-breakdown.mid"
+    },
+    {
+      "id": "stop-start-breakdown",
+      "name": "Stop-start breakdown",
+      "style": "Metal",
+      "part": "Breakdown",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/stop-start-breakdown.mid"
+    },
+    {
+      "id": "floor-tom-bridge",
+      "name": "Floor tom bridge",
+      "style": "Metal",
+      "part": "Bridge",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/floor-tom-bridge.mid"
+    },
+    {
+      "id": "ghost-note-bridge",
+      "name": "Ghost note bridge",
+      "style": "Metal",
+      "part": "Bridge",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ghost-note-bridge.mid"
+    },
+    {
+      "id": "tom-pulse-bridge",
+      "name": "Tom pulse bridge",
+      "style": "Metal",
+      "part": "Bridge",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/tom-pulse-bridge.mid"
+    },
+    {
+      "id": "big-chorus",
+      "name": "Big chorus",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/big-chorus.mid"
+    },
+    {
+      "id": "blast-beat-ride-with-snare",
+      "name": "Blast beat (ride with snare)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-ride-with-snare.mid"
+    },
+    {
+      "id": "blast-beat-traditional",
+      "name": "Blast beat (traditional)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-traditional.mid"
+    },
+    {
+      "id": "blast-beat-bomb",
+      "name": "Bomb blast",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 190.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-bomb.mid"
+    },
+    {
+      "id": "china-groove",
+      "name": "China groove",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/china-groove.mid"
+    },
+    {
+      "id": "d-beat-crash",
+      "name": "D-beat (crash)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 190.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/d-beat-crash.mid"
+    },
+    {
+      "id": "double-kick-ride",
+      "name": "Double kick with ride",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-ride.mid"
+    },
+    {
+      "id": "gallop-crash",
+      "name": "Gallop (crash)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 180.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/gallop-crash.mid"
+    },
+    {
+      "id": "half-time-chorus",
+      "name": "Half-time chorus",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 90.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-chorus.mid"
+    },
+    {
+      "id": "blast-beat-hammer",
+      "name": "Hammer blast",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 220.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/blast-beat-hammer.mid"
+    },
+    {
+      "id": "open-hat-drive",
+      "name": "Open hi-hat drive",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 150.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/open-hat-drive.mid"
+    },
+    {
+      "id": "thrash-skank-crash",
+      "name": "Thrash skank beat (crash)",
+      "style": "Metal",
+      "part": "Chorus",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/thrash-skank-crash.mid"
+    },
+    {
+      "id": "ending-big",
+      "name": "Big ending",
+      "style": "Metal",
+      "part": "Ending",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ending-big.mid"
+    },
+    {
+      "id": "ending-crash",
+      "name": "Crash ending",
+      "style": "Metal",
+      "part": "Ending",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/ending-crash.mid"
+    },
+    {
+      "id": "fill-double-kick-snare",
+      "name": "Double kick under snare accents",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-double-kick-snare.mid"
+    },
+    {
+      "id": "fill-half-bar",
+      "name": "Half-bar fill",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-half-bar.mid"
+    },
+    {
+      "id": "fill-kick-crash-stops",
+      "name": "Kick and crash stops",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-kick-crash-stops.mid"
+    },
+    {
+      "id": "fill-snare-16ths",
+      "name": "Snare 16ths",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-snare-16ths.mid"
+    },
+    {
+      "id": "fill-snare-floor-unison",
+      "name": "Snare and floor unison",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-snare-floor-unison.mid"
+    },
+    {
+      "id": "fill-tom-run",
+      "name": "Tom run",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-tom-run.mid"
+    },
+    {
+      "id": "fill-tom-run-double-kick",
+      "name": "Tom run with double kick",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 160.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-tom-run-double-kick.mid"
+    },
+    {
+      "id": "fill-triplets",
+      "name": "Triplet tom fill",
+      "style": "Metal",
+      "part": "Fill",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/fill-triplets.mid"
+    },
+    {
+      "id": "hihat-count-in",
+      "name": "Hi-hat count-in",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "own",
+      "file": "midi/hihat-count-in.mid"
+    },
+    {
+      "id": "ride-intro",
+      "name": "Ride intro",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ride-intro.mid"
+    },
+    {
+      "id": "snare-build-up",
+      "name": "Snare build-up",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/snare-build-up.mid"
+    },
+    {
+      "id": "tom-intro",
+      "name": "Tom intro",
+      "style": "Metal",
+      "part": "Intro",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/tom-intro.mid"
+    },
+    {
+      "id": "d-beat",
+      "name": "D-beat",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 180.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/d-beat.mid"
+    },
+    {
+      "id": "doom-6-8",
+      "name": "Doom in 6/8",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 70.0,
+      "timeSignature": {
+        "numerator": 6,
+        "denominator": 8
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/doom-6-8.mid"
+    },
+    {
+      "id": "double-kick-16ths",
+      "name": "Double kick 16ths",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 160.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-16ths.mid"
+    },
+    {
+      "id": "double-kick-skank",
+      "name": "Double kick skank",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 190.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-skank.mid"
+    },
+    {
+      "id": "double-kick-triplets",
+      "name": "Double kick triplets",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/double-kick-triplets.mid"
+    },
+    {
+      "id": "gallop",
+      "name": "Gallop",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/gallop.mid"
+    },
+    {
+      "id": "groove-metal-syncopation",
+      "name": "Groove metal syncopation",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/groove-metal-syncopation.mid"
+    },
+    {
+      "id": "half-time-sludge",
+      "name": "Half-time sludge",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 80.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-sludge.mid"
+    },
+    {
+      "id": "half-time-double-kick",
+      "name": "Half-time with double kick",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 140.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/half-time-double-kick.mid"
+    },
+    {
+      "id": "heavy-groove",
+      "name": "Heavy groove",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 110.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/heavy-groove.mid"
+    },
+    {
+      "id": "metal-shuffle",
+      "name": "Metal shuffle",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/metal-shuffle.mid"
+    },
+    {
+      "id": "metal-waltz",
+      "name": "Metal waltz",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 160.0,
+      "timeSignature": {
+        "numerator": 3,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/metal-waltz.mid"
+    },
+    {
+      "id": "prog-7-8-double-kick",
+      "name": "Prog 7/8 with double kick",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 7,
+        "denominator": 8
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/prog-7-8-double-kick.mid"
+    },
+    {
+      "id": "prog-7-8",
+      "name": "Prog groove in 7/8",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 7,
+        "denominator": 8
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/prog-7-8.mid"
+    },
+    {
+      "id": "reverse-gallop",
+      "name": "Reverse gallop",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 170.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/reverse-gallop.mid"
+    },
+    {
+      "id": "ride-groove",
+      "name": "Ride groove",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 130.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/ride-groove.mid"
+    },
+    {
+      "id": "thrash-skank-beat",
+      "name": "Thrash skank beat",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 200.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/thrash-skank-beat.mid"
+    },
+    {
+      "id": "waltz-double-kick",
+      "name": "Waltz with double kick",
+      "style": "Metal",
+      "part": "Verse",
+      "bpm": 150.0,
+      "timeSignature": {
+        "numerator": 3,
+        "denominator": 4
+      },
+      "bars": 2,
+      "source": "own",
+      "file": "midi/waltz-double-kick.mid"
+    },
+    {
+      "id": "punk-chorus-01",
+      "name": "Punk chorus 1",
+      "style": "Punk",
+      "part": "Chorus",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/punk-chorus-01.mid",
+      "origin": "groove/drummer1/session2/35_punk_128_beat_4-4.mid"
+    },
+    {
+      "id": "punk-chorus-02",
+      "name": "Punk chorus 2",
+      "style": "Punk",
+      "part": "Chorus",
+      "bpm": 143.999884800092161,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/punk-chorus-02.mid",
+      "origin": "groove/drummer1/session2/62_punk_144_beat_4-4.mid"
+    },
+    {
+      "id": "punk-fill-01",
+      "name": "Punk fill 1",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-01.mid",
+      "origin": "groove/drummer1/session2/61_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-10",
+      "name": "Punk fill 10",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-10.mid",
+      "origin": "groove/drummer1/session2/41_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-11",
+      "name": "Punk fill 11",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-11.mid",
+      "origin": "groove/drummer1/session2/48_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-12",
+      "name": "Punk fill 12",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-12.mid",
+      "origin": "groove/drummer1/session2/39_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-13",
+      "name": "Punk fill 13",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-13.mid",
+      "origin": "groove/drummer1/session2/54_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-14",
+      "name": "Punk fill 14",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-14.mid",
+      "origin": "groove/drummer1/session2/40_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-02",
+      "name": "Punk fill 2",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-02.mid",
+      "origin": "groove/drummer1/session2/45_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-03",
+      "name": "Punk fill 3",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-03.mid",
+      "origin": "groove/drummer1/session2/46_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-04",
+      "name": "Punk fill 4",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-04.mid",
+      "origin": "groove/drummer1/session2/47_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-05",
+      "name": "Punk fill 5",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-05.mid",
+      "origin": "groove/drummer1/session2/59_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-06",
+      "name": "Punk fill 6",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-06.mid",
+      "origin": "groove/drummer1/session2/38_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-07",
+      "name": "Punk fill 7",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-07.mid",
+      "origin": "groove/drummer1/session2/42_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-08",
+      "name": "Punk fill 8",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-08.mid",
+      "origin": "groove/drummer1/session2/49_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-fill-09",
+      "name": "Punk fill 9",
+      "style": "Punk",
+      "part": "Fill",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/punk-fill-09.mid",
+      "origin": "groove/drummer1/session2/53_punk_128_fill_4-4.mid"
+    },
+    {
+      "id": "punk-verse-01",
+      "name": "Punk verse 1",
+      "style": "Punk",
+      "part": "Verse",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/punk-verse-01.mid",
+      "origin": "groove/drummer1/session2/32_punk_140_beat_4-4.mid"
+    },
+    {
+      "id": "punk-verse-02",
+      "name": "Punk verse 2",
+      "style": "Punk",
+      "part": "Verse",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/punk-verse-02.mid",
+      "origin": "groove/drummer1/session2/32_punk_140_beat_4-4.mid"
+    },
+    {
+      "id": "punk-verse-03",
+      "name": "Punk verse 3",
+      "style": "Punk",
+      "part": "Verse",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/punk-verse-03.mid",
+      "origin": "groove/drummer1/session2/35_punk_128_beat_4-4.mid"
+    },
+    {
+      "id": "punk-verse-04",
+      "name": "Punk verse 4",
+      "style": "Punk",
+      "part": "Verse",
+      "bpm": 143.999884800092161,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/punk-verse-04.mid",
+      "origin": "groove/drummer1/session2/62_punk_144_beat_4-4.mid"
+    },
+    {
+      "id": "rock-bridge-01",
+      "name": "Rock bridge 1 (half-time)",
+      "style": "Rock",
+      "part": "Bridge",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-bridge-01.mid",
+      "origin": "groove/drummer1/session1/202_rock-halftime_140_beat_4-4.mid"
+    },
+    {
+      "id": "rock-bridge-02",
+      "name": "Rock bridge 2 (half-time)",
+      "style": "Rock",
+      "part": "Bridge",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-bridge-02.mid",
+      "origin": "groove/drummer1/session1/202_rock-halftime_140_beat_4-4.mid"
+    },
+    {
+      "id": "rock-bridge-03",
+      "name": "Rock bridge 3 (half-time)",
+      "style": "Rock",
+      "part": "Bridge",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-bridge-03.mid",
+      "origin": "groove/drummer1/session1/202_rock-halftime_140_beat_4-4.mid"
+    },
+    {
+      "id": "rock-bridge-04",
+      "name": "Rock bridge 4 (half-time)",
+      "style": "Rock",
+      "part": "Bridge",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-bridge-04.mid",
+      "origin": "groove/drummer1/session1/202_rock-halftime_140_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-01",
+      "name": "Rock chorus 1",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-01.mid",
+      "origin": "groove/drummer3/session2/16_rock_100_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-10",
+      "name": "Rock chorus 10",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 96.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-10.mid",
+      "origin": "groove/drummer8/session2/22_rock_96_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-11",
+      "name": "Rock chorus 11",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 109.999908333409721,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-11.mid",
+      "origin": "groove/drummer2/session1/1_rock_110_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-12",
+      "name": "Rock chorus 12",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 136.000145066821403,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-12.mid",
+      "origin": "groove/drummer5/session1/16_rock_136_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-13",
+      "name": "Rock chorus 13",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-13.mid",
+      "origin": "groove/drummer9/session1/13_rock_120_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-14",
+      "name": "Rock chorus 14",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 89.999955000022496,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-14.mid",
+      "origin": "groove/drummer9/session1/30_rock_90_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-15",
+      "name": "Rock chorus 15",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 89.999955000022496,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-15.mid",
+      "origin": "groove/drummer9/session1/28_rock_90_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-16",
+      "name": "Rock chorus 16",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 86.000051600030957,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-16.mid",
+      "origin": "groove/drummer7/session1/1_rock_86_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-17",
+      "name": "Rock chorus 17",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 109.999908333409721,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-17.mid",
+      "origin": "groove/drummer2/session1/1_rock_110_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-18",
+      "name": "Rock chorus 18",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-18.mid",
+      "origin": "groove/drummer9/session1/5_rock_100_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-19",
+      "name": "Rock chorus 19",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 115.000028750007203,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-19.mid",
+      "origin": "groove/drummer1/session2/181_rock_115_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-02",
+      "name": "Rock chorus 2",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 104.000013866668525,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-02.mid",
+      "origin": "groove/drummer8/session2/39_rock-indie_104_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-20",
+      "name": "Rock chorus 20",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 94.999992083333993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-20.mid",
+      "origin": "groove/drummer6/session2/1_rock_95_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-03",
+      "name": "Rock chorus 3",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 104.999921250059074,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-03.mid",
+      "origin": "groove/drummer3/session1/10_rock_105_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-04",
+      "name": "Rock chorus 4",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-04.mid",
+      "origin": "groove/drummer3/session2/15_rock_100_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-05",
+      "name": "Rock chorus 5",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 91.999987733334962,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-05.mid",
+      "origin": "groove/drummer3/session2/37_rock_92_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-06",
+      "name": "Rock chorus 6",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-06.mid",
+      "origin": "groove/drummer3/session2/16_rock_100_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-07",
+      "name": "Rock chorus 7",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 94.999992083333993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-07.mid",
+      "origin": "groove/drummer6/session2/1_rock_95_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-08",
+      "name": "Rock chorus 8",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-08.mid",
+      "origin": "groove/drummer3/session1/18_rock_120_beat_4-4.mid"
+    },
+    {
+      "id": "rock-chorus-09",
+      "name": "Rock chorus 9",
+      "style": "Rock",
+      "part": "Chorus",
+      "bpm": 96.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-chorus-09.mid",
+      "origin": "groove/drummer8/session2/22_rock_96_beat_4-4.mid"
+    },
+    {
+      "id": "rock-fill-01",
+      "name": "Rock fill 1",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 75.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-01.mid",
+      "origin": "groove/drummer7/session2/34_rock_75_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-10",
+      "name": "Rock fill 10 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-10.mid",
+      "origin": "groove/drummer1/session1/211_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-11",
+      "name": "Rock fill 11 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-11.mid",
+      "origin": "groove/drummer1/session1/221_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-12",
+      "name": "Rock fill 12",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 93.000041850018832,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-12.mid",
+      "origin": "groove/drummer7/session3/121_rock_93_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-13",
+      "name": "Rock fill 13 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-13.mid",
+      "origin": "groove/drummer1/session1/227_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-14",
+      "name": "Rock fill 14 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-14.mid",
+      "origin": "groove/drummer1/session1/235_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-15",
+      "name": "Rock fill 15",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 93.000041850018832,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-15.mid",
+      "origin": "groove/drummer7/session3/124_rock_93_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-16",
+      "name": "Rock fill 16 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-16.mid",
+      "origin": "groove/drummer1/session1/222_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-17",
+      "name": "Rock fill 17",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 117.999901666748613,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-17.mid",
+      "origin": "groove/drummer7/session2/23_rock_118_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-18",
+      "name": "Rock fill 18",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 145.00003625000906,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-18.mid",
+      "origin": "groove/drummer7/session2/69_rock_145_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-19",
+      "name": "Rock fill 19",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 93.000041850018832,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-19.mid",
+      "origin": "groove/drummer7/session3/123_rock_93_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-02",
+      "name": "Rock fill 2",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 62.999996850000159,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-02.mid",
+      "origin": "groove/drummer7/session3/43_rock-indie_63_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-20",
+      "name": "Rock fill 20",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 117.999901666748613,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-20.mid",
+      "origin": "groove/drummer7/session2/18_rock_118_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-21",
+      "name": "Rock fill 21",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 135.000135000135003,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-21.mid",
+      "origin": "groove/drummer7/session2/52_rock_135_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-22",
+      "name": "Rock fill 22 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-22.mid",
+      "origin": "groove/drummer1/session1/215_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-23",
+      "name": "Rock fill 23 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-23.mid",
+      "origin": "groove/drummer1/session1/208_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-24",
+      "name": "Rock fill 24",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 94.999992083333993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-24.mid",
+      "origin": "groove/drummer7/session3/118_rock_95_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-25",
+      "name": "Rock fill 25",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 60.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-25.mid",
+      "origin": "groove/drummer7/session3/6_rock_60_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-26",
+      "name": "Rock fill 26 (half-time)",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 140.000140000139993,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-26.mid",
+      "origin": "groove/drummer1/session1/209_rock-halftime_140_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-27",
+      "name": "Rock fill 27",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 117.999901666748613,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-27.mid",
+      "origin": "groove/drummer7/session2/25_rock_118_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-28",
+      "name": "Rock fill 28",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 75.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-28.mid",
+      "origin": "groove/drummer7/session2/36_rock_75_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-03",
+      "name": "Rock fill 3",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 60.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-03.mid",
+      "origin": "groove/drummer7/session3/7_rock_60_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-04",
+      "name": "Rock fill 4",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 62.999996850000159,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-04.mid",
+      "origin": "groove/drummer7/session3/40_rock-indie_63_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-05",
+      "name": "Rock fill 5",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 62.999996850000159,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-05.mid",
+      "origin": "groove/drummer7/session3/41_rock-indie_63_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-06",
+      "name": "Rock fill 6",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 117.999901666748613,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-06.mid",
+      "origin": "groove/drummer7/session2/21_rock_118_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-07",
+      "name": "Rock fill 7",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 86.000051600030957,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-07.mid",
+      "origin": "groove/drummer7/session1/6_rock_86_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-08",
+      "name": "Rock fill 8",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 135.000135000135003,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-08.mid",
+      "origin": "groove/drummer7/session2/48_rock_135_fill_4-4.mid"
+    },
+    {
+      "id": "rock-fill-09",
+      "name": "Rock fill 9",
+      "style": "Rock",
+      "part": "Fill",
+      "bpm": 60.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 1,
+      "source": "magenta",
+      "file": "midi/rock-fill-09.mid",
+      "origin": "groove/drummer7/session3/2_rock_60_fill_4-4.mid"
+    },
+    {
+      "id": "rock-verse-01",
+      "name": "Rock verse 1",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 60.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-01.mid",
+      "origin": "groove/drummer7/session3/1_rock_60_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-10",
+      "name": "Rock verse 10",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 100.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-10.mid",
+      "origin": "groove/drummer9/session1/1_rock_100_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-11",
+      "name": "Rock verse 11",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 112.000059733365191,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-11.mid",
+      "origin": "groove/drummer8/session2/37_rock_112_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-12",
+      "name": "Rock verse 12",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 104.999921250059074,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-12.mid",
+      "origin": "groove/drummer3/session1/9_rock_105_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-13",
+      "name": "Rock verse 13",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-13.mid",
+      "origin": "groove/drummer9/session1/20_rock_120_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-14",
+      "name": "Rock verse 14",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-14.mid",
+      "origin": "groove/drummer7/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-15",
+      "name": "Rock verse 15",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 62.999996850000159,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-15.mid",
+      "origin": "groove/drummer7/session3/39_rock-indie_63_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-16",
+      "name": "Rock verse 16",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 93.000041850018832,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-16.mid",
+      "origin": "groove/drummer7/session1/11_rock_93_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-17",
+      "name": "Rock verse 17",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 60.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-17.mid",
+      "origin": "groove/drummer7/session3/10_rock_60_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-18",
+      "name": "Rock verse 18",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 93.999981200003759,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-18.mid",
+      "origin": "groove/drummer1/session3/14_rock_94_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-19",
+      "name": "Rock verse 19",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-19.mid",
+      "origin": "groove/drummer1/session3/18_rock_128_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-02",
+      "name": "Rock verse 2",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-02.mid",
+      "origin": "groove/drummer3/session1/18_rock_120_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-20",
+      "name": "Rock verse 20",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-20.mid",
+      "origin": "groove/drummer8/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-21",
+      "name": "Rock verse 21",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-21.mid",
+      "origin": "groove/drummer8/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-22",
+      "name": "Rock verse 22",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 75.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-22.mid",
+      "origin": "groove/drummer7/session2/27_rock_75_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-23",
+      "name": "Rock verse 23",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 102.000051000025508,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-23.mid",
+      "origin": "groove/drummer8/session1/28_rock_102_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-24",
+      "name": "Rock verse 24",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-24.mid",
+      "origin": "groove/drummer1/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-25",
+      "name": "Rock verse 25",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-25.mid",
+      "origin": "groove/drummer1/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-26",
+      "name": "Rock verse 26",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 128.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-26.mid",
+      "origin": "groove/drummer1/session3/18_rock_128_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-27",
+      "name": "Rock verse 27",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-27.mid",
+      "origin": "groove/drummer5/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-28",
+      "name": "Rock verse 28",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 64.999994583333788,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-28.mid",
+      "origin": "groove/drummer5/eval_session/8_rock-groove8_65_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-03",
+      "name": "Rock verse 3",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 104.000013866668525,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-03.mid",
+      "origin": "groove/drummer8/session2/39_rock-indie_104_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-04",
+      "name": "Rock verse 4",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 93.999981200003759,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-04.mid",
+      "origin": "groove/drummer1/session3/14_rock_94_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-05",
+      "name": "Rock verse 5",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-05.mid",
+      "origin": "groove/drummer9/session1/14_rock_120_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-06",
+      "name": "Rock verse 6",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 120.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-06.mid",
+      "origin": "groove/drummer9/session1/14_rock_120_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-07",
+      "name": "Rock verse 7",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 50.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-07.mid",
+      "origin": "groove/drummer1/session2/180_rock_50_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-08",
+      "name": "Rock verse 8",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 75.0,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-08.mid",
+      "origin": "groove/drummer7/session2/33_rock_75_beat_4-4.mid"
+    },
+    {
+      "id": "rock-verse-09",
+      "name": "Rock verse 9",
+      "style": "Rock",
+      "part": "Verse",
+      "bpm": 112.000059733365191,
+      "timeSignature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "bars": 4,
+      "source": "magenta",
+      "file": "midi/rock-verse-09.mid",
+      "origin": "groove/drummer8/session2/37_rock_112_beat_4-4.mid"
+    }
+  ]
+}

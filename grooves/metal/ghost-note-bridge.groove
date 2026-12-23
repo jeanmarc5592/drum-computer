@@ -1,0 +1,10 @@
+name: Ghost note bridge
+style: Metal
+part: Bridge
+bpm: 110
+time: 4/4
+grid: 1/16
+
+ride  x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare .g.. X..g .g.. X... | .g.. X..g .g.. X...
+kick  x... ..x. x... .... | x... ..x. x... ....

@@ -93,13 +93,13 @@ namespace dc
         }
     } // namespace
 
-    GrooveReadResult readMidiGroove (std::span<const std::byte> fileContent, const std::string& name)
+    GrooveReadResult readMidiGroove (std::span<const std::byte> fileContent, const std::string& name, const MidiReadLimits& limits)
     {
         GrooveReadResult result;
 
-        if (fileContent.size() > maxMidiFileBytes)
+        if (fileContent.size() > limits.maxFileBytes)
         {
-            result.error = "the MIDI file is too large (more than 1 MB)";
+            result.error = "the MIDI file is too large (more than " + std::to_string (limits.maxFileBytes / 1024) + " kB)";
             return result;
         }
 
@@ -150,9 +150,9 @@ namespace dc
             return result;
         }
 
-        if (fileHits.size() > maxGrooveHits)
+        if (fileHits.size() > limits.maxHits)
         {
-            result.error = "the MIDI file has more than " + std::to_string (maxGrooveHits) + " notes";
+            result.error = "the MIDI file has more than " + std::to_string (limits.maxHits) + " notes";
             return result;
         }
 
@@ -178,9 +178,9 @@ namespace dc
         const auto barsForEnd = (endTicks + bar - 1) / bar;
         const auto bars = std::max (barsForHits, barsForEnd);
 
-        if (bars > maxGrooveBars)
+        if (bars > limits.maxBars)
         {
-            result.error = "the groove is longer than " + std::to_string (maxGrooveBars) + " bars";
+            result.error = "the groove is longer than " + std::to_string (limits.maxBars) + " bars";
             return result;
         }
 

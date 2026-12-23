@@ -1,0 +1,10 @@
+name: Doom in 6/8
+style: Metal
+part: Verse
+bpm: 70
+time: 6/8
+grid: 1/16
+
+ride  x.x.x. x.x.x. | x.x.x. x.x.x.
+snare .... .. X... .. | .... .. X... ..
+kick  x... .. .... x. | x... .. .... x.

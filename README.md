@@ -14,3 +14,5 @@ A free, open-source drum computer for rock and metal. Standalone desktop app for
 ## License
 
 [GNU Affero General Public License v3.0](LICENSE)
+
+The shipped rock and punk grooves are cut from the [Magenta Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) by Google LLC (CC BY 4.0); see [`grooves/ATTRIBUTION.md`](grooves/ATTRIBUTION.md).

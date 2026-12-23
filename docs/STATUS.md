@@ -32,6 +32,11 @@ _Last updated: 2026-12-21_
   - The UI owns the pattern while editing and sends it with `setPattern` at most once per animation frame. "Save as MIDI…" writes it with `dc::writeMidiGroove`; the groove panel marks unsaved changes and asks before another groove replaces them.
   - Humanize: two sliders (timing up to ±20 ms, velocity up to ±20 %), applied live. The deviation is a hash of the loop pass and the hit, so it differs per pass but not per block size. Early hits come from a look-ahead with a fixed-size queue on the audio thread.
   - Limits: 64 bars and 20 000 hits per groove, in the editor and in the MIDI reader.
+- **M4 groove library** (in a draft PR, waiting for the check by ear):
+  - 152 shipped grooves in `grooves/`: 52 metal grooves written in a text format (`grooves/metal/*.groove`) and 100 rock and punk clips cut from the Magenta Groove MIDI Dataset (CC BY 4.0, credit in `grooves/ATTRIBUTION.md` and in the app). Beats are 4-bar loops, fills 1 bar; the Magenta notes are mapped to the twelve pads and the timing is unchanged.
+  - `GrooveTool` (`engine/tools/`) rebuilds `grooves/midi/` and `grooves/library.json` from the `.groove` files and `grooves/magenta/curation.json`; a Catch2 test checks that the committed files match their sources. The app embeds them as binary data.
+  - Library browser: search, filters for style, part, time signature and source, preview in the current tempo (the editor's pattern comes back afterwards; Escape stops), **Use** with a confirmation for unsaved changes.
+  - My grooves: "Import MIDI…" checks and copies files into `Grooves/` next to the settings file, filed under a style and part; imported grooves can be renamed and removed. The last library groove loads again on the next start.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -77,7 +82,16 @@ Kits are never committed: put them in `kits/`, which git ignores. Two free kits 
 
 ### Test grooves
 
-Any MIDI file with GM drum notes works. Like kits, grooves for testing go in `kits/` (for example `kits/grooves/`), so they are never committed. Grooves from DAW exports or the Magenta Groove MIDI Dataset load as well; the Magenta note map comes with the groove library in M4.
+Any MIDI file with GM drum notes works. Like kits, grooves for testing go in `kits/` (for example `kits/grooves/`), so they are never committed. The Magenta dataset zip for `GrooveTool` goes in `kits/magenta/` (see `grooves/ATTRIBUTION.md`).
+
+### Shipped grooves
+
+After changing a `.groove` file or the curation list, rebuild the generated files and commit them with the source:
+
+```sh
+cmake --build build/debug --target GrooveTool
+build/debug/engine/tools/GrooveTool grooves kits/magenta/groove-v1.0.0-midionly.zip
+```
 
 ### Tests and checks
 
@@ -102,7 +116,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M1 Make sound | done: `docs/PLAN_M1.md` |
 | M2 Sequencer core | done: `docs/PLAN_M2.md` |
 | M3 Pattern editor | done: `docs/PLAN_M3.md` |
-| M4 Groove library | planned: `docs/PLAN_M4.md` |
+| M4 Groove library | in review: `docs/PLAN_M4.md` |
 | M5 Song arranger | not started |
 | M6 Mixer, export, projects | not started |
 | M7 Release | not started |
@@ -119,3 +133,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - Unsaved pattern changes are lost when the app quits; the warning on quit comes with projects in M6.
 - The pattern grid does not scroll along with the playhead yet.
 - With humanize on and loop off, a last hit humanized past the end of the groove is cut off with the transport.
+- The metal grooves and the Magenta selection have not been checked by ear yet. The Magenta clips were picked by a script (steady bars, no fills inside a loop); some may still sound odd as loops.
+- Only four rock bridges and six punk beats could be cut: the dataset has few half-time and punk beats in 4/4.
+- Magenta files imported directly with "Import MIDI…" keep their Roland notes (for example 22 and 26 for the hi-hat edges), so some hits have no pad. The note map applies only to the shipped clips.
+- A Magenta hit up to a 32nd note before a clip's first downbeat is moved onto the downbeat, so a pushed first beat loses its push.

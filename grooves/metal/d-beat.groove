@@ -1,0 +1,11 @@
+# Boom, chak, ka-boom, chak.
+name: D-beat
+style: Metal
+part: Verse
+bpm: 180
+time: 4/4
+grid: 1/16
+
+hihat x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare .... X... .... X... | .... X... .... X...
+kick  x... ..x. x... .... | x... ..x. x... ....

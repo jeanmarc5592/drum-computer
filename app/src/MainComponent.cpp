@@ -6,6 +6,7 @@
 #include <dc/engine/sequencer/MidiGrooveWriter.h>
 
 #include <span>
+#include <utility>
 
 namespace dc::app
 {
@@ -62,7 +63,9 @@ namespace dc::app
         if (const auto lastKit = settings.kitFile(); lastKit.existsAsFile())
             startLoadingKit (lastKit);
 
-        if (const auto lastGroove = settings.grooveFile(); lastGroove != juce::File())
+        if (const auto lastLibraryGroove = settings.grooveLibraryId(); ! lastLibraryGroove.empty())
+            static_cast<void> (useLibraryGroove (lastLibraryGroove, true));
+        else if (const auto lastGroove = settings.grooveFile(); lastGroove != juce::File())
             loadGroove (lastGroove);
     }
 
@@ -106,6 +109,18 @@ namespace dc::app
                                  { handleSetPattern (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::saveGroove, [this] (const juce::Array<juce::var>&, const auto& complete)
                                  { handleSaveGroove (complete); })
+            .withNativeFunction (bridge::nativeFunctions::previewGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handlePreviewGroove (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::stopPreview, [this] (const juce::Array<juce::var>&, const auto& complete)
+                                 { handleStopPreview (complete); })
+            .withNativeFunction (bridge::nativeFunctions::useGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleUseGroove (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::importGrooves, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleImportGrooves (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::renameGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleRenameGroove (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::removeGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleRemoveGroove (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -135,6 +150,8 @@ namespace dc::app
         emitGrooveState();
         emitTransportState();
         emitPlayhead (engine.playPosition());
+        emitGrooveLibrary();
+        emitLibraryPreview();
     }
 
     void MainComponent::handleChooseKit (const Completion& complete)
@@ -292,6 +309,13 @@ namespace dc::app
 
         saveTransportPreferences();
 
+        // Stopping during a preview ends it: the pattern comes back, and the stop below applies.
+        if (update.playing == std::optional { false } && ! previewId.empty())
+        {
+            previewStartedTransport = false;
+            endPreview();
+        }
+
         // Settings first, so a count-in switched on in the same update applies to this start.
         if (update.playing.has_value() && ! (*update.playing ? engine.play() : engine.stop()))
         {
@@ -344,6 +368,7 @@ namespace dc::app
         }
 
         // Tempo and time signature start from the file; the user changes them freely afterwards.
+        forgetPreview();
         static_cast<void> (engine.setTempo (result.groove->bpm));
         static_cast<void> (engine.setTimeSignature (result.groove->timeSignature));
         usePattern (std::move (*result.groove), false);
@@ -382,6 +407,13 @@ namespace dc::app
         }
 
         // The UI owns the pattern while editing, so no grooveState goes back (docs/PLAN_M3.md).
+        // An edit ends a preview: the edited pattern plays again.
+        if (! previewId.empty())
+        {
+            pattern = *parsed.groove;
+            endPreview();
+        }
+
         usePattern (std::move (*parsed.groove), true);
         complete (makeObject ({ { "ok", true } }));
     }
@@ -434,6 +466,231 @@ namespace dc::app
         settings.setGrooveFile (target);
         emitGrooveState();
         return {};
+    }
+
+    void MainComponent::handlePreviewGroove (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto id = bridge::parseGrooveIdArgs (args);
+
+        if (! id.has_value())
+        {
+            complete (failure ("previewGroove expects a groove id"));
+            return;
+        }
+
+        auto read = library.read (*id);
+
+        if (! read.groove.has_value())
+        {
+            complete (failure (read.error.value_or ("the groove cannot be read")));
+            return;
+        }
+
+        const auto starting = previewId.empty();
+
+        if (starting)
+        {
+            timeSignatureBeforePreview = engine.transportSettings().timeSignature;
+            previewStartedTransport = ! engine.playPosition().playing;
+            previewSawPlaying = false;
+        }
+
+        // The preview keeps the current tempo; the time signature follows the groove.
+        static_cast<void> (engine.setTimeSignature (read.groove->timeSignature));
+        engine.setGroove (std::make_unique<Groove> (std::move (*read.groove)));
+        previewId = *id;
+
+        if (starting && previewStartedTransport && ! engine.play())
+        {
+            previewStartedTransport = false;
+            endPreview();
+            complete (failure ("too many transport commands at once"));
+            return;
+        }
+
+        complete (makeObject ({ { "ok", true } }));
+        emitLibraryPreview();
+        emitTransportState();
+    }
+
+    void MainComponent::handleStopPreview (const Completion& complete)
+    {
+        endPreview();
+        complete (makeObject ({ { "ok", true } }));
+    }
+
+    void MainComponent::handleUseGroove (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto id = bridge::parseGrooveIdArgs (args);
+
+        if (! id.has_value())
+        {
+            complete (failure ("useGroove expects a groove id"));
+            return;
+        }
+
+        const auto error = useLibraryGroove (*id, false);
+        complete (error.empty() ? makeObject ({ { "ok", true } }) : failure (error));
+    }
+
+    std::string MainComponent::useLibraryGroove (const std::string& id, bool tempoFromGroove)
+    {
+        auto read = library.read (id);
+
+        if (! read.groove.has_value())
+            return read.error.value_or ("the groove cannot be read");
+
+        // Playback goes on with the chosen groove, so a preview simply becomes the pattern.
+        forgetPreview();
+
+        if (tempoFromGroove)
+            static_cast<void> (engine.setTempo (read.groove->bpm));
+
+        static_cast<void> (engine.setTimeSignature (read.groove->timeSignature));
+        usePattern (std::move (*read.groove), false);
+        grooveState.warnings = std::move (read.warnings);
+        settings.setGrooveLibraryId (id);
+
+        emitGrooveState();
+        emitTransportState();
+        return {};
+    }
+
+    void MainComponent::handleImportGrooves (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto request = bridge::parseImportGroovesArgs (args);
+
+        if (! request.has_value())
+        {
+            complete (failure ("importGrooves expects an object with style and part"));
+            return;
+        }
+
+        if (const auto problem = GrooveLibrary::checkImportCategory (request->style, request->part))
+        {
+            complete (failure (*problem));
+            return;
+        }
+
+        if (importChooser != nullptr)
+        {
+            complete (failure ("a file dialog is already open"));
+            return;
+        }
+
+        const auto startFolder = settings.grooveFile().getParentDirectory();
+        importChooser = std::make_unique<juce::FileChooser> ("Import MIDI grooves", startFolder, "*.mid;*.midi");
+
+        constexpr auto chooserFlags = static_cast<int> (static_cast<unsigned> (juce::FileBrowserComponent::openMode)
+                                                        | static_cast<unsigned> (juce::FileBrowserComponent::canSelectFiles)
+                                                        | static_cast<unsigned> (juce::FileBrowserComponent::canSelectMultipleItems));
+        importChooser->launchAsync (chooserFlags, [this, complete, request = *request] (const juce::FileChooser& chooser)
+                                    {
+            const auto files = chooser.getResults();
+            juce::Array<juce::var> errors;
+            int imported = 0;
+
+            for (const auto& file : files)
+            {
+                const auto result = library.importFile (file, request.style, request.part);
+
+                if (result.entry.has_value())
+                    ++imported;
+                else
+                    errors.add (juce::String (result.error.value_or ("the file cannot be imported")));
+            }
+
+            complete (makeObject ({ { "ok", true }, { "cancelled", files.isEmpty() }, { "imported", imported }, { "errors", errors } }));
+
+            if (imported > 0)
+                emitGrooveLibrary();
+
+            importChooser.reset(); });
+    }
+
+    void MainComponent::handleRenameGroove (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto request = bridge::parseRenameGrooveArgs (args);
+
+        if (! request.has_value())
+        {
+            complete (failure ("renameGroove expects an object with id and name"));
+            return;
+        }
+
+        if (const auto error = library.rename (request->id, request->name))
+        {
+            complete (failure (*error));
+            return;
+        }
+
+        complete (makeObject ({ { "ok", true } }));
+        emitGrooveLibrary();
+    }
+
+    void MainComponent::handleRemoveGroove (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto id = bridge::parseGrooveIdArgs (args);
+
+        if (! id.has_value())
+        {
+            complete (failure ("removeGroove expects a groove id"));
+            return;
+        }
+
+        if (previewId == *id)
+            endPreview();
+
+        if (const auto error = library.remove (*id))
+        {
+            complete (failure (*error));
+            return;
+        }
+
+        // The pattern stays in the editor, but it no longer loads on the next start.
+        if (settings.grooveLibraryId() == *id)
+            settings.setGrooveLibraryId ({});
+
+        complete (makeObject ({ { "ok", true } }));
+        emitGrooveLibrary();
+    }
+
+    void MainComponent::endPreview()
+    {
+        if (previewId.empty())
+            return;
+
+        previewId.clear();
+        static_cast<void> (engine.setTimeSignature (timeSignatureBeforePreview));
+        engine.setGroove (pattern.has_value() ? std::make_unique<Groove> (*pattern) : nullptr);
+
+        if (std::exchange (previewStartedTransport, false))
+            static_cast<void> (engine.stop());
+
+        emitLibraryPreview();
+        emitTransportState();
+    }
+
+    void MainComponent::forgetPreview()
+    {
+        if (previewId.empty())
+            return;
+
+        previewId.clear();
+        previewStartedTransport = false;
+        emitLibraryPreview();
+    }
+
+    void MainComponent::emitGrooveLibrary()
+    {
+        if (uiReady)
+            browser.emitEventIfBrowserIsVisible (bridge::events::grooveLibrary, bridge::grooveLibraryToVar (library.entries(), library.problems()));
+    }
+
+    void MainComponent::emitLibraryPreview()
+    {
+        if (uiReady)
+            browser.emitEventIfBrowserIsVisible (bridge::events::libraryPreview, bridge::libraryPreviewToVar (previewId));
     }
 
     void MainComponent::restoreTransport()
@@ -504,6 +761,18 @@ namespace dc::app
 
         if (position.playing != lastPlayingSent || position.countingIn != lastCountingInSent)
             emitTransportState();
+
+        // A preview ends when playback stops by itself (the end of the groove with loop off).
+        if (! previewId.empty())
+        {
+            if (position.playing)
+                previewSawPlaying = true;
+            else if (previewSawPlaying)
+            {
+                previewStartedTransport = false;
+                endPreview();
+            }
+        }
 
         // While playing, every tick moves the editor's playhead line; stopped, only changes count.
         if (position.playing || position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn

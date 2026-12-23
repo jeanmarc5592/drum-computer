@@ -1,0 +1,10 @@
+name: Gallop (crash)
+style: Metal
+part: Chorus
+bpm: 180
+time: 4/4
+grid: 1/16
+
+crash1 x... x... x... x... | x... x... x... x...
+snare  .... X... .... X... | .... X... .... X...
+kick   x.xx x.xx x.xx x.xx | x.xx x.xx x.xx x.xx

@@ -3,8 +3,12 @@ import {
   isChooseGrooveResult,
   isChooseKitResult,
   isEngineInfo,
+  isGrooveLibrary,
   isGrooveState,
+  isImportGroovesResult,
   isKitState,
+  isLibraryActionResult,
+  isLibraryPreview,
   isPingResult,
   isPlayhead,
   isSaveGrooveResult,
@@ -230,5 +234,71 @@ describe('isSaveGrooveResult', () => {
 
   it.each([null, { ok: true }, { ok: false }])('rejects %j', (value) => {
     expect(isSaveGrooveResult(value)).toBe(false);
+  });
+});
+
+const libraryGroove = {
+  id: 'rock-verse-01',
+  name: 'Rock verse 1',
+  style: 'Rock',
+  part: 'Verse',
+  bpm: 120,
+  timeSignature: { numerator: 4, denominator: 4 },
+  bars: 4,
+  source: 'magenta',
+};
+
+describe('isGrooveLibrary', () => {
+  it('accepts a library with grooves and problems', () => {
+    expect(isGrooveLibrary({ grooves: [libraryGroove], problems: ['My grooves: broken'] })).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    null,
+    { grooves: [] },
+    { grooves: [{ ...libraryGroove, source: 'web' }], problems: [] },
+    { grooves: [{ ...libraryGroove, bpm: '120' }], problems: [] },
+    { grooves: [{ ...libraryGroove, timeSignature: '4/4' }], problems: [] },
+  ])('rejects %j', (value) => {
+    expect(isGrooveLibrary(value)).toBe(false);
+  });
+});
+
+describe('isLibraryPreview', () => {
+  it.each([{ id: 'blast' }, { id: '' }])('accepts %j', (value) => {
+    expect(isLibraryPreview(value)).toBe(true);
+  });
+
+  it.each([null, {}, { id: 3 }])('rejects %j', (value) => {
+    expect(isLibraryPreview(value)).toBe(false);
+  });
+});
+
+describe('isImportGroovesResult', () => {
+  it.each([
+    { ok: true, cancelled: false, imported: 2, errors: ['bad.mid: not a groove'] },
+    { ok: true, cancelled: true, imported: 0, errors: [] },
+    { ok: false, error: 'a file dialog is already open' },
+  ])('accepts %j', (value) => {
+    expect(isImportGroovesResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true, cancelled: false }, { ok: true, cancelled: false, imported: 1 }])(
+    'rejects %j',
+    (value) => {
+      expect(isImportGroovesResult(value)).toBe(false);
+    },
+  );
+});
+
+describe('isLibraryActionResult', () => {
+  it.each([{ ok: true }, { ok: false, error: 'unknown groove' }])('accepts %j', (value) => {
+    expect(isLibraryActionResult(value)).toBe(true);
+  });
+
+  it.each([null, {}, { ok: false }])('rejects %j', (value) => {
+    expect(isLibraryActionResult(value)).toBe(false);
   });
 });

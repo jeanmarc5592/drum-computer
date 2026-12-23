@@ -2,6 +2,7 @@
 
 // C++ mirror of the bridge message types in ui/src/bridge/messages.ts. Keep both in sync.
 
+#include <dc/engine/library/GrooveIndex.h>
 #include <dc/engine/sampler/Kit.h>
 #include <dc/engine/sequencer/Groove.h>
 #include <dc/engine/sequencer/Sequencer.h>
@@ -25,6 +26,12 @@ namespace dc::bridge
         inline constexpr const char* updateTransport = "updateTransport";
         inline constexpr const char* setPattern = "setPattern";
         inline constexpr const char* saveGroove = "saveGroove";
+        inline constexpr const char* previewGroove = "previewGroove";
+        inline constexpr const char* stopPreview = "stopPreview";
+        inline constexpr const char* useGroove = "useGroove";
+        inline constexpr const char* importGrooves = "importGrooves";
+        inline constexpr const char* renameGroove = "renameGroove";
+        inline constexpr const char* removeGroove = "removeGroove";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -34,6 +41,8 @@ namespace dc::bridge
         inline constexpr const char* grooveState = "grooveState";
         inline constexpr const char* transportState = "transportState";
         inline constexpr const char* playhead = "playhead";
+        inline constexpr const char* grooveLibrary = "grooveLibrary";
+        inline constexpr const char* libraryPreview = "libraryPreview";
     } // namespace events
 
     struct PadHit
@@ -153,4 +162,38 @@ namespace dc::bridge
 
     /** Every note the groove plays, once each, ascending. */
     [[nodiscard]] std::vector<int> grooveNotes (const Groove& groove);
+
+    //==============================================================================
+    // Groove library (M4)
+
+    /** Validates the argument of previewGroove, useGroove and removeGroove: exactly one string
+        that is a valid groove id. */
+    [[nodiscard]] std::optional<std::string> parseGrooveIdArgs (const juce::Array<juce::var>& args);
+
+    struct ImportRequest
+    {
+        std::string style;
+        std::string part;
+    };
+
+    /** Validates the argument of importGrooves: one object with exactly the strings style and
+        part. Their content is checked by the library. */
+    [[nodiscard]] std::optional<ImportRequest> parseImportGroovesArgs (const juce::Array<juce::var>& args);
+
+    struct RenameRequest
+    {
+        std::string id;
+        std::string name;
+    };
+
+    /** Validates the argument of renameGroove: one object with exactly a valid id and a name
+        string. The name's content is checked by the library. */
+    [[nodiscard]] std::optional<RenameRequest> parseRenameGrooveArgs (const juce::Array<juce::var>& args);
+
+    /** The grooveLibrary event: every entry without its file and origin, and the problems found
+        while loading the indexes. */
+    [[nodiscard]] juce::var grooveLibraryToVar (const std::vector<LibraryEntry>& entries, const std::vector<std::string>& problems);
+
+    /** The libraryPreview event: the id of the groove being previewed, or an empty string. */
+    [[nodiscard]] juce::var libraryPreviewToVar (const std::string& previewId);
 } // namespace dc::bridge

@@ -12,6 +12,12 @@ export const nativeFunctions = {
   updateTransport: 'updateTransport',
   setPattern: 'setPattern',
   saveGroove: 'saveGroove',
+  previewGroove: 'previewGroove',
+  stopPreview: 'stopPreview',
+  useGroove: 'useGroove',
+  importGrooves: 'importGrooves',
+  renameGroove: 'renameGroove',
+  removeGroove: 'removeGroove',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -21,6 +27,8 @@ export const engineEvents = {
   grooveState: 'grooveState',
   transportState: 'transportState',
   playhead: 'playhead',
+  grooveLibrary: 'grooveLibrary',
+  libraryPreview: 'libraryPreview',
 } as const;
 
 export type PingResult = { ok: true; reply: string; echo: string } | { ok: false; error: string };
@@ -134,6 +142,62 @@ export type UpdateTransportResult = { ok: true } | { ok: false; error: string };
 export type SetPatternResult = { ok: true } | { ok: false; error: string };
 
 export type SaveGrooveResult = { ok: true; cancelled: boolean } | { ok: false; error: string };
+
+export type GrooveSource = 'own' | 'magenta' | 'user';
+
+/** One groove of the library (docs/PLAN_M4.md). */
+export interface LibraryGroove {
+  id: string;
+  name: string;
+  style: string;
+  part: string;
+  /** The groove's own tempo; previews play in the current tempo. */
+  bpm: number;
+  timeSignature: TimeSignature;
+  bars: number;
+  source: GrooveSource;
+}
+
+/** The grooveLibrary event: shipped grooves first, then My grooves. */
+export interface GrooveLibrary {
+  grooves: LibraryGroove[];
+  /** Problems found while loading the indexes; at most 50, plus one line that counts the rest. */
+  problems: string[];
+}
+
+/** The libraryPreview event: the groove being previewed, or an empty id. */
+export interface LibraryPreview {
+  id: string;
+}
+
+/** The argument of importGrooves. */
+export interface ImportRequest {
+  style: string;
+  part: string;
+}
+
+export type ImportGroovesResult =
+  | { ok: true; cancelled: boolean; imported: number; errors: string[] }
+  | { ok: false; error: string };
+
+export type LibraryActionResult = { ok: true } | { ok: false; error: string };
+
+/** The song parts a groove can be filed under, in song order. */
+export const songParts = [
+  'Intro',
+  'Verse',
+  'Chorus',
+  'Bridge',
+  'Breakdown',
+  'Fill',
+  'Ending',
+] as const;
+
+/** Limits the engine enforces for library names (docs/PLAN_M4.md). */
+export const libraryLimits = {
+  maxStyleLength: 40,
+  maxNameLength: 100,
+} as const;
 
 /** Limits the engine enforces for one pattern (docs/PLAN_M3.md). */
 export const patternLimits = {
@@ -290,4 +354,48 @@ export function isSetPatternResult(value: unknown): value is SetPatternResult {
 
 export function isSaveGrooveResult(value: unknown): value is SaveGrooveResult {
   return isChooseKitResult(value);
+}
+
+const grooveSources: readonly string[] = ['own', 'magenta', 'user'] satisfies GrooveSource[];
+
+function isLibraryGroove(value: unknown): value is LibraryGroove {
+  return (
+    isRecord(value) &&
+    isString(value['id']) &&
+    isString(value['name']) &&
+    isString(value['style']) &&
+    isString(value['part']) &&
+    isNumber(value['bpm']) &&
+    isTimeSignature(value['timeSignature']) &&
+    isNumber(value['bars']) &&
+    typeof value['source'] === 'string' &&
+    grooveSources.includes(value['source'])
+  );
+}
+
+export function isGrooveLibrary(value: unknown): value is GrooveLibrary {
+  return (
+    isRecord(value) &&
+    isArrayOf(value['grooves'], isLibraryGroove) &&
+    isArrayOf(value['problems'], isString)
+  );
+}
+
+export function isLibraryPreview(value: unknown): value is LibraryPreview {
+  return isRecord(value) && isString(value['id']);
+}
+
+export function isImportGroovesResult(value: unknown): value is ImportGroovesResult {
+  if (!isRecord(value)) return false;
+  if (value['ok'] === true)
+    return (
+      isBoolean(value['cancelled']) &&
+      isNumber(value['imported']) &&
+      isArrayOf(value['errors'], isString)
+    );
+  return value['ok'] === false && isString(value['error']);
+}
+
+export function isLibraryActionResult(value: unknown): value is LibraryActionResult {
+  return isOkOrError(value);
 }

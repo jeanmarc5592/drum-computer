@@ -14,6 +14,8 @@ export function PatternEditor() {
   const pattern = useAppStore((state) => state.pattern);
   const stepTicks = useAppStore((state) => state.resolutionTicks);
   const playhead = useAppStore((state) => state.playhead);
+  // During a library preview another groove plays, so the editor shows no playhead.
+  const previewing = useAppStore((state) => state.previewId !== '');
   const availableNotes = useAppStore((state) => state.kit.availableNotes);
   const syncError = useAppStore((state) => state.patternSyncError);
   const [cursor, setCursor] = useState<Cell>({ row: 0, step: 0 });
@@ -94,7 +96,7 @@ export function PatternEditor() {
               stepTicks={stepTicks}
               range={range}
               cursor={safeCursor}
-              playhead={playhead}
+              playhead={previewing ? { ...playhead, playing: false } : playhead}
               availableNotes={availableNotes}
               onToggle={(cell) => {
                 const row = rows[cell.row];

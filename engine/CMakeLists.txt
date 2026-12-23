@@ -8,6 +8,11 @@ add_library (dc::engine ALIAS engine)
 target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/bridge/BridgeMessages.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/DrumEngine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/library/GrooveIndex.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/library/GrooveLibrary.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/library/GrooveText.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/library/MagentaClip.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/library/ShippedGrooves.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/MusicalTime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Groove.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Metronome.cpp"
@@ -34,3 +39,8 @@ target_link_libraries (engine INTERFACE
 
 # Consumers compile the engine sources, so they need C++20 too.
 target_compile_features (engine INTERFACE cxx_std_20)
+
+# Command-line tools that maintain repository content; they use the engine but ship with nothing.
+if (DC_BUILD_TOOLS)
+    add_subdirectory (tools)
+endif()

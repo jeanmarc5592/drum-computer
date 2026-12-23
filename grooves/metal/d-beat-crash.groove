@@ -1,0 +1,10 @@
+name: D-beat (crash)
+style: Metal
+part: Chorus
+bpm: 190
+time: 4/4
+grid: 1/16
+
+crash1 x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x.
+snare  .... X... .... X... | .... X... .... X...
+kick   x... ..x. x... .... | x... ..x. x... ....
