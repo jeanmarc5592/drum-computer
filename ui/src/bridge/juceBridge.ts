@@ -15,6 +15,7 @@ import {
   isPlayhead,
   isSaveGrooveResult,
   isSetPatternResult,
+  isSongActionResult,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -51,10 +52,19 @@ export function createJuceBridge(): Bridge {
   const importGrooves = getNativeFunction(nativeFunctions.importGrooves);
   const renameGroove = getNativeFunction(nativeFunctions.renameGroove);
   const removeGroove = getNativeFunction(nativeFunctions.removeGroove);
+  const setSong = getNativeFunction(nativeFunctions.setSong);
+  const setPlaySource = getNativeFunction(nativeFunctions.setPlaySource);
+  const setSongPosition = getNativeFunction(nativeFunctions.setSongPosition);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
     if (!isLibraryActionResult(result)) throw new Error(`Unexpected ${name} reply from the engine`);
+    return result;
+  };
+
+  const songAction = async (name: string, reply: unknown) => {
+    const result = await reply;
+    if (!isSongActionResult(result)) throw new Error(`Unexpected ${name} reply from the engine`);
     return result;
   };
 
@@ -167,6 +177,18 @@ export function createJuceBridge(): Bridge {
 
     onLibraryPreview(listener) {
       return listen(engineEvents.libraryPreview, isLibraryPreview, listener);
+    },
+
+    setSong(song) {
+      return songAction('setSong', setSong(song));
+    },
+
+    setPlaySource(source) {
+      return songAction('setPlaySource', setPlaySource(source));
+    },
+
+    setSongPosition(bar) {
+      return songAction('setSongPosition', setSongPosition(bar));
     },
   };
 }

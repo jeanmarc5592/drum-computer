@@ -12,6 +12,9 @@ import type {
   Pattern,
   PingResult,
   Playhead,
+  PlaySource,
+  EngineSong,
+  SongActionResult,
   SaveGrooveResult,
   SetPatternResult,
   TransportState,
@@ -44,4 +47,7 @@ export interface Bridge {
   removeGroove(id: string): Promise<LibraryActionResult>;
   onGrooveLibrary(listener: (library: GrooveLibrary) => void): () => void;
   onLibraryPreview(listener: (preview: LibraryPreview) => void): () => void;
+  setSong(song: EngineSong): Promise<SongActionResult>;
+  setPlaySource(source: PlaySource): Promise<SongActionResult>;
+  setSongPosition(bar: number): Promise<SongActionResult>;
 }

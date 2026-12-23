@@ -18,6 +18,9 @@ export const nativeFunctions = {
   importGrooves: 'importGrooves',
   renameGroove: 'renameGroove',
   removeGroove: 'removeGroove',
+  setSong: 'setSong',
+  setPlaySource: 'setPlaySource',
+  setSongPosition: 'setSongPosition',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -111,14 +114,23 @@ export interface TransportState {
   humanizeVelocity: number;
 }
 
-/** Zero-based bar (within the groove) and beat; sent 30 times a second while playing. */
+/** A hit the engine played, for the pads to light up. */
+export interface PlayedHit {
+  note: number;
+  velocity: number;
+}
+
+/** Zero-based bar (within the groove, or of the song) and beat; sent 30 times a second while
+    playing. */
 export interface Playhead {
   playing: boolean;
   countingIn: boolean;
   bar: number;
   beat: number;
-  /** Position within the groove's loop pass; negative during the count-in. */
+  /** Position within the groove's loop pass or the song; negative during the count-in. */
   tick: number;
+  /** The hits played since the last event. */
+  hits?: PlayedHit[];
 }
 
 /** The argument of setPattern: the whole pattern the editor shows. */
@@ -182,6 +194,42 @@ export type ImportGroovesResult =
 
 export type LibraryActionResult = { ok: true } | { ok: false; error: string };
 
+/** What Play plays: the editor's pattern or the arranger's song (docs/PLAN_M5.md). */
+export type PlaySource = 'pattern' | 'song';
+
+/** A clip as the engine plays it: its own copy of a groove, looped until lengthBars is full. */
+export interface EngineClip {
+  /** Zero-based. */
+  startBar: number;
+  lengthBars: number;
+  groove: Pattern;
+  /** Replaces the clip's last bars. */
+  fill: Pattern | null;
+  crashOnDownbeat: boolean;
+}
+
+export interface TempoChange {
+  /** Zero-based. */
+  bar: number;
+  bpm: number;
+}
+
+/** Bars from startBar up to, not including, endBar. */
+export interface BarRange {
+  startBar: number;
+  endBar: number;
+}
+
+/** The argument of setSong: what the engine needs to play the song. Clips are sorted and never
+    overlap; tempo changes are sorted, one per bar at most, and the first is at bar 0. */
+export interface EngineSong {
+  clips: EngineClip[];
+  tempoChanges: TempoChange[];
+  loopRange: BarRange | null;
+}
+
+export type SongActionResult = { ok: true } | { ok: false; error: string };
+
 /** The song parts a groove can be filed under, in song order. */
 export const songParts = [
   'Intro',
@@ -204,6 +252,14 @@ export const patternLimits = {
   maxBars: 64,
   maxHits: 20000,
   ticksPerQuarterNote: 960,
+} as const;
+
+/** Limits the engine enforces for one song (docs/PLAN_M5.md). */
+export const songLimits = {
+  maxBars: 1000,
+  maxClipBars: 256,
+  maxHits: 400000,
+  maxTempoChanges: 500,
 } as const;
 
 /** Ranges the engine accepts (see docs/PLAN_M2.md). */
@@ -329,6 +385,10 @@ export function isTransportState(value: unknown): value is TransportState {
   );
 }
 
+function isPlayedHit(value: unknown): value is PlayedHit {
+  return isRecord(value) && isNumber(value['note']) && isNumber(value['velocity']);
+}
+
 export function isPlayhead(value: unknown): value is Playhead {
   return (
     isRecord(value) &&
@@ -336,8 +396,13 @@ export function isPlayhead(value: unknown): value is Playhead {
     isBoolean(value['countingIn']) &&
     isNumber(value['bar']) &&
     isNumber(value['beat']) &&
-    isNumber(value['tick'])
+    isNumber(value['tick']) &&
+    (value['hits'] === undefined || isArrayOf(value['hits'], isPlayedHit))
   );
+}
+
+export function isSongActionResult(value: unknown): value is SongActionResult {
+  return isOkOrError(value);
 }
 
 export function isChooseGrooveResult(value: unknown): value is ChooseGrooveResult {
