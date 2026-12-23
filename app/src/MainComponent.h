@@ -58,6 +58,7 @@ namespace dc::app
         bool previewStartedTransport = false; // the preview started playback, so its end stops it
         bool previewSawPlaying = false; // the transport ran during the preview, so a stop ends it
         TimeSignature timeSignatureBeforePreview;
+        PlaySource sourceBeforePreview = PlaySource::pattern; // a preview plays as a pattern, even in the arranger
         PlayPosition lastPlayhead;
         bool lastPlayingSent = false;
         bool lastCountingInSent = false;
@@ -81,6 +82,9 @@ namespace dc::app
         void handleImportGrooves (const juce::Array<juce::var>& args, const Completion& complete);
         void handleRenameGroove (const juce::Array<juce::var>& args, const Completion& complete);
         void handleRemoveGroove (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetSong (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetPlaySource (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetSongPosition (const juce::Array<juce::var>& args, const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
@@ -99,7 +103,7 @@ namespace dc::app
         void saveTransportPreferences();
         void emitGrooveState();
         void emitTransportState();
-        void emitPlayhead (const PlayPosition& position);
+        void emitPlayhead (const PlayPosition& position, const std::vector<PlayedHit>& hits);
 
         void timerCallback() override;
 
