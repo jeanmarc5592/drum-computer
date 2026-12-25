@@ -3,13 +3,17 @@
 #include "AppSettings.h"
 #include "AudioHost.h"
 #include "BackgroundKitLoader.h"
+#include "ExportJob.h"
+
 #include "ShippedGrooveData.h"
+#include <dc/engine/export/MidiExport.h>
 
 #include <dc/engine/DrumEngine.h>
 #include <dc/engine/bridge/BridgeMessages.h>
 #include <dc/engine/library/GrooveLibrary.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -51,6 +55,10 @@ namespace dc::app
         std::unique_ptr<juce::FileChooser> grooveChooser;
         std::unique_ptr<juce::FileChooser> saveChooser;
         std::unique_ptr<juce::FileChooser> importChooser;
+        std::unique_ptr<juce::FileChooser> exportChooser;
+        std::function<void (const juce::File&)> exportChosen; // what to do with the file exportChooser picks
+        std::unique_ptr<ExportJob> exportJob;
+        double lastExportProgressSent = -1.0;
         std::optional<Groove> pattern; // the editor's groove, kept for saving and to come back after a preview
 
         // Preview (docs/PLAN_M4.md): a library groove plays in place of the pattern until it ends.
@@ -89,6 +97,9 @@ namespace dc::app
         void handleSetSongPosition (const juce::Array<juce::var>& args, const Completion& complete);
         void handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetMixer (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleExportAudio (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleCancelExport (const Completion& complete);
+        void handleExportMidi (const juce::Array<juce::var>& args, const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
@@ -109,6 +120,10 @@ namespace dc::app
         void emitTransportState();
         void emitPlayhead (const PlayPosition& position, const std::vector<PlayedHit>& hits);
         void emitMeters();
+        void pollExport();
+        [[nodiscard]] static bridge::ExportResult writeMidiExport (const juce::File& file, const Arrangement& music, std::optional<BarRange> range, MidiHumanize humanize, const std::string& name);
+        [[nodiscard]] std::string exportName (const bridge::ExportSource& source) const;
+        void chooseExportFile (const juce::String& title, const juce::String& extension, const bridge::ExportSource& source, std::function<void (const juce::File&)> chosen);
 
         void timerCallback() override;
 

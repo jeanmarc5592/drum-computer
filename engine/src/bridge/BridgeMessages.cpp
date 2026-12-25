@@ -731,4 +731,119 @@ namespace dc::bridge
         object->setProperty ("limiterGain", meters.limiterGain);
         return juce::var { object.get() };
     }
+
+    namespace
+    {
+        bool isWhole (const juce::var& value) noexcept
+        {
+            return (value.isInt() || value.isInt64() || value.isDouble()) && std::isfinite (static_cast<double> (value))
+                   && std::floor (static_cast<double> (value)) == static_cast<double> (value);
+        }
+
+        bool hasKeys (const juce::var& value, std::initializer_list<const char*> keys)
+        {
+            const auto* const object = value.getDynamicObject();
+
+            if (object == nullptr || object->getProperties().size() != static_cast<int> (keys.size()))
+                return false;
+
+            return std::ranges::all_of (keys, [object] (const char* key)
+                                        { return object->hasProperty (key); });
+        }
+
+        std::optional<ExportSource> parseExportSource (const juce::var& object)
+        {
+            ExportSource source;
+            const auto& kind = object["source"];
+
+            if (! kind.isString() || (kind.toString() != "song" && kind.toString() != "pattern"))
+                return std::nullopt;
+
+            source.song = kind.toString() == "song";
+
+            if (const auto& range = object["range"]; ! range.isVoid() && range != juce::var())
+            {
+                if (! hasKeys (range, { "startBar", "endBar" }) || ! isWhole (range["startBar"]) || ! isWhole (range["endBar"]))
+                    return std::nullopt;
+
+                const auto start = static_cast<std::int64_t> (static_cast<double> (range["startBar"]));
+                const auto end = static_cast<std::int64_t> (static_cast<double> (range["endBar"]));
+
+                if (start < 0 || end <= start || end > maxSongBars)
+                    return std::nullopt;
+
+                source.range = BarRange { .startBar = start, .endBar = end };
+            }
+
+            const auto& repeats = object["repeats"];
+
+            if (! isWhole (repeats) || static_cast<double> (repeats) < 1.0 || static_cast<double> (repeats) > maxExportRepeats)
+                return std::nullopt;
+
+            source.repeats = static_cast<int> (static_cast<double> (repeats));
+            return source;
+        }
+    } // namespace
+
+    std::optional<ExportAudioRequest> parseExportAudioArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || ! hasKeys (args[0], { "source", "range", "repeats", "sampleRate", "bitDepth" }))
+            return std::nullopt;
+
+        const auto& object = args[0];
+        auto source = parseExportSource (object);
+
+        if (! source.has_value() || ! isWhole (object["sampleRate"]) || ! isWhole (object["bitDepth"]))
+            return std::nullopt;
+
+        const auto rate = static_cast<int> (static_cast<double> (object["sampleRate"]));
+        const auto bits = static_cast<int> (static_cast<double> (object["bitDepth"]));
+
+        if (rate != 44100 && rate != 48000 && rate != 96000)
+            return std::nullopt;
+
+        if (bits != 16 && bits != 24 && bits != 32)
+            return std::nullopt;
+
+        const auto depth = bits == 16 ? WavBitDepth::int16 : (bits == 24 ? WavBitDepth::int24 : WavBitDepth::float32);
+        return ExportAudioRequest { .source = *source, .wav = { .sampleRate = static_cast<double> (rate), .bitDepth = depth } };
+    }
+
+    std::optional<ExportMidiRequest> parseExportMidiArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || ! hasKeys (args[0], { "source", "range", "repeats", "humanize" }) || ! args[0]["humanize"].isBool())
+            return std::nullopt;
+
+        auto source = parseExportSource (args[0]);
+
+        if (! source.has_value())
+            return std::nullopt;
+
+        return ExportMidiRequest { .source = *source, .humanize = static_cast<bool> (args[0]["humanize"]) };
+    }
+
+    juce::var exportProgressToVar (double fraction)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("fraction", std::clamp (fraction, 0.0, 1.0));
+        return juce::var { object.get() };
+    }
+
+    juce::var exportResultToVar (const ExportResult& result)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("ok", result.ok);
+
+        if (result.ok)
+        {
+            object->setProperty ("cancelled", result.cancelled);
+            object->setProperty ("path", juce::String (result.path));
+        }
+        else
+        {
+            object->setProperty ("error", juce::String (result.error));
+        }
+
+        return juce::var { object.get() };
+    }
 } // namespace dc::bridge

@@ -4,6 +4,7 @@ add_executable (EngineTests
     engine/bridge/BridgeMessagesTests.cpp
     engine/bridge/LibraryMessagesTests.cpp
     engine/bridge/PatternMessagesTests.cpp
+    engine/bridge/ExportMessagesTests.cpp
     engine/bridge/MixerMessagesTests.cpp
     engine/bridge/SongMessagesTests.cpp
     engine/bridge/TransportMessagesTests.cpp
