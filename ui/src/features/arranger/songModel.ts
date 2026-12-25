@@ -82,6 +82,16 @@ function clampTempo(bpm: number): number {
   return clamp(bpm, transportLimits.minBpm, transportLimits.maxBpm);
 }
 
+/** The song with new ids for its clips and sections, so a song read from a file never shares
+    ids with clips made later. */
+export function withFreshIds(song: Song): Song {
+  return {
+    ...song,
+    clips: song.clips.map((clip) => ({ ...clip, id: makeId('clip') })),
+    sections: song.sections.map((section) => ({ ...section, id: makeId('section') })),
+  };
+}
+
 export function emptySong(bpm: number): Song {
   return {
     name: 'Untitled song',

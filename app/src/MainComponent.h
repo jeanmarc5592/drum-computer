@@ -3,13 +3,18 @@
 #include "AppSettings.h"
 #include "AudioHost.h"
 #include "BackgroundKitLoader.h"
+#include "ExportJob.h"
+#include "ProjectMenu.h"
+
 #include "ShippedGrooveData.h"
+#include <dc/engine/export/MidiExport.h>
 
 #include <dc/engine/DrumEngine.h>
 #include <dc/engine/bridge/BridgeMessages.h>
 #include <dc/engine/library/GrooveLibrary.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -27,6 +32,7 @@ namespace dc::app
     /** Hosts the React UI and exposes the C++ <-> JS bridge (native functions and events). Owns the
         engine, the audio device and kit loading. */
     class MainComponent : public juce::Component,
+                          public juce::ApplicationCommandTarget,
                           private juce::Timer
     {
     public:
@@ -34,6 +40,19 @@ namespace dc::app
         ~MainComponent() override;
 
         void resized() override;
+
+        /** The File menu, for the window to show (docs/PLAN_M6.md). */
+        [[nodiscard]] juce::MenuBarModel& menu() noexcept { return projectMenu; }
+        [[nodiscard]] juce::ApplicationCommandManager& commandManager() noexcept { return commands; }
+
+        /** Runs proceed once unsaved changes are saved or the user lets them go; does nothing
+            when the user cancels. Quit, New and Open go through here. */
+        void confirmDiscard (std::function<void()> proceed);
+
+        ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
+        void getAllCommands (juce::Array<juce::CommandID>& commandIds) override;
+        void getCommandInfo (juce::CommandID commandId, juce::ApplicationCommandInfo& result) override;
+        bool perform (const InvocationInfo& info) override;
 
     private:
         using Completion = juce::WebBrowserComponent::NativeFunctionCompletion;
@@ -51,6 +70,10 @@ namespace dc::app
         std::unique_ptr<juce::FileChooser> grooveChooser;
         std::unique_ptr<juce::FileChooser> saveChooser;
         std::unique_ptr<juce::FileChooser> importChooser;
+        std::unique_ptr<juce::FileChooser> exportChooser;
+        std::function<void (const juce::File&)> exportChosen; // what to do with the file exportChooser picks
+        std::unique_ptr<ExportJob> exportJob;
+        double lastExportProgressSent = -1.0;
         std::optional<Groove> pattern; // the editor's groove, kept for saving and to come back after a preview
 
         // Preview (docs/PLAN_M4.md): a library groove plays in place of the pattern until it ends.
@@ -63,7 +86,42 @@ namespace dc::app
         bool lastPlayingSent = false;
         bool lastCountingInSent = false;
         bool uiReady = false;
+        MixerSettings currentMixer; // as the UI last sent it; saved with the project
+        bool metersWereSounding = false; // so one silent meters event follows the last sounding one
         UiBrowser browser;
+
+        // Projects (docs/PLAN_M6.md): the app owns the file, the kit and the transport; the UI
+        // owns the song, the pattern and the mixer and sends them when asked.
+        struct AppPart
+        {
+            juce::String kitPath;
+            ProjectTransport transport;
+        };
+
+        struct PendingSave
+        {
+            std::int64_t requestId = 0;
+            juce::File file;
+            std::function<void()> then;
+        };
+
+        juce::ApplicationCommandManager commands;
+        juce::RecentlyOpenedFilesList recentProjects;
+        ProjectMenu projectMenu { commands, recentProjects, [this] (const juce::File& file)
+                                  { openRecentProject (file); } };
+        std::unique_ptr<juce::FileChooser> projectChooser;
+        juce::File projectFile; // juce::File() until the first save
+        juce::File projectKitFile; // the kit the project names, found or not
+        AppPart savedAppPart;
+        bool uiDirty = false;
+        bool lastDirtySent = false;
+        juce::String lastProjectNameSent;
+        bool confirming = false; // a "Save changes?" question is open
+        std::function<void()> afterConfirm; // what follows once the question is answered
+        std::int64_t nextProjectRequest = 1;
+        std::optional<PendingSave> pendingSave;
+        std::optional<juce::var> projectToSend; // a projectLoaded event waiting for uiReady
+        juce::ScopedMessageBox projectMessageBox; // closes with the component, so its callback never outlives it
 
         juce::WebBrowserComponent::Options createBrowserOptions();
 
@@ -86,6 +144,29 @@ namespace dc::app
         void handleSetPlaySource (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetSongPosition (const juce::Array<juce::var>& args, const Completion& complete);
         void handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetMixer (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleExportAudio (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleCancelExport (const Completion& complete);
+        void handleExportMidi (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleProvideProjectState (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetProjectDirty (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleProjectCommand (const juce::Array<juce::var>& args, const Completion& complete);
+
+        void runProjectCommand (bridge::ProjectCommand command);
+        void newProject();
+        void chooseProjectToOpen();
+        void openRecentProject (const juce::File& file);
+        void chooseProjectFile (std::function<void()> then);
+        void saveProject (const juce::File& file, std::function<void()> then);
+        [[nodiscard]] std::string writeProjectFile (const juce::File& file, const juce::var& ui);
+        [[nodiscard]] std::string openProject (const juce::File& file);
+        void rememberProject (const juce::File& file);
+        void sendLoadedProject (const juce::var& ui, const std::optional<std::string>& missingKit);
+        [[nodiscard]] AppPart appPart() const;
+        [[nodiscard]] bool projectDirty() const;
+        [[nodiscard]] juce::String projectName() const;
+        void emitProjectInfo (bool force);
+        void showProjectError (const juce::String& title, const std::string& message);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
@@ -105,6 +186,11 @@ namespace dc::app
         void emitGrooveState();
         void emitTransportState();
         void emitPlayhead (const PlayPosition& position, const std::vector<PlayedHit>& hits);
+        void emitMeters();
+        void pollExport();
+        [[nodiscard]] static bridge::ExportResult writeMidiExport (const juce::File& file, const Arrangement& music, std::optional<BarRange> range, MidiHumanize humanize, const std::string& name);
+        [[nodiscard]] std::string exportName (const bridge::ExportSource& source) const;
+        void chooseExportFile (const juce::String& title, const juce::String& extension, const bridge::ExportSource& source, std::function<void (const juce::File&)> chosen);
 
         void timerCallback() override;
 

@@ -45,6 +45,14 @@ namespace dc::app
         [[nodiscard]] std::string grooveLibraryId() const;
         void setGrooveLibraryId (const std::string& id);
 
+        /** The project that was open last, or juce::File() if there is none (docs/PLAN_M6.md). */
+        [[nodiscard]] juce::File lastProjectFile() const;
+        void setLastProjectFile (const juce::File& project);
+
+        /** The recent projects, as juce::RecentlyOpenedFilesList::toString() writes them. */
+        [[nodiscard]] juce::String recentProjects() const;
+        void setRecentProjects (const juce::String& recent);
+
         /** The folder of the settings file; My grooves lives in it (docs/PLAN_M4.md). */
         [[nodiscard]] juce::File folder() const;
 

@@ -1,11 +1,14 @@
 #include "MainComponent.h"
 
+#include "BridgeReplies.h"
 #include "WebUi.h"
 
+#include <dc/engine/export/MidiExport.h>
 #include <dc/engine/sequencer/MidiGrooveReader.h>
 #include <dc/engine/sequencer/MidiGrooveWriter.h>
 #include <dc/engine/song/Arrangement.h>
 
+#include <algorithm>
 #include <span>
 #include <utility>
 
@@ -17,21 +20,6 @@ namespace dc::app
         constexpr int timerHz = 30; // playhead updates and freeing replaced kits and grooves
         constexpr int initialWidth = 1440; // the window shrinks to the screen if it is smaller
         constexpr int initialHeight = 900;
-
-        juce::var makeObject (std::initializer_list<std::pair<juce::Identifier, juce::var>> properties)
-        {
-            auto object = juce::DynamicObject::Ptr { new juce::DynamicObject() };
-
-            for (const auto& [name, value] : properties)
-                object->setProperty (name, value);
-
-            return juce::var { object.get() };
-        }
-
-        juce::var failure (const juce::String& message)
-        {
-            return makeObject ({ { "ok", false }, { "error", message } });
-        }
 
         std::vector<std::string> describeAll (const std::vector<sfz::Diagnostic>& diagnostics)
         {
@@ -62,14 +50,29 @@ namespace dc::app
         setSize (initialWidth, initialHeight);
         startTimerHz (timerHz);
         restoreTransport();
+        recentProjects.setMaxNumberOfItems (ProjectMenu::maxRecentProjects);
+        recentProjects.restoreFromString (settings.recentProjects());
+        commands.registerAllCommandsForTarget (this);
+        commands.setFirstCommandTarget (this);
+
+        // The last project opens on start (docs/PLAN_M6.md); without one, the last kit and groove.
+        const auto lastProject = settings.lastProjectFile();
+
+        if (lastProject.existsAsFile() && openProject (lastProject).empty())
+            return;
 
         if (const auto lastKit = settings.kitFile(); lastKit.existsAsFile())
+        {
+            projectKitFile = lastKit;
             startLoadingKit (lastKit);
+        }
 
         if (const auto lastLibraryGroove = settings.grooveLibraryId(); ! lastLibraryGroove.empty())
             static_cast<void> (useLibraryGroove (lastLibraryGroove, true));
         else if (const auto lastGroove = settings.grooveFile(); lastGroove != juce::File())
             loadGroove (lastGroove);
+
+        savedAppPart = appPart();
     }
 
     MainComponent::~MainComponent()
@@ -132,6 +135,20 @@ namespace dc::app
                                  { handleSetSongPosition (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::readLibraryGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleReadLibraryGroove (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setMixer, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetMixer (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::exportAudio, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleExportAudio (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::cancelExport, [this] (const juce::Array<juce::var>&, const auto& complete)
+                                 { handleCancelExport (complete); })
+            .withNativeFunction (bridge::nativeFunctions::exportMidi, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleExportMidi (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::provideProjectState, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleProvideProjectState (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setProjectDirty, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetProjectDirty (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::projectCommand, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleProjectCommand (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -163,6 +180,15 @@ namespace dc::app
         emitPlayhead (engine.playPosition(), {});
         emitGrooveLibrary();
         emitLibraryPreview();
+
+        if (projectToSend.has_value())
+        {
+            const auto project = projectToSend.value_or (juce::var());
+            projectToSend.reset();
+            browser.emitEventIfBrowserIsVisible (bridge::events::projectLoaded, project);
+        }
+
+        emitProjectInfo (true);
     }
 
     void MainComponent::handleChooseKit (const Completion& complete)
@@ -253,6 +279,7 @@ namespace dc::app
 
         engine.setKit (std::move (result.kit));
         settings.setKitFile (sfzFile);
+        projectKitFile = sfzFile;
         emitKitState();
     }
 
@@ -736,6 +763,21 @@ namespace dc::app
         complete (makeObject ({ { "ok", true } }));
     }
 
+    void MainComponent::handleSetMixer (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto parsed = bridge::parseSetMixerArgs (args);
+
+        if (! parsed.mixer.has_value())
+        {
+            complete (failure (parsed.error));
+            return;
+        }
+
+        currentMixer = *parsed.mixer;
+        engine.setMixer (currentMixer);
+        complete (makeObject ({ { "ok", true } }));
+    }
+
     void MainComponent::handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete)
     {
         const auto id = bridge::parseGrooveIdArgs (args);
@@ -856,6 +898,204 @@ namespace dc::app
             browser.emitEventIfBrowserIsVisible (bridge::events::playhead, bridge::playheadToVar (position, hits));
     }
 
+    std::string MainComponent::exportName (const bridge::ExportSource& source) const
+    {
+        if (! source.song)
+            return pattern.has_value() && ! pattern->name.empty() ? pattern->name : "Pattern";
+
+        return "Song";
+    }
+
+    void MainComponent::chooseExportFile (const juce::String& title, const juce::String& extension, const bridge::ExportSource& source, std::function<void (const juce::File&)> chosen)
+    {
+        const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+        const auto suggestion = folder.getChildFile (juce::File::createLegalFileName (exportName (source))).withFileExtension (extension);
+        exportChooser = std::make_unique<juce::FileChooser> (title, suggestion, "*." + extension);
+
+        constexpr auto chooserFlags = static_cast<int> (static_cast<unsigned> (juce::FileBrowserComponent::saveMode)
+                                                        | static_cast<unsigned> (juce::FileBrowserComponent::canSelectFiles)
+                                                        | static_cast<unsigned> (juce::FileBrowserComponent::warnAboutOverwriting));
+        exportChosen = std::move (chosen);
+        exportChooser->launchAsync (chooserFlags, [this, extension] (const juce::FileChooser& chooser)
+                                    {
+            const auto file = chooser.getResult();
+            const auto chosenAction = std::exchange (exportChosen, nullptr);
+            chosenAction (file == juce::File() || file.hasFileExtension (extension) ? file : file.withFileExtension (extension));
+            exportChooser.reset(); });
+    }
+
+    void MainComponent::handleExportAudio (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto request = bridge::parseExportAudioArgs (args);
+
+        if (! request.has_value())
+        {
+            complete (failure ("exportAudio expects a source, a range, repeats, a sample rate and a bit depth"));
+            return;
+        }
+
+        if (exportJob != nullptr || exportChooser != nullptr)
+        {
+            complete (failure ("an export is already running"));
+            return;
+        }
+
+        const auto* const kit = engine.currentKit();
+
+        if (kit == nullptr)
+        {
+            complete (failure ("load a kit before exporting audio"));
+            return;
+        }
+
+        // Copy the music now: the UI may change it while the file dialog is open.
+        auto music = std::make_shared<std::variant<ExportJob::Song, ExportJob::Pattern>>();
+
+        if (request->source.song)
+        {
+            if (engine.currentArrangement() == nullptr || engine.currentArrangement()->hits.empty())
+            {
+                complete (failure ("the song has no clips to export"));
+                return;
+            }
+
+            *music = ExportJob::Song { .arrangement = *engine.currentArrangement(), .range = request->source.range };
+        }
+        else
+        {
+            if (! pattern.has_value())
+            {
+                complete (failure ("there is no pattern to export"));
+                return;
+            }
+
+            *music = ExportJob::Pattern { .groove = *pattern, .repeats = request->source.repeats, .bpm = engine.transportSettings().bpm };
+        }
+
+        const RenderSettings renderSettings { .sampleRate = request->wav.sampleRate,
+                                              .mixer = currentMixer,
+                                              .grooveVolume = engine.grooveVolume(),
+                                              .humanizeTiming = engine.humanizeTiming(),
+                                              .humanizeVelocity = engine.humanizeVelocity() };
+        auto renderer = std::make_shared<OfflineRenderer> (*kit, renderSettings);
+        const auto wav = request->wav;
+
+        chooseExportFile ("Export as WAV", "wav", request->source, [this, complete, renderer, wav, music] (const juce::File& file)
+                          {
+            if (file == juce::File())
+            {
+                complete (makeObject ({ { "ok", true }, { "cancelled", true } }));
+                return;
+            }
+
+            std::string error;
+            auto writer = WavFileWriter::create (file, wav, error);
+
+            if (writer == nullptr)
+            {
+                complete (failure (error));
+                return;
+            }
+
+            // Playback stops: the export takes the processor, and the user waits for it anyway.
+            static_cast<void> (engine.stop());
+            exportJob = std::make_unique<ExportJob> (std::move (*renderer), std::move (*music), std::move (writer), file);
+            lastExportProgressSent = -1.0;
+            exportJob->start();
+            complete (makeObject ({ { "ok", true }, { "cancelled", false } })); });
+    }
+
+    void MainComponent::handleCancelExport (const Completion& complete)
+    {
+        if (exportJob != nullptr)
+            exportJob->cancel();
+
+        complete (makeObject ({ { "ok", true } }));
+    }
+
+    void MainComponent::handleExportMidi (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto request = bridge::parseExportMidiArgs (args);
+
+        if (! request.has_value())
+        {
+            complete (failure ("exportMidi expects a source, a range, repeats and humanize"));
+            return;
+        }
+
+        if (exportChooser != nullptr)
+        {
+            complete (failure ("a file dialog is already open"));
+            return;
+        }
+
+        std::shared_ptr<const Arrangement> music;
+
+        if (request->source.song && engine.currentArrangement() != nullptr && ! engine.currentArrangement()->hits.empty())
+            music = std::make_shared<const Arrangement> (*engine.currentArrangement());
+        else if (! request->source.song && pattern.has_value())
+            music = std::make_shared<const Arrangement> (patternArrangement (*pattern, request->source.repeats, engine.transportSettings().bpm));
+
+        if (music == nullptr)
+        {
+            complete (failure (request->source.song ? "the song has no clips to export" : "there is no pattern to export"));
+            return;
+        }
+
+        const auto humanize = request->humanize ? MidiHumanize { .timing = engine.humanizeTiming(), .velocity = engine.humanizeVelocity() } : MidiHumanize {};
+        const auto range = request->source.song ? request->source.range : std::nullopt;
+        auto name = exportName (request->source); // not const: the lambda below moves it
+
+        chooseExportFile ("Export as MIDI", "mid", request->source, [complete, humanize, range, name = std::move (name), music] (const juce::File& file)
+                          { complete (bridge::exportResultToVar (writeMidiExport (file, *music, range, humanize, name))); });
+    }
+
+    bridge::ExportResult MainComponent::writeMidiExport (const juce::File& file, const Arrangement& music, std::optional<BarRange> range, MidiHumanize humanize, const std::string& name)
+    {
+        if (file == juce::File())
+            return { .ok = true, .cancelled = true, .error = {}, .path = {} };
+
+        const auto bytes = writeMidiSong (music, range, humanize, name);
+
+        if (! file.replaceWithData (bytes.data(), bytes.size()))
+            return { .ok = false, .cancelled = false, .error = "could not write " + file.getFullPathName().toStdString(), .path = {} };
+
+        return { .ok = true, .cancelled = false, .error = {}, .path = file.getFullPathName().toStdString() };
+    }
+
+    void MainComponent::pollExport()
+    {
+        if (exportJob == nullptr || ! uiReady)
+            return;
+
+        if (exportJob->finished())
+        {
+            browser.emitEventIfBrowserIsVisible (bridge::events::exportDone, bridge::exportResultToVar (exportJob->result()));
+            exportJob.reset();
+            return;
+        }
+
+        if (const auto progress = exportJob->progress(); progress - lastExportProgressSent >= 0.01)
+        {
+            lastExportProgressSent = progress;
+            browser.emitEventIfBrowserIsVisible (bridge::events::exportProgress, bridge::exportProgressToVar (progress));
+        }
+    }
+
+    void MainComponent::emitMeters()
+    {
+        const auto meters = engine.takeMeters();
+        const auto sounding = meters.master > 0.0f || meters.limiterGain < 1.0f
+                              || std::ranges::any_of (meters.channels, [] (float peak)
+                                                      { return peak > 0.0f; });
+
+        // Silence is sent once, so the meters fall back to the bottom, then not again.
+        if (uiReady && (sounding || metersWereSounding))
+            browser.emitEventIfBrowserIsVisible (bridge::events::meters, bridge::metersToVar (meters));
+
+        metersWereSounding = sounding;
+    }
+
     void MainComponent::timerCallback()
     {
         engine.releaseUnused();
@@ -889,5 +1129,9 @@ namespace dc::app
         if (position.playing || ! hits.empty() || position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
             || position.bar != lastPlayhead.bar || position.beat != lastPlayhead.beat)
             emitPlayhead (position, hits);
+
+        emitMeters();
+        pollExport();
+        emitProjectInfo (false);
     }
 } // namespace dc::app

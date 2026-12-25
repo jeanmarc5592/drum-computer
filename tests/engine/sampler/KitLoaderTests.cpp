@@ -16,7 +16,7 @@ namespace
     {
     public:
         TempKitFolder()
-            : folder (juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("dc-kit-test", ""))
+            : folder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("dc-kit-test-" + juce::Uuid().toString()))
         {
             REQUIRE (folder.createDirectory().wasOk());
         }

@@ -4,9 +4,13 @@ add_executable (EngineTests
     engine/bridge/BridgeMessagesTests.cpp
     engine/bridge/LibraryMessagesTests.cpp
     engine/bridge/PatternMessagesTests.cpp
+    engine/bridge/ExportMessagesTests.cpp
+    engine/bridge/MixerMessagesTests.cpp
+    engine/bridge/ProjectMessagesTests.cpp
     engine/bridge/SongMessagesTests.cpp
     engine/bridge/TransportMessagesTests.cpp
     engine/DrumEngineGoldenTests.cpp
+    engine/DrumEngineMixerTests.cpp
     engine/DrumEngineSongTests.cpp
     engine/DrumEngineTests.cpp
     engine/DrumEngineTransportTests.cpp
@@ -24,7 +28,13 @@ add_executable (EngineTests
     engine/sequencer/MidiGrooveReaderTests.cpp
     engine/sequencer/MidiGrooveWriterTests.cpp
     engine/sequencer/SequencerTests.cpp
+    engine/export/MidiExportTests.cpp
+    engine/export/OfflineRendererTests.cpp
+    engine/export/WavFileWriterTests.cpp
+    engine/mixer/LimiterTests.cpp
+    engine/project/ProjectFileTests.cpp
     engine/sampler/KitLoaderTests.cpp
+    engine/sampler/MixerChannelsTests.cpp
     engine/sampler/RegionSelectorTests.cpp
     engine/sampler/SamplerGoldenTests.cpp
     engine/sampler/SamplerTests.cpp

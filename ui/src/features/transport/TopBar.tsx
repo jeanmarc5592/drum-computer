@@ -57,8 +57,9 @@ export function TopBar() {
   const previewName = useAppStore(
     (state) => state.libraryGrooves.find((groove) => groove.id === state.previewId)?.name,
   );
-  const inSong = useAppStore((state) => state.workTab === 'arranger');
+  const inSong = useAppStore((state) => state.playSource === 'song');
   const song = useAppStore((state) => state.song);
+  const project = useAppStore((state) => state.projectInfo);
   const songStartBar = useAppStore((state) => state.songStartBar);
   const [tempoError, setTempoError] = useState<string | null>(null);
 
@@ -90,7 +91,18 @@ export function TopBar() {
     <>
       <div className="shrink-0">
         <h1 className="text-sm font-bold tracking-[0.2em] uppercase">Drum Computer</h1>
-        <p className="mt-1 font-mono text-[10px] tracking-[0.1em] text-ink-faint">ROCK / METAL</p>
+        <p className="mt-1.5 flex max-w-[180px] items-center gap-1.5 text-xs text-ink-soft">
+          <span className="truncate" title={project.path === '' ? undefined : project.path}>
+            {project.name}
+          </span>
+          {project.dirty && (
+            <span
+              role="img"
+              aria-label="Unsaved changes"
+              className="size-1.5 shrink-0 rounded-full bg-accent"
+            />
+          )}
+        </p>
       </div>
 
       <div role="group" aria-label="Transport" className="flex shrink-0 gap-2">

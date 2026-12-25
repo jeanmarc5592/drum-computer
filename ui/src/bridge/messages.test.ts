@@ -13,6 +13,15 @@ import {
   isPlayhead,
   isSongActionResult,
   isReadLibraryGrooveResult,
+  isMeters,
+  isExportStartResult,
+  isExportProgress,
+  isExportResult,
+  isEngineMixer,
+  isProjectInfo,
+  isProjectLoaded,
+  isProjectStateRequest,
+  isMixerActionResult,
   isSaveGrooveResult,
   isSetPatternResult,
   isTransportState,
@@ -363,5 +372,102 @@ describe('isLibraryActionResult', () => {
 
   it.each([null, {}, { ok: false }])('rejects %j', (value) => {
     expect(isLibraryActionResult(value)).toBe(false);
+  });
+});
+
+describe('isMeters', () => {
+  const channels = [0, 0.5, 0, 0, 0, 0, 0, 0, 0, 1.2];
+
+  it('accepts ten channel peaks, the master and the limiter gain', () => {
+    expect(isMeters({ channels, master: 0.9, limiterGain: 0.7 })).toBe(true);
+  });
+
+  it.each([
+    null,
+    { channels: channels.slice(1), master: 0, limiterGain: 1 },
+    { channels, master: '0', limiterGain: 1 },
+    { channels, master: 0 },
+  ])('rejects %j', (value) => {
+    expect(isMeters(value)).toBe(false);
+  });
+});
+
+describe('isMixerActionResult', () => {
+  it.each([{ ok: true }, { ok: false, error: 'setMixer: mixer.limiter must be true or false' }])(
+    'accepts %j',
+    (value) => {
+      expect(isMixerActionResult(value)).toBe(true);
+    },
+  );
+
+  it.each([null, {}, { ok: false }])('rejects %j', (value) => {
+    expect(isMixerActionResult(value)).toBe(false);
+  });
+});
+
+describe('export messages', () => {
+  it.each([
+    { ok: true, cancelled: false },
+    { ok: true, cancelled: true },
+    { ok: false, error: 'busy' },
+  ])('isExportStartResult accepts %j', (value) => {
+    expect(isExportStartResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true }, { ok: false }])('isExportStartResult rejects %j', (value) => {
+    expect(isExportStartResult(value)).toBe(false);
+  });
+
+  it('isExportProgress needs a fraction', () => {
+    expect(isExportProgress({ fraction: 0.4 })).toBe(true);
+    expect(isExportProgress({ fraction: '0.4' })).toBe(false);
+  });
+
+  it.each([
+    { ok: true, cancelled: false, path: '/music/song.wav' },
+    { ok: true, cancelled: true },
+    { ok: false, error: 'disk full' },
+  ])('isExportResult accepts %j', (value) => {
+    expect(isExportResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true, cancelled: false }, { ok: false }])(
+    'isExportResult rejects %j',
+    (value) => {
+      expect(isExportResult(value)).toBe(false);
+    },
+  );
+});
+
+describe('project messages', () => {
+  const channel = { gainDb: 0, pan: 0, mute: false, solo: false };
+  const mixer = {
+    channels: Array.from({ length: 10 }, () => channel),
+    masterGainDb: 0,
+    limiter: true,
+  };
+
+  it('isEngineMixer needs ten channels, the master and the limiter', () => {
+    expect(isEngineMixer(mixer)).toBe(true);
+    expect(isEngineMixer({ ...mixer, channels: mixer.channels.slice(1) })).toBe(false);
+    expect(isEngineMixer({ ...mixer, limiter: 'on' })).toBe(false);
+    expect(
+      isEngineMixer({ ...mixer, channels: [...mixer.channels.slice(1), { ...channel, mute: 1 }] }),
+    ).toBe(false);
+  });
+
+  it('isProjectLoaded accepts a found and a missing kit', () => {
+    expect(isProjectLoaded({ ui: {}, mixer, missingKit: null })).toBe(true);
+    expect(isProjectLoaded({ ui: {}, mixer })).toBe(true);
+    expect(isProjectLoaded({ ui: {}, mixer, missingKit: '/kits/kit.sfz' })).toBe(true);
+    expect(isProjectLoaded({ ui: null, mixer, missingKit: null })).toBe(false);
+    expect(isProjectLoaded({ ui: {}, mixer, missingKit: 3 })).toBe(false);
+  });
+
+  it('isProjectStateRequest and isProjectInfo check their fields', () => {
+    expect(isProjectStateRequest({ requestId: 4 })).toBe(true);
+    expect(isProjectStateRequest({ requestId: '4' })).toBe(false);
+    expect(isProjectInfo({ name: 'Song', path: '', dirty: false })).toBe(true);
+    expect(isProjectInfo({ name: 'Song', dirty: false })).toBe(false);
   });
 });

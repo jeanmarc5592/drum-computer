@@ -5,7 +5,14 @@
 
 namespace dc
 {
-    DrumEngine::DrumEngine() = default;
+    DrumEngine::DrumEngine()
+    {
+        for (auto& gain : channelGainTargets)
+            gain.store (1.0f, std::memory_order_relaxed);
+
+        for (auto& peak : channelPeaks)
+            peak.store (0.0f, std::memory_order_relaxed);
+    }
 
     // The audio thread must have stopped calling process() before the engine is destroyed.
     DrumEngine::~DrumEngine() = default;
@@ -15,7 +22,10 @@ namespace dc
         sampler.prepare (sampleRate);
         sequencer.prepare (sampleRate);
         metronome.prepare (sampleRate);
-        grooveGain = grooveGainTarget.load (std::memory_order_relaxed);
+        limiter.prepare (sampleRate);
+        limiterLatency.store (limiter.latency(), std::memory_order_relaxed);
+        applyMixer (false); // start at the mixer's settings, without gliding
+        grooveGain = grooveGainTarget.load (std::memory_order_relaxed) * masterGainTarget.load (std::memory_order_relaxed);
     }
 
     void DrumEngine::process (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept
@@ -24,6 +34,7 @@ namespace dc
             output.clear (channel, startSample, numSamples);
 
         sampler.setKit (wantedKit.load (std::memory_order_acquire));
+        applyMixer (true);
 
         // Hand the source that plays to the sequencer when it or its groove or song changed.
         const auto source = wantedSource.load (std::memory_order_relaxed);
@@ -60,7 +71,7 @@ namespace dc
         // Split the block at every sequencer event, so each one starts on its exact sample.
         const auto clicksEnabled = metronomeOn.load (std::memory_order_relaxed);
         const auto startGain = grooveGain;
-        const auto endGain = grooveGainTarget.load (std::memory_order_relaxed);
+        const auto endGain = grooveGainTarget.load (std::memory_order_relaxed) * masterGainTarget.load (std::memory_order_relaxed);
         const auto gainAt = [startGain, endGain, numSamples] (int offset)
         { return startGain + (endGain - startGain) * static_cast<float> (offset) / static_cast<float> (numSamples); };
 
@@ -68,7 +79,8 @@ namespace dc
 
         while (done < numSamples)
         {
-            const auto block = sequencer.advance (numSamples - done, settings, sequencerEvents);
+            const auto block = sequencer.advance (std::min (numSamples - done, chunkFrames), settings, sequencerEvents);
+            clickBuffer.clear (0, block.samplesDone);
             int rendered = 0;
 
             for (std::size_t i = 0; i < block.eventCount; ++i)
@@ -76,14 +88,15 @@ namespace dc
                 const auto& sequencerEvent = sequencerEvents[i];
                 const auto from = done + rendered;
                 const auto to = done + sequencerEvent.offset;
-                renderRange (output, startSample + from, to - from, gainAt (from), gainAt (to));
+                renderRange (output, startSample + from, to - from, rendered, gainAt (from), gainAt (to));
                 rendered = sequencerEvent.offset;
                 applyEvent (sequencerEvent, clicksEnabled);
             }
 
             const auto from = done + rendered;
             const auto to = done + block.samplesDone;
-            renderRange (output, startSample + from, to - from, gainAt (from), gainAt (to));
+            renderRange (output, startSample + from, to - from, rendered, gainAt (from), gainAt (to));
+            finishChunk (output, startSample + done, block.samplesDone);
             done = to;
         }
 
@@ -92,22 +105,116 @@ namespace dc
         position.store (packPosition (now), std::memory_order_relaxed);
         positionTick.store (now.tick, std::memory_order_relaxed);
 
+        publishMeters();
         oldestGenerationInUse.store (sampler.oldestKitGenerationInUse(), std::memory_order_relaxed);
         completedBlocks.fetch_add (1, std::memory_order_release);
     }
 
-    void DrumEngine::renderRange (juce::AudioBuffer<float>& output, int startSample, int numSamples, float startGain, float endGain) noexcept
+    void DrumEngine::renderRange (juce::AudioBuffer<float>& output, int startSample, int numSamples, int clickStart, float startGain, float endGain) noexcept
     {
         if (numSamples <= 0)
             return;
 
-        // The range holds only the sampler so far, so the groove gain scales the kit alone.
+        // The range holds only the sampler, so the groove and master gain scale the kit alone.
         sampler.render (output, startSample, numSamples);
 
         for (int channel = 0; channel < output.getNumChannels(); ++channel)
             output.applyGainRamp (channel, startSample, numSamples, startGain, endGain);
 
-        metronome.render (output, startSample, numSamples, metronomeGain.load (std::memory_order_relaxed));
+        metronome.render (clickBuffer, clickStart, numSamples, metronomeGain.load (std::memory_order_relaxed));
+    }
+
+    void DrumEngine::finishChunk (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept
+    {
+        if (numSamples <= 0)
+            return;
+
+        if (limiterActive)
+        {
+            limiter.process (output, startSample, clickBuffer, 0, numSamples);
+            pendingMasterPeak = std::max (pendingMasterPeak, limiter.takeOutputPeak());
+            return;
+        }
+
+        for (int channel = 0; channel < std::min (output.getNumChannels(), 2); ++channel)
+        {
+            pendingMasterPeak = std::max (pendingMasterPeak, output.getMagnitude (channel, startSample, numSamples));
+            output.addFrom (channel, startSample, clickBuffer, channel, 0, numSamples);
+        }
+    }
+
+    void DrumEngine::applyMixer (bool glide) noexcept
+    {
+        ChannelGains gains {};
+        auto changed = false;
+
+        for (std::size_t i = 0; i < mixerChannelCount; ++i)
+        {
+            gains[i] = { .left = channelGainTargets[2 * i].load (std::memory_order_relaxed),
+                         .right = channelGainTargets[(2 * i) + 1].load (std::memory_order_relaxed) };
+            changed = changed || gains[i].left != appliedChannelGains[i].left || gains[i].right != appliedChannelGains[i].right;
+        }
+
+        if (changed || ! glide)
+        {
+            sampler.setChannelGains (gains, glide);
+            appliedChannelGains = gains;
+        }
+
+        // Switching the limiter starts its delay afresh; the output jumps by its latency once.
+        if (const auto on = limiterOn.load (std::memory_order_relaxed); on != limiterActive)
+        {
+            limiterActive = on;
+            limiter.reset();
+        }
+    }
+
+    void DrumEngine::publishMeters() noexcept
+    {
+        const auto peaks = sampler.takeChannelPeaks();
+
+        for (std::size_t i = 0; i < mixerChannelCount; ++i)
+            if (peaks[i] > channelPeaks[i].load (std::memory_order_relaxed))
+                channelPeaks[i].store (peaks[i], std::memory_order_relaxed);
+
+        if (pendingMasterPeak > masterPeak.load (std::memory_order_relaxed))
+            masterPeak.store (pendingMasterPeak, std::memory_order_relaxed);
+
+        pendingMasterPeak = 0.0f;
+
+        if (const auto gain = limiter.takeMinGain(); gain < limiterMinGain.load (std::memory_order_relaxed))
+            limiterMinGain.store (gain, std::memory_order_relaxed);
+    }
+
+    void DrumEngine::setMixer (const MixerSettings& settings)
+    {
+        const auto gains = resolveChannelGains (settings);
+
+        for (std::size_t i = 0; i < mixerChannelCount; ++i)
+        {
+            channelGainTargets[2 * i].store (gains[i].left, std::memory_order_relaxed);
+            channelGainTargets[(2 * i) + 1].store (gains[i].right, std::memory_order_relaxed);
+        }
+
+        masterGainTarget.store (faderGain (settings.masterGainDecibels), std::memory_order_relaxed);
+        limiterOn.store (settings.limiter, std::memory_order_relaxed);
+    }
+
+    MixerMeters DrumEngine::takeMeters()
+    {
+        MixerMeters meters;
+
+        for (std::size_t i = 0; i < mixerChannelCount; ++i)
+            meters.channels[i] = channelPeaks[i].exchange (0.0f, std::memory_order_relaxed);
+
+        meters.master = masterPeak.exchange (0.0f, std::memory_order_relaxed);
+        meters.limiterGain = limiterMinGain.exchange (1.0f, std::memory_order_relaxed);
+        return meters;
+    }
+
+    int DrumEngine::outputLatency() const noexcept
+    {
+        return limiterOn.load (std::memory_order_relaxed) ? limiterLatency.load (std::memory_order_relaxed) : 0;
     }
 
     void DrumEngine::applyEvent (const SequencerEvent& event, bool metronomeEnabled) noexcept

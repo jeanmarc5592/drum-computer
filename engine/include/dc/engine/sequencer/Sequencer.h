@@ -17,6 +17,19 @@ namespace dc
     inline constexpr double maxHumanizeSeconds = 0.020;
     inline constexpr double maxHumanizeVelocity = 0.20;
 
+    /** The deviation humanize gives one hit, before scaling by the amounts: both values lie in
+        (-1, 1), small values being the most likely. The timing moves the hit by
+        timing × amount × maxHumanizeSeconds, the velocity is multiplied by
+        1 + velocity × amount × maxHumanizeVelocity. It is a pure function of the loop pass and the
+        hit's index, so playback, the offline render and the MIDI export agree. */
+    struct HumanizeDeviation
+    {
+        double timing = 0.0;
+        double velocity = 0.0;
+    };
+
+    [[nodiscard]] HumanizeDeviation humanizeDeviation (std::int64_t pass, std::size_t hitIndex) noexcept;
+
     /** Settings the transport reads at the start of every block. */
     struct TransportSettings
     {
@@ -147,7 +160,6 @@ namespace dc
 
         double humanizeTiming = 0.0;
         double humanizeVelocity = 0.0;
-        std::uint64_t humanizeSeed = 0x5EED'D2C3'0F1E'A5B7ULL;
 
         // Metronome grid: bar lines at gridOrigin + n * ticksPerBar (timeSignature).
         TimeSignature timeSignature;

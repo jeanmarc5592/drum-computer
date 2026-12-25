@@ -17,6 +17,15 @@ import {
   isSetPatternResult,
   isSongActionResult,
   isReadLibraryGrooveResult,
+  isMixerActionResult,
+  isMeters,
+  isExportStartResult,
+  isExportProgress,
+  isExportResult,
+  isProjectInfo,
+  isProjectLoaded,
+  isProjectSaved,
+  isProjectStateRequest,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -57,6 +66,13 @@ export function createJuceBridge(): Bridge {
   const setPlaySource = getNativeFunction(nativeFunctions.setPlaySource);
   const setSongPosition = getNativeFunction(nativeFunctions.setSongPosition);
   const readLibraryGroove = getNativeFunction(nativeFunctions.readLibraryGroove);
+  const setMixer = getNativeFunction(nativeFunctions.setMixer);
+  const exportAudio = getNativeFunction(nativeFunctions.exportAudio);
+  const cancelExport = getNativeFunction(nativeFunctions.cancelExport);
+  const exportMidi = getNativeFunction(nativeFunctions.exportMidi);
+  const provideProjectState = getNativeFunction(nativeFunctions.provideProjectState);
+  const setProjectDirty = getNativeFunction(nativeFunctions.setProjectDirty);
+  const projectCommand = getNativeFunction(nativeFunctions.projectCommand);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
@@ -198,6 +214,73 @@ export function createJuceBridge(): Bridge {
       if (!isReadLibraryGrooveResult(result))
         throw new Error('Unexpected readLibraryGroove reply from the engine');
       return result;
+    },
+
+    async setMixer(mixer) {
+      const result = await setMixer(mixer);
+      if (!isMixerActionResult(result))
+        throw new Error('Unexpected setMixer reply from the engine');
+      return result;
+    },
+
+    onMeters(listener) {
+      return listen(engineEvents.meters, isMeters, listener);
+    },
+
+    async exportAudio(request) {
+      const result = await exportAudio(request);
+      if (!isExportStartResult(result))
+        throw new Error('Unexpected exportAudio reply from the engine');
+      return result;
+    },
+
+    async cancelExport() {
+      await cancelExport();
+    },
+
+    async exportMidi(request) {
+      const result = await exportMidi(request);
+      if (!isExportResult(result)) throw new Error('Unexpected exportMidi reply from the engine');
+      return result;
+    },
+
+    onExportProgress(listener) {
+      return listen(engineEvents.exportProgress, isExportProgress, listener);
+    },
+
+    onExportDone(listener) {
+      return listen(engineEvents.exportDone, isExportResult, listener);
+    },
+
+    async provideProjectState(requestId, ui) {
+      await provideProjectState(requestId, ui);
+    },
+
+    async setProjectDirty(dirty) {
+      await setProjectDirty(dirty);
+    },
+
+    async projectCommand(command) {
+      await projectCommand(command);
+    },
+
+    onProjectStateRequest(listener) {
+      return listen(engineEvents.projectStateRequest, isProjectStateRequest, listener);
+    },
+
+    onProjectLoaded(listener) {
+      // The engine sends no missingKit (or null) when the kit was found.
+      return listen(engineEvents.projectLoaded, isProjectLoaded, (project) => {
+        listener({ ...project, missingKit: project.missingKit ?? null });
+      });
+    },
+
+    onProjectSaved(listener) {
+      return listen(engineEvents.projectSaved, isProjectSaved, listener);
+    },
+
+    onProjectInfo(listener) {
+      return listen(engineEvents.projectInfo, isProjectInfo, listener);
     },
   };
 }

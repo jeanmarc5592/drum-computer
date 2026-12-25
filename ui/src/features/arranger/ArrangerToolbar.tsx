@@ -29,6 +29,7 @@ export function ArrangerToolbar({ newGroove }: ArrangerToolbarProps) {
   const selection = useAppStore((state) => state.songSelection);
   const zoom = useAppStore((state) => state.arrangerZoom);
   const follow = useAppStore((state) => state.followPlayhead);
+  const hasClips = useAppStore((state) => state.song.clips.length > 0);
   const [sectionType, setSectionType] = useState<SectionType>('verse');
 
   const addSelectedSection = () => {
@@ -140,6 +141,14 @@ export function ArrangerToolbar({ newGroove }: ArrangerToolbarProps) {
         }}
       >
         Follow playhead
+      </Button>
+      <Button
+        disabled={!hasClips}
+        onClick={() => {
+          useAppStore.getState().exportDialogOpened('song');
+        }}
+      >
+        Export…
       </Button>
     </div>
   );

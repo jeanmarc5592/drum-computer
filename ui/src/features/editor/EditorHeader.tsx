@@ -120,6 +120,14 @@ export function EditorHeader() {
         >
           Save as MIDI…
         </Button>
+        <Button
+          disabled={pattern === null}
+          onClick={() => {
+            useAppStore.getState().exportDialogOpened('pattern');
+          }}
+        >
+          Export…
+        </Button>
       </div>
 
       <div className="flex items-center gap-4 border-b border-line bg-panel px-5 py-2.5 text-ink-muted">

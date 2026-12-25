@@ -9,6 +9,19 @@ import type {
   KitState,
   LibraryActionResult,
   LibraryPreview,
+  Meters,
+  ExportAudioRequest,
+  ExportMidiRequest,
+  ExportProgress,
+  ExportResult,
+  ExportStartResult,
+  ProjectCommand,
+  ProjectInfo,
+  ProjectLoaded,
+  ProjectSaved,
+  ProjectStateRequest,
+  EngineMixer,
+  MixerActionResult,
   Pattern,
   PingResult,
   Playhead,
@@ -52,4 +65,18 @@ export interface Bridge {
   setPlaySource(source: PlaySource): Promise<SongActionResult>;
   setSongPosition(bar: number): Promise<SongActionResult>;
   readLibraryGroove(id: string): Promise<ReadLibraryGrooveResult>;
+  setMixer(mixer: EngineMixer): Promise<MixerActionResult>;
+  onMeters(listener: (meters: Meters) => void): () => void;
+  exportAudio(request: ExportAudioRequest): Promise<ExportStartResult>;
+  cancelExport(): Promise<void>;
+  exportMidi(request: ExportMidiRequest): Promise<ExportResult>;
+  onExportProgress(listener: (progress: ExportProgress) => void): () => void;
+  onExportDone(listener: (result: ExportResult) => void): () => void;
+  provideProjectState(requestId: number, ui: Record<string, unknown>): Promise<void>;
+  setProjectDirty(dirty: boolean): Promise<void>;
+  projectCommand(command: ProjectCommand): Promise<void>;
+  onProjectStateRequest(listener: (request: ProjectStateRequest) => void): () => void;
+  onProjectLoaded(listener: (project: ProjectLoaded) => void): () => void;
+  onProjectSaved(listener: (saved: ProjectSaved) => void): () => void;
+  onProjectInfo(listener: (info: ProjectInfo) => void): () => void;
 }

@@ -19,7 +19,7 @@ namespace
     {
     public:
         TempFolder()
-            : folder (juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("dc-library-test", ""))
+            : folder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("dc-library-test-" + juce::Uuid().toString()))
         {
             REQUIRE (folder.createDirectory().wasOk());
         }

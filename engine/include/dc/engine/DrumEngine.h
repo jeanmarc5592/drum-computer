@@ -1,6 +1,7 @@
 #pragma once
 
 #include <dc/engine/Realtime.h>
+#include <dc/engine/mixer/Limiter.h>
 #include <dc/engine/sampler/Kit.h>
 #include <dc/engine/sampler/Sampler.h>
 #include <dc/engine/sequencer/Groove.h>
@@ -32,6 +33,14 @@ namespace dc
     {
         int note = 0;
         int velocity = 0;
+    };
+
+    /** Peaks since the last read, for the mixer's meters (docs/PLAN_M6.md). */
+    struct MixerMeters
+    {
+        std::array<float, mixerChannelCount> channels {}; // after each channel's gain
+        float master = 0.0f; // the music at the output, without the metronome
+        float limiterGain = 1.0f; // the smallest gain the limiter applied
     };
 
     /** Connects the message thread with the audio thread: pad hits and transport commands go
@@ -94,6 +103,17 @@ namespace dc
         /** Takes the oldest hit the audio thread played. Hits nobody takes are dropped when the
             queue is full; call it regularly. */
         [[nodiscard]] bool popPlayedHit (PlayedHit& hit);
+
+        /** Sets the mixer: channel gains, pan, mute and solo, the master gain and the limiter. The
+            engine starts neutral with the limiter off, so its output equals the plain kit until the
+            app sets a mixer. */
+        void setMixer (const MixerSettings& settings);
+
+        /** Takes the peaks since the last call. Call it regularly (the app does at 30 Hz). */
+        [[nodiscard]] MixerMeters takeMeters();
+
+        /** Samples the output is delayed by: the limiter's look-ahead while it is on, else 0. */
+        [[nodiscard]] int outputLatency() const noexcept;
 
         /** Transport commands for the audio thread. They return false if the command queue is full. */
         [[nodiscard]] bool play();
@@ -165,8 +185,14 @@ namespace dc
                                           farbot::fifo_options::full_empty_failure_mode::return_false_on_full_or_empty,
                                           farbot::fifo_options::full_empty_failure_mode::return_false_on_full_or_empty>;
 
+        static constexpr int chunkFrames = 512; // the metronome is rendered aside in chunks of this size
+
         // Audio thread
         Sampler sampler;
+        Limiter limiter;
+        juce::AudioBuffer<float> clickBuffer { 2, chunkFrames };
+        ChannelGains appliedChannelGains {};
+        bool limiterActive = false;
         Sequencer sequencer;
         Metronome metronome;
         std::array<SequencerEvent, 64> sequencerEvents {};
@@ -179,7 +205,10 @@ namespace dc
         CommandQueue commands { 16 };
         EventQueue playedHits { playedHitCapacity }; // audio thread → message thread
 
-        void renderRange (juce::AudioBuffer<float>& output, int startSample, int numSamples, float startGain, float endGain) noexcept DC_NONBLOCKING;
+        void renderRange (juce::AudioBuffer<float>& output, int startSample, int numSamples, int clickStart, float startGain, float endGain) noexcept DC_NONBLOCKING;
+        void finishChunk (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept DC_NONBLOCKING;
+        void applyMixer (bool glide) noexcept DC_NONBLOCKING;
+        void publishMeters() noexcept DC_NONBLOCKING;
         void applyEvent (const SequencerEvent& event, bool metronomeEnabled) noexcept DC_NONBLOCKING;
         [[nodiscard]] TransportSettings loadSettings() const noexcept DC_NONBLOCKING;
 
@@ -236,6 +265,19 @@ namespace dc
         std::atomic<float> metronomeGain { 1.0f };
         std::atomic<float> humanizeTimingAmount { 0.0f };
         std::atomic<float> humanizeVelocityAmount { 0.0f };
+
+        // Mixer, written by the message thread: left and right gain per channel, resolved from
+        // fader, pan, mute and solo.
+        std::array<std::atomic<float>, 2 * mixerChannelCount> channelGainTargets;
+        std::atomic<float> masterGainTarget { 1.0f };
+        std::atomic<bool> limiterOn { false };
+        std::atomic<int> limiterLatency { 0 }; // written by prepare()
+
+        // Meters, written by the audio thread and reset by takeMeters().
+        std::array<std::atomic<float>, mixerChannelCount> channelPeaks;
+        std::atomic<float> masterPeak { 0.0f };
+        std::atomic<float> limiterMinGain { 1.0f };
+        float pendingMasterPeak = 0.0f; // audio thread, collected over a block
 
         // Written by the audio thread after every block (see packPosition).
         std::atomic<std::uint64_t> position { 0 };

@@ -10,6 +10,8 @@ namespace dc::app
         constexpr const char* kitFileKey = "kitFile";
         constexpr const char* grooveFileKey = "grooveFile";
         constexpr const char* grooveLibraryIdKey = "grooveLibraryId";
+        constexpr const char* lastProjectFileKey = "lastProjectFile";
+        constexpr const char* recentProjectsKey = "recentProjects";
         constexpr const char* loopKey = "loop";
         constexpr const char* metronomeKey = "metronome";
         constexpr const char* countInKey = "countIn";
@@ -73,6 +75,27 @@ namespace dc::app
     void AppSettings::setKitFile (const juce::File& kit)
     {
         setFileSetting (kitFileKey, kit);
+    }
+
+    juce::File AppSettings::lastProjectFile() const
+    {
+        return fileSetting (lastProjectFileKey);
+    }
+
+    void AppSettings::setLastProjectFile (const juce::File& project)
+    {
+        setFileSetting (lastProjectFileKey, project);
+    }
+
+    juce::String AppSettings::recentProjects() const
+    {
+        return file().getValue (recentProjectsKey);
+    }
+
+    void AppSettings::setRecentProjects (const juce::String& recent)
+    {
+        file().setValue (recentProjectsKey, recent);
+        file().saveIfNeeded();
     }
 
     juce::File AppSettings::grooveFile() const

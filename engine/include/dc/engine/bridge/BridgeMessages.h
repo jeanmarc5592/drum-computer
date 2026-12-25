@@ -3,7 +3,9 @@
 // C++ mirror of the bridge message types in ui/src/bridge/messages.ts. Keep both in sync.
 
 #include <dc/engine/DrumEngine.h>
+#include <dc/engine/export/WavFileWriter.h>
 #include <dc/engine/library/GrooveIndex.h>
+#include <dc/engine/project/ProjectFile.h>
 #include <dc/engine/sampler/Kit.h>
 #include <dc/engine/sequencer/Groove.h>
 #include <dc/engine/sequencer/Sequencer.h>
@@ -38,6 +40,13 @@ namespace dc::bridge
         inline constexpr const char* setPlaySource = "setPlaySource";
         inline constexpr const char* setSongPosition = "setSongPosition";
         inline constexpr const char* readLibraryGroove = "readLibraryGroove";
+        inline constexpr const char* setMixer = "setMixer";
+        inline constexpr const char* exportAudio = "exportAudio";
+        inline constexpr const char* cancelExport = "cancelExport";
+        inline constexpr const char* exportMidi = "exportMidi";
+        inline constexpr const char* provideProjectState = "provideProjectState";
+        inline constexpr const char* setProjectDirty = "setProjectDirty";
+        inline constexpr const char* projectCommand = "projectCommand";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -49,6 +58,13 @@ namespace dc::bridge
         inline constexpr const char* playhead = "playhead";
         inline constexpr const char* grooveLibrary = "grooveLibrary";
         inline constexpr const char* libraryPreview = "libraryPreview";
+        inline constexpr const char* meters = "meters";
+        inline constexpr const char* exportProgress = "exportProgress";
+        inline constexpr const char* exportDone = "exportDone";
+        inline constexpr const char* projectStateRequest = "projectStateRequest";
+        inline constexpr const char* projectLoaded = "projectLoaded";
+        inline constexpr const char* projectSaved = "projectSaved";
+        inline constexpr const char* projectInfo = "projectInfo";
     } // namespace events
 
     struct PadHit
@@ -229,4 +245,109 @@ namespace dc::bridge
 
     /** Validates the argument of setSongPosition: a whole bar number from 0 to maxSongBars - 1. */
     [[nodiscard]] std::optional<std::int64_t> parseSongPositionArgs (const juce::Array<juce::var>& args);
+
+    //==============================================================================
+    // Mixer (M6)
+
+    struct MixerParseResult
+    {
+        std::optional<MixerSettings> mixer;
+        std::string error;
+    };
+
+    /** Validates the argument of setMixer: one mixer object as projects store it (see parseMixer). */
+    [[nodiscard]] MixerParseResult parseSetMixerArgs (const juce::Array<juce::var>& args);
+
+    /** The meters event: {channels: [10 peaks], master, limiterGain}, linear, since the last one. */
+    [[nodiscard]] juce::var metersToVar (const MixerMeters& meters);
+
+    //==============================================================================
+    // Export (M6)
+
+    inline constexpr int maxExportRepeats = 64;
+
+    /** What an export plays: the song (all of it, or a range of bars) or the editor's pattern. */
+    struct ExportSource
+    {
+        bool song = true;
+        std::optional<BarRange> range; // song only
+        int repeats = 4; // pattern only, 1–maxExportRepeats
+    };
+
+    struct ExportAudioRequest
+    {
+        ExportSource source;
+        WavOptions wav;
+    };
+
+    struct ExportMidiRequest
+    {
+        ExportSource source;
+        bool humanize = false;
+    };
+
+    /** Validates the argument of exportAudio: one object with exactly source ("song" or
+        "pattern"), range (null or {startBar, endBar} within the song limits), repeats (1–64),
+        sampleRate (44100, 48000 or 96000) and bitDepth (16, 24 or 32). */
+    [[nodiscard]] std::optional<ExportAudioRequest> parseExportAudioArgs (const juce::Array<juce::var>& args);
+
+    /** Validates the argument of exportMidi: one object with exactly source, range and repeats as
+        exportAudio, and humanize (true or false). */
+    [[nodiscard]] std::optional<ExportMidiRequest> parseExportMidiArgs (const juce::Array<juce::var>& args);
+
+    /** The exportProgress event: {fraction} from 0 to 1. */
+    [[nodiscard]] juce::var exportProgressToVar (double fraction);
+
+    struct ExportResult
+    {
+        bool ok = true;
+        bool cancelled = false;
+        std::string error; // when not ok
+        std::string path; // the written file, when ok and not cancelled
+    };
+
+    /** The exportDone event and the reply of exportMidi: {ok, cancelled, path} or {ok: false, error}. */
+    [[nodiscard]] juce::var exportResultToVar (const ExportResult& result);
+
+    //==============================================================================
+    // Projects (M6)
+
+    /** The UI's part of a project, sent in answer to a projectStateRequest. */
+    struct ProvidedProjectState
+    {
+        std::int64_t requestId = 0;
+        juce::var ui; // an object
+    };
+
+    /** Validates the arguments of provideProjectState: a whole request id and one object. */
+    [[nodiscard]] std::optional<ProvidedProjectState> parseProvideProjectStateArgs (const juce::Array<juce::var>& args);
+
+    /** Validates the argument of setProjectDirty: true or false. */
+    [[nodiscard]] std::optional<bool> parseProjectDirtyArgs (const juce::Array<juce::var>& args);
+
+    /** What the File menu does; the UI forwards its shortcuts where the WebView takes them first. */
+    enum class ProjectCommand : std::uint8_t
+    {
+        newProject,
+        open,
+        save,
+        saveAs
+    };
+
+    /** Validates the argument of projectCommand: "new", "open", "save" or "saveAs". */
+    [[nodiscard]] std::optional<ProjectCommand> parseProjectCommandArgs (const juce::Array<juce::var>& args);
+
+    /** The projectStateRequest event: {requestId}. */
+    [[nodiscard]] juce::var projectStateRequestToVar (std::int64_t requestId);
+
+    /** The projectLoaded event: the UI's part, the mixer, and the kit path the project names
+        when that kit could not be found (else null). */
+    [[nodiscard]] juce::var projectLoadedToVar (const juce::var& ui, const MixerSettings& mixer, const std::optional<std::string>& missingKit);
+
+    /** The projectSaved event: {requestId}, the request whose state is now on disk. */
+    [[nodiscard]] juce::var projectSavedToVar (std::int64_t requestId);
+
+    /** The projectInfo event: the project's name, its file (empty before the first save) and
+        whether it has unsaved changes. */
+    [[nodiscard]] juce::var projectInfoToVar (const std::string& name, const std::string& path, bool dirty);
 } // namespace dc::bridge

@@ -22,6 +22,13 @@ export const nativeFunctions = {
   setPlaySource: 'setPlaySource',
   setSongPosition: 'setSongPosition',
   readLibraryGroove: 'readLibraryGroove',
+  setMixer: 'setMixer',
+  exportAudio: 'exportAudio',
+  cancelExport: 'cancelExport',
+  exportMidi: 'exportMidi',
+  provideProjectState: 'provideProjectState',
+  setProjectDirty: 'setProjectDirty',
+  projectCommand: 'projectCommand',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -33,6 +40,13 @@ export const engineEvents = {
   playhead: 'playhead',
   grooveLibrary: 'grooveLibrary',
   libraryPreview: 'libraryPreview',
+  meters: 'meters',
+  exportProgress: 'exportProgress',
+  exportDone: 'exportDone',
+  projectStateRequest: 'projectStateRequest',
+  projectLoaded: 'projectLoaded',
+  projectSaved: 'projectSaved',
+  projectInfo: 'projectInfo',
 } as const;
 
 export type PingResult = { ok: true; reply: string; echo: string } | { ok: false; error: string };
@@ -231,6 +245,112 @@ export interface EngineSong {
 
 export type SongActionResult = { ok: true } | { ok: false; error: string };
 
+/** The mixer's kit pieces, in the order of the engine's channels (dc::MixerChannel). */
+export const mixerChannelNames = [
+  'Kick',
+  'Snare',
+  'Hi-hat',
+  'Tom 1',
+  'Tom 2',
+  'Floor tom',
+  'Crash 1',
+  'Crash 2',
+  'Ride',
+  'China',
+] as const;
+
+/** Ranges of the mixer (docs/PLAN_M6.md): a fader at minDb or below is silent. */
+export const mixerLimits = { minDb: -100, maxDb: 6, maxPan: 100 } as const;
+
+export interface MixerChannelSettings {
+  gainDb: number;
+  pan: number; // -100 (left) … 100 (right)
+  mute: boolean;
+  solo: boolean;
+}
+
+/** The mixer as setMixer takes it and projects store it. */
+export interface EngineMixer {
+  channels: MixerChannelSettings[]; // one per mixerChannelNames entry
+  masterGainDb: number;
+  limiter: boolean;
+}
+
+export type MixerActionResult = { ok: true } | { ok: false; error: string };
+
+/** Linear peaks since the last meters event. */
+export interface Meters {
+  channels: number[];
+  master: number;
+  limiterGain: number; // the smallest gain the limiter applied, 1 when it did nothing
+}
+
+/** What an export plays (docs/PLAN_M6.md): the song, all of it or a range of bars, or the
+    editor's pattern repeated a number of times. */
+export interface ExportSourceRequest {
+  source: 'song' | 'pattern';
+  range: BarRange | null;
+  repeats: number; // 1 … exportLimits.maxRepeats
+}
+
+export const exportLimits = {
+  maxRepeats: 64,
+  sampleRates: [44100, 48000, 96000],
+  bitDepths: [16, 24, 32],
+} as const;
+
+export type ExportSampleRate = (typeof exportLimits.sampleRates)[number];
+export type ExportBitDepth = (typeof exportLimits.bitDepths)[number];
+
+export interface ExportAudioRequest extends ExportSourceRequest {
+  sampleRate: ExportSampleRate;
+  bitDepth: ExportBitDepth;
+}
+
+export interface ExportMidiRequest extends ExportSourceRequest {
+  humanize: boolean;
+}
+
+/** The reply of exportAudio once the file is chosen: the export then runs in the background. */
+export type ExportStartResult = { ok: true; cancelled: boolean } | { ok: false; error: string };
+
+export interface ExportProgress {
+  fraction: number;
+}
+
+/** The exportDone event and the reply of exportMidi. */
+export type ExportResult =
+  | { ok: true; cancelled: boolean; path: string }
+  | { ok: true; cancelled: true }
+  | { ok: false; error: string };
+
+/** The File menu commands; the UI forwards their shortcuts, which the WebView takes first. */
+export type ProjectCommand = 'new' | 'open' | 'save' | 'saveAs';
+
+/** The app asks for the UI's part of the project; the UI answers with provideProjectState. */
+export interface ProjectStateRequest {
+  requestId: number;
+}
+
+/** A project was opened or started: the UI's part (checked by the UI; empty for a new project),
+    the mixer, and the kit the project names when it could not be found. */
+export interface ProjectLoaded {
+  ui: Record<string, unknown>;
+  mixer: EngineMixer;
+  missingKit: string | null;
+}
+
+/** The state sent with this request is now on disk. */
+export interface ProjectSaved {
+  requestId: number;
+}
+
+export interface ProjectInfo {
+  name: string;
+  path: string; // empty before the first save
+  dirty: boolean;
+}
+
 /** The reply of readLibraryGroove: a copy of the groove for a clip or a fill. */
 export type ReadLibraryGrooveResult = { ok: true; pattern: Pattern } | { ok: false; error: string };
 
@@ -409,13 +529,93 @@ export function isSongActionResult(value: unknown): value is SongActionResult {
   return isOkOrError(value);
 }
 
-function isPattern(value: unknown): value is Pattern {
+export function isPattern(value: unknown): value is Pattern {
   return (
     isRecord(value) &&
     isString(value['name']) &&
     isArrayOf(value['hits'], isPatternHit) &&
     isNumber(value['lengthInTicks']) &&
     isTimeSignature(value['timeSignature'])
+  );
+}
+
+export function isMixerActionResult(value: unknown): value is MixerActionResult {
+  return isOkOrError(value);
+}
+
+export function isExportStartResult(value: unknown): value is ExportStartResult {
+  if (!isRecord(value)) return false;
+  if (value['ok'] === false) return isString(value['error']);
+  return value['ok'] === true && isBoolean(value['cancelled']);
+}
+
+export function isExportProgress(value: unknown): value is ExportProgress {
+  return isRecord(value) && isNumber(value['fraction']);
+}
+
+export function isExportResult(value: unknown): value is ExportResult {
+  if (!isRecord(value)) return false;
+  if (value['ok'] === false) return isString(value['error']);
+  if (value['ok'] !== true || !isBoolean(value['cancelled'])) return false;
+  return value['cancelled'] || isString(value['path']);
+}
+
+function isMixerChannelSettings(value: unknown): value is MixerChannelSettings {
+  return (
+    isRecord(value) &&
+    isNumber(value['gainDb']) &&
+    isNumber(value['pan']) &&
+    isBoolean(value['mute']) &&
+    isBoolean(value['solo'])
+  );
+}
+
+export function isEngineMixer(value: unknown): value is EngineMixer {
+  return (
+    isRecord(value) &&
+    Array.isArray(value['channels']) &&
+    value['channels'].length === mixerChannelNames.length &&
+    value['channels'].every(isMixerChannelSettings) &&
+    isNumber(value['masterGainDb']) &&
+    isBoolean(value['limiter'])
+  );
+}
+
+export function isProjectStateRequest(value: unknown): value is ProjectStateRequest {
+  return isRecord(value) && isNumber(value['requestId']);
+}
+
+export function isProjectSaved(value: unknown): value is ProjectSaved {
+  return isProjectStateRequest(value);
+}
+
+export function isProjectLoaded(value: unknown): value is ProjectLoaded {
+  return (
+    isRecord(value) &&
+    isRecord(value['ui']) &&
+    isEngineMixer(value['mixer']) &&
+    (value['missingKit'] === null ||
+      value['missingKit'] === undefined ||
+      isString(value['missingKit']))
+  );
+}
+
+export function isProjectInfo(value: unknown): value is ProjectInfo {
+  return (
+    isRecord(value) &&
+    isString(value['name']) &&
+    isString(value['path']) &&
+    isBoolean(value['dirty'])
+  );
+}
+
+export function isMeters(value: unknown): value is Meters {
+  return (
+    isRecord(value) &&
+    isArrayOf(value['channels'], isNumber) &&
+    value['channels'].length === mixerChannelNames.length &&
+    isNumber(value['master']) &&
+    isNumber(value['limiterGain'])
   );
 }
 

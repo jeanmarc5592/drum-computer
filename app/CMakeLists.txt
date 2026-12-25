@@ -10,8 +10,11 @@ target_sources (DrumComputer PRIVATE
     src/AppSettings.cpp
     src/AudioHost.cpp
     src/BackgroundKitLoader.cpp
+    src/ExportJob.cpp
     src/Main.cpp
     src/MainComponent.cpp
+    src/MainComponentProjects.cpp
+    src/ProjectMenu.cpp
     src/ShippedGrooveData.cpp
     src/WebUi.cpp)
 
