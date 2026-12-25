@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { choosePadSample, clearPadSample } from '../../bridge/engine';
 import type { PadSampleState } from '../../bridge/messages';
 import { cn } from '../../lib/cn';
 import type { GmPad } from './gmPads';
+import { menuPosition } from './menuPosition';
 
 interface PadSoundMenuProps {
   pad: GmPad;
@@ -45,7 +47,23 @@ export function PadSoundMenu({ pad, sample, prominent }: PadSoundMenuProps) {
     if (returnFocus) buttonRef.current?.focus();
   };
 
-  // The first item takes the focus when the menu opens; a click outside closes it.
+  // The menu lives in document.body, above the work area and outside the pad column, which
+  // would clip it; it is placed next to its button before it is painted.
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const menu = menuRef.current;
+    if (!open || button === null || menu === null) return;
+    const { left, top } = menuPosition(
+      button.getBoundingClientRect(),
+      { width: menu.offsetWidth, height: menu.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+    );
+    menu.style.left = `${String(left)}px`;
+    menu.style.top = `${String(top)}px`;
+  }, [open]);
+
+  // The first item takes the focus when the menu opens. A click outside closes it, and so does
+  // scrolling or resizing, which would leave it away from its button.
   useEffect(() => {
     if (!open) return;
     itemRefs.current[0]?.focus();
@@ -54,9 +72,17 @@ export function PadSoundMenu({ pad, sample, prominent }: PadSoundMenuProps) {
       if (menuRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
       setOpen(false);
     };
+    const closeOnMove = (event: Event) => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
     document.addEventListener('pointerdown', closeOnOutsideClick);
+    window.addEventListener('scroll', closeOnMove, true);
+    window.addEventListener('resize', closeOnMove);
     return () => {
       document.removeEventListener('pointerdown', closeOnOutsideClick);
+      window.removeEventListener('scroll', closeOnMove, true);
+      window.removeEventListener('resize', closeOnMove);
     };
   }, [open]);
 
@@ -98,36 +124,38 @@ export function PadSoundMenu({ pad, sample, prominent }: PadSoundMenuProps) {
       >
         <span aria-hidden="true">⋯</span>
       </button>
-      {open && (
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label={`${pad.name} sound`}
-          tabIndex={-1}
-          onKeyDown={handleMenuKeyDown}
-          className="absolute top-7 right-1 z-20 flex min-w-40 flex-col rounded-md border border-line-strong bg-panel py-1 shadow-[0_8px_24px_#000]"
-        >
-          {items.map((item, index) => (
-            <button
-              key={item.label}
-              ref={(element) => {
-                itemRefs.current[index] = element;
-              }}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => {
-                close(true);
-                void item.run();
-              }}
-              className="px-3 py-1.5 text-left text-[12px] whitespace-nowrap text-ink-soft hover:bg-surface-raised hover:text-ink focus-visible:bg-surface-raised focus-visible:text-ink focus-visible:outline-none"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-label={`${pad.name} sound`}
+            tabIndex={-1}
+            onKeyDown={handleMenuKeyDown}
+            className="fixed top-0 left-0 z-50 flex min-w-40 flex-col rounded-md border border-line-strong bg-panel py-1 shadow-[0_8px_24px_#000]"
+          >
+            {items.map((item, index) => (
+              <button
+                key={item.label}
+                ref={(element) => {
+                  itemRefs.current[index] = element;
+                }}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  close(true);
+                  void item.run();
+                }}
+                className="px-3 py-1.5 text-left text-[12px] whitespace-nowrap text-ink-soft hover:bg-surface-raised hover:text-ink focus-visible:bg-surface-raised focus-visible:text-ink focus-visible:outline-none"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

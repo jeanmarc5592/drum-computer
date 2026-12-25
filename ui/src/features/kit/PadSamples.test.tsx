@@ -6,6 +6,7 @@ import type { KitState, PadSampleState } from '../../bridge/messages';
 import { noKit } from '../../store/kitSlice';
 import { FakeBridge } from '../../test/fakeBridge';
 import { PadGrid } from './PadGrid';
+import { menuPosition } from './menuPosition';
 
 const kit: KitState = { ...noKit, status: 'ready', kitName: 'Rock Kit', availableNotes: [36, 38] };
 
@@ -138,5 +139,37 @@ describe('pad samples', () => {
     await userEvent.click(within(padCell('Kick')).getByRole('button', { name: 'Sound options' }));
     await userEvent.click(screen.getByRole('heading', { name: 'Pads' }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('puts the menu above the page, outside the pad column', async () => {
+    renderWith(kit);
+    await userEvent.click(
+      within(padCell('Crash 1')).getByRole('button', { name: 'Sound options' }),
+    );
+    const menu = screen.getByRole('menu', { name: 'Crash 1 sound' });
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu).toHaveClass('fixed');
+  });
+});
+
+describe('menuPosition', () => {
+  const window = { width: 1280, height: 720 };
+  const menu = { width: 160, height: 70 };
+
+  it('puts the menu below its button with the right edges aligned', () => {
+    const button = DOMRect.fromRect({ x: 1240, y: 260, width: 20, height: 20 });
+    expect(menuPosition(button, menu, window)).toEqual({ left: 1100, top: 284 });
+  });
+
+  it('keeps the menu inside the window on the left and on the right', () => {
+    const nearLeft = DOMRect.fromRect({ x: 20, y: 260, width: 20, height: 20 });
+    const nearRight = DOMRect.fromRect({ x: 1275, y: 260, width: 20, height: 20 });
+    expect(menuPosition(nearLeft, menu, window).left).toBe(8);
+    expect(menuPosition(nearRight, menu, window).left).toBe(1280 - 160 - 8);
+  });
+
+  it('opens above its button when there is no room below', () => {
+    const button = DOMRect.fromRect({ x: 1240, y: 680, width: 20, height: 20 });
+    expect(menuPosition(button, menu, window).top).toBe(680 - 4 - 70);
   });
 });
