@@ -5,6 +5,7 @@ import { Arranger } from './features/arranger/Arranger';
 import { FillPicker } from './features/arranger/FillPicker';
 import { LibraryDragGhost } from './features/arranger/LibraryDragGhost';
 import { NewGrooveButton } from './features/arranger/NewGrooveButton';
+import { ExportDialog } from './features/export/ExportDialog';
 import { PatternEditor } from './features/editor/PatternEditor';
 import { PadColumn } from './features/kit/PadColumn';
 import { GrooveLibrary } from './features/library/GrooveLibrary';
@@ -58,6 +59,7 @@ export function App() {
         ]}
       />
       <LibraryDragGhost />
+      <ExportDialog />
     </AppShell>
   );
 }

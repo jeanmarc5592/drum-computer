@@ -18,9 +18,12 @@ import {
 import type { WorkTab } from '../store/songSlice';
 import { defaultMixer } from '../features/mixer/mixerModel';
 import {
+  exportLimits,
   libraryLimits,
   songLimits,
   type EngineMixer,
+  type ExportBitDepth,
+  type ExportSampleRate,
   type ImportRequest,
   type Pattern,
   type TransportUpdate,
@@ -45,6 +48,10 @@ export function connectEngine(bridge: Bridge): () => void {
   const stopGrooveLibrary = bridge.onGrooveLibrary(store.grooveLibraryReceived);
   const stopLibraryPreview = bridge.onLibraryPreview(store.libraryPreviewReceived);
   const stopMeters = bridge.onMeters(store.metersReceived);
+  const stopExportProgress = bridge.onExportProgress((progress) => {
+    useAppStore.getState().exportProgressed(progress.fraction);
+  });
+  const stopExportDone = bridge.onExportDone(store.exportFinished);
 
   bridge
     .notifyUiReady()
@@ -62,6 +69,8 @@ export function connectEngine(bridge: Bridge): () => void {
     stopGrooveLibrary();
     stopLibraryPreview();
     stopMeters();
+    stopExportProgress();
+    stopExportDone();
     if (activeBridge === bridge) activeBridge = null;
   };
 }
@@ -629,4 +638,90 @@ export function editMixer(edit: (mixer: EngineMixer) => EngineMixer): void {
 /** "Reset mixer": every fader to 0 dB, centred, no mute or solo; the limiter stays as it is. */
 export function resetMixer(): void {
   editMixer((mixer) => ({ ...defaultMixer(), limiter: mixer.limiter }));
+}
+
+// Export (docs/PLAN_M6.md) -------------------------------------------------------------------
+
+export interface ExportOptions {
+  /** The song's loop range instead of the whole song. */
+  loopRangeOnly: boolean;
+  /** How often the pattern plays. */
+  repeats: number;
+}
+
+export interface AudioExportOptions extends ExportOptions {
+  sampleRate: ExportSampleRate;
+  bitDepth: ExportBitDepth;
+}
+
+export interface MidiExportOptions extends ExportOptions {
+  humanize: boolean;
+}
+
+/** The request's source part, for the open dialog's subject. */
+function exportSource(options: ExportOptions) {
+  const store = useAppStore.getState();
+  const song = store.exportDialog !== 'pattern';
+  const range = song && options.loopRangeOnly ? store.song.loopRange : null;
+  return {
+    source: song ? ('song' as const) : ('pattern' as const),
+    range,
+    repeats: Math.min(exportLimits.maxRepeats, Math.max(1, Math.round(options.repeats))),
+  };
+}
+
+/** The engine exports what it plays: pending edits and mixer moves go out first. */
+async function flushAll(): Promise<void> {
+  await Promise.all([flushPatternSync(), flushSongSync(), flushMixerSync()]);
+}
+
+/** Asks for the WAV file; the export then runs in the background and reports its progress. */
+export async function startAudioExport(options: AudioExportOptions): Promise<void> {
+  const store = useAppStore.getState();
+  if (activeBridge === null) {
+    store.exportFinished({ ok: false, error: 'Engine not connected' });
+    return;
+  }
+  store.exportStarting();
+  try {
+    await flushAll();
+    const result = await activeBridge.exportAudio({
+      ...exportSource(options),
+      sampleRate: options.sampleRate,
+      bitDepth: options.bitDepth,
+    });
+    if (!result.ok) store.exportFinished(result);
+    else if (result.cancelled) store.exportFinished({ ok: true, cancelled: true });
+    else store.exportRunning();
+  } catch (error) {
+    store.exportFinished({ ok: false, error: errorMessage(error) });
+  }
+}
+
+/** Stops a running WAV export; the engine answers with exportDone (cancelled). */
+export async function cancelExport(): Promise<void> {
+  if (activeBridge === null) return;
+  try {
+    await activeBridge.cancelExport();
+  } catch (error) {
+    useAppStore.getState().exportFinished({ ok: false, error: errorMessage(error) });
+  }
+}
+
+/** Asks for the MIDI file and writes it. */
+export async function startMidiExport(options: MidiExportOptions): Promise<void> {
+  const store = useAppStore.getState();
+  if (activeBridge === null) {
+    store.exportFinished({ ok: false, error: 'Engine not connected' });
+    return;
+  }
+  store.exportStarting();
+  try {
+    await flushAll();
+    store.exportFinished(
+      await activeBridge.exportMidi({ ...exportSource(options), humanize: options.humanize }),
+    );
+  } catch (error) {
+    store.exportFinished({ ok: false, error: errorMessage(error) });
+  }
 }
