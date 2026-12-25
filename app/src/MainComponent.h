@@ -63,6 +63,8 @@ namespace dc::app
         bool lastPlayingSent = false;
         bool lastCountingInSent = false;
         bool uiReady = false;
+        MixerSettings currentMixer; // as the UI last sent it; saved with the project
+        bool metersWereSounding = false; // so one silent meters event follows the last sounding one
         UiBrowser browser;
 
         juce::WebBrowserComponent::Options createBrowserOptions();
@@ -86,6 +88,7 @@ namespace dc::app
         void handleSetPlaySource (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetSongPosition (const juce::Array<juce::var>& args, const Completion& complete);
         void handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleSetMixer (const juce::Array<juce::var>& args, const Completion& complete);
 
         void startLoadingKit (const juce::File& sfzFile);
         void kitLoadProgressed (float progress);
@@ -105,6 +108,7 @@ namespace dc::app
         void emitGrooveState();
         void emitTransportState();
         void emitPlayhead (const PlayPosition& position, const std::vector<PlayedHit>& hits);
+        void emitMeters();
 
         void timerCallback() override;
 

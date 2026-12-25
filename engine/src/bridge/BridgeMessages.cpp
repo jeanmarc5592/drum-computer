@@ -707,4 +707,28 @@ namespace dc::bridge
         object->setProperty ("id", juce::String (previewId));
         return juce::var { object.get() };
     }
+
+    MixerParseResult parseSetMixerArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || args[0].getDynamicObject() == nullptr)
+            return { .mixer = std::nullopt, .error = "setMixer expects one mixer object" };
+
+        std::string error;
+        auto mixer = parseMixer (args[0], error);
+        return { .mixer = mixer, .error = mixer.has_value() ? std::string() : "setMixer: " + error };
+    }
+
+    juce::var metersToVar (const MixerMeters& meters)
+    {
+        juce::Array<juce::var> channels;
+
+        for (const auto peak : meters.channels)
+            channels.add (peak);
+
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("channels", channels);
+        object->setProperty ("master", meters.master);
+        object->setProperty ("limiterGain", meters.limiterGain);
+        return juce::var { object.get() };
+    }
 } // namespace dc::bridge

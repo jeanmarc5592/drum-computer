@@ -6,6 +6,7 @@
 #include <dc/engine/sequencer/MidiGrooveWriter.h>
 #include <dc/engine/song/Arrangement.h>
 
+#include <algorithm>
 #include <span>
 #include <utility>
 
@@ -132,6 +133,8 @@ namespace dc::app
                                  { handleSetSongPosition (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::readLibraryGroove, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleReadLibraryGroove (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setMixer, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetMixer (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -736,6 +739,21 @@ namespace dc::app
         complete (makeObject ({ { "ok", true } }));
     }
 
+    void MainComponent::handleSetMixer (const juce::Array<juce::var>& args, const Completion& complete)
+    {
+        const auto parsed = bridge::parseSetMixerArgs (args);
+
+        if (! parsed.mixer.has_value())
+        {
+            complete (failure (parsed.error));
+            return;
+        }
+
+        currentMixer = *parsed.mixer;
+        engine.setMixer (currentMixer);
+        complete (makeObject ({ { "ok", true } }));
+    }
+
     void MainComponent::handleReadLibraryGroove (const juce::Array<juce::var>& args, const Completion& complete)
     {
         const auto id = bridge::parseGrooveIdArgs (args);
@@ -856,6 +874,20 @@ namespace dc::app
             browser.emitEventIfBrowserIsVisible (bridge::events::playhead, bridge::playheadToVar (position, hits));
     }
 
+    void MainComponent::emitMeters()
+    {
+        const auto meters = engine.takeMeters();
+        const auto sounding = meters.master > 0.0f || meters.limiterGain < 1.0f
+                              || std::ranges::any_of (meters.channels, [] (float peak)
+                                                      { return peak > 0.0f; });
+
+        // Silence is sent once, so the meters fall back to the bottom, then not again.
+        if (uiReady && (sounding || metersWereSounding))
+            browser.emitEventIfBrowserIsVisible (bridge::events::meters, bridge::metersToVar (meters));
+
+        metersWereSounding = sounding;
+    }
+
     void MainComponent::timerCallback()
     {
         engine.releaseUnused();
@@ -889,5 +921,7 @@ namespace dc::app
         if (position.playing || ! hits.empty() || position.playing != lastPlayhead.playing || position.countingIn != lastPlayhead.countingIn
             || position.bar != lastPlayhead.bar || position.beat != lastPlayhead.beat)
             emitPlayhead (position, hits);
+
+        emitMeters();
     }
 } // namespace dc::app

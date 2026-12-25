@@ -4,6 +4,7 @@
 
 #include <dc/engine/DrumEngine.h>
 #include <dc/engine/library/GrooveIndex.h>
+#include <dc/engine/project/ProjectFile.h>
 #include <dc/engine/sampler/Kit.h>
 #include <dc/engine/sequencer/Groove.h>
 #include <dc/engine/sequencer/Sequencer.h>
@@ -38,6 +39,7 @@ namespace dc::bridge
         inline constexpr const char* setPlaySource = "setPlaySource";
         inline constexpr const char* setSongPosition = "setSongPosition";
         inline constexpr const char* readLibraryGroove = "readLibraryGroove";
+        inline constexpr const char* setMixer = "setMixer";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -49,6 +51,7 @@ namespace dc::bridge
         inline constexpr const char* playhead = "playhead";
         inline constexpr const char* grooveLibrary = "grooveLibrary";
         inline constexpr const char* libraryPreview = "libraryPreview";
+        inline constexpr const char* meters = "meters";
     } // namespace events
 
     struct PadHit
@@ -229,4 +232,19 @@ namespace dc::bridge
 
     /** Validates the argument of setSongPosition: a whole bar number from 0 to maxSongBars - 1. */
     [[nodiscard]] std::optional<std::int64_t> parseSongPositionArgs (const juce::Array<juce::var>& args);
+
+    //==============================================================================
+    // Mixer (M6)
+
+    struct MixerParseResult
+    {
+        std::optional<MixerSettings> mixer;
+        std::string error;
+    };
+
+    /** Validates the argument of setMixer: one mixer object as projects store it (see parseMixer). */
+    [[nodiscard]] MixerParseResult parseSetMixerArgs (const juce::Array<juce::var>& args);
+
+    /** The meters event: {channels: [10 peaks], master, limiterGain}, linear, since the last one. */
+    [[nodiscard]] juce::var metersToVar (const MixerMeters& meters);
 } // namespace dc::bridge
