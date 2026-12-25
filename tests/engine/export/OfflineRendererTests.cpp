@@ -3,6 +3,7 @@
 #include <dc/engine/DrumEngine.h>
 #include <dc/engine/export/OfflineRenderer.h>
 
+#include "Golden.h"
 #include "SyntheticKit.h"
 
 #include <atomic>
@@ -145,6 +146,28 @@ TEST_CASE ("OfflineRenderer renders a pattern exactly as the live engine plays i
         // The music starts on the first sample, also with the limiter's delay.
         CHECK (std::abs (collected.left[1]) > 0.0f);
     }
+}
+
+TEST_CASE ("OfflineRenderer renders the synthetic pattern like the golden reference", "[export][golden]")
+{
+    const auto kit = testing::makeSyntheticKit();
+    Collected collected;
+    const std::atomic<bool> cancel { false };
+    OfflineRenderer renderer (*kit, settingsWith (true));
+    REQUIRE (renderer.renderPattern (rockBar(), 2, 240.0, collectInto (collected), progressInto (collected), cancel) == RenderOutcome::done);
+
+    juce::AudioBuffer<float> rendered (2, static_cast<int> (collected.left.size()));
+
+    for (int i = 0; i < rendered.getNumSamples(); ++i)
+    {
+        rendered.setSample (0, i, collected.left[static_cast<std::size_t> (i)]);
+        rendered.setSample (1, i, collected.right[static_cast<std::size_t> (i)]);
+    }
+
+    const auto result = testing::compareWithGolden ("export_pattern_limited", rendered, rate, 1.0e-4f, 1.0e-5f);
+
+    INFO (result.message);
+    CHECK (result.matches);
 }
 
 TEST_CASE ("OfflineRenderer renders a range of a song", "[export]")
