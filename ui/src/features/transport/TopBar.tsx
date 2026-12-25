@@ -57,7 +57,7 @@ export function TopBar() {
   const previewName = useAppStore(
     (state) => state.libraryGrooves.find((groove) => groove.id === state.previewId)?.name,
   );
-  const inSong = useAppStore((state) => state.workTab === 'arranger');
+  const inSong = useAppStore((state) => state.playSource === 'song');
   const song = useAppStore((state) => state.song);
   const songStartBar = useAppStore((state) => state.songStartBar);
   const [tempoError, setTempoError] = useState<string | null>(null);

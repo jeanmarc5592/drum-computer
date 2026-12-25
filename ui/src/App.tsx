@@ -24,7 +24,7 @@ export function App() {
         label="Work area"
         selectedId={workTab}
         onSelect={(id) => {
-          void selectWorkTab(id === 'arranger' ? 'arranger' : 'editor');
+          void selectWorkTab(id === 'arranger' || id === 'mixer' ? id : 'editor');
         }}
         tabs={[
           {

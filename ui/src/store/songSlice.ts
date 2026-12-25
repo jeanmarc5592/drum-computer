@@ -3,7 +3,10 @@ import { emptySong, type Song } from '../features/arranger/songModel';
 import type { AppState } from './appStore';
 import { maxUndoSteps, type PatternStash } from './patternSlice';
 
-export type WorkTab = 'editor' | 'arranger';
+export type WorkTab = 'editor' | 'arranger' | 'mixer';
+
+/** What Play plays: the editor's pattern or the song. The Mixer tab keeps the last one. */
+export type PlaySource = 'pattern' | 'song';
 
 /** What the arranger has selected: clips, one section or one tempo change. */
 export type SongSelection =
@@ -37,6 +40,7 @@ export interface SongSlice {
   arrangerZoom: number;
   followPlayhead: boolean;
   workTab: WorkTab;
+  playSource: PlaySource;
   /** The clip the editor shows, or null for the loose pattern. */
   openClipId: string | null;
   /** The editor's loose pattern while a clip is open. */
@@ -85,6 +89,7 @@ export const createSongSlice: StateCreator<AppState, [], [], SongSlice> = (set, 
   arrangerZoom: arrangerZoom.default,
   followPlayhead: true,
   workTab: 'editor',
+  playSource: 'pattern',
   openClipId: null,
   looseEditor: null,
   libraryDrag: null,
@@ -145,7 +150,8 @@ export const createSongSlice: StateCreator<AppState, [], [], SongSlice> = (set, 
     set({ followPlayhead: follow });
   },
   workTabChanged: (tab) => {
-    set({ workTab: tab });
+    if (tab === 'mixer') set({ workTab: tab });
+    else set({ workTab: tab, playSource: tab === 'arranger' ? 'song' : 'pattern' });
   },
   clipOpened: (id) => {
     set({ openClipId: id });

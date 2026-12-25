@@ -16,9 +16,11 @@ import {
   type Song,
 } from '../features/arranger/songModel';
 import type { WorkTab } from '../store/songSlice';
+import { defaultMixer } from '../features/mixer/mixerModel';
 import {
   libraryLimits,
   songLimits,
+  type EngineMixer,
   type ImportRequest,
   type Pattern,
   type TransportUpdate,
@@ -42,10 +44,11 @@ export function connectEngine(bridge: Bridge): () => void {
   const stopPlayhead = bridge.onPlayhead(store.playheadReceived);
   const stopGrooveLibrary = bridge.onGrooveLibrary(store.grooveLibraryReceived);
   const stopLibraryPreview = bridge.onLibraryPreview(store.libraryPreviewReceived);
+  const stopMeters = bridge.onMeters(store.metersReceived);
 
   bridge
     .notifyUiReady()
-    .then(() => sendSongState(bridge))
+    .then(() => Promise.all([sendSongState(bridge), sendMixer()]))
     .catch(() => {
       store.engineUnavailable();
     });
@@ -58,6 +61,7 @@ export function connectEngine(bridge: Bridge): () => void {
     stopPlayhead();
     stopGrooveLibrary();
     stopLibraryPreview();
+    stopMeters();
     if (activeBridge === bridge) activeBridge = null;
   };
 }
@@ -317,17 +321,13 @@ export function removeGroove(id: string): Promise<void> {
 
 // The song ------------------------------------------------------------------------------------
 
-function playSourceFor(tab: WorkTab) {
-  return tab === 'arranger' ? 'song' : 'pattern';
-}
-
 /** After the handshake the engine gets the UI's song, its start bar and the source to play. */
 async function sendSongState(bridge: Bridge): Promise<void> {
   const store = useAppStore.getState();
   const results = await Promise.all([
     bridge.setSong(toEngineSong(store.song)),
     bridge.setSongPosition(Math.min(store.songStartBar, songLimits.maxBars - 1)),
-    bridge.setPlaySource(playSourceFor(store.workTab)),
+    bridge.setPlaySource(store.playSource),
   ]);
   for (const result of results) {
     if (!result.ok) {
@@ -403,12 +403,16 @@ function runSongAction(action: (bridge: Bridge) => Promise<string | null>): Prom
 export async function selectWorkTab(tab: WorkTab): Promise<void> {
   const store = useAppStore.getState();
   if (store.workTab === tab) return;
+  const sourceBefore = store.playSource;
   store.workTabChanged(tab);
   if (tab === 'editor') startEditorVisit();
-  if (tab === 'arranger') await flushPatternSync();
+  // The Mixer tab keeps the play source and playback (docs/PLAN_M6.md).
+  const source = useAppStore.getState().playSource;
+  if (source === sourceBefore) return;
+  if (source === 'song') await flushPatternSync();
   else await flushSongSync();
   return runSongAction(async (bridge) => {
-    const result = await bridge.setPlaySource(playSourceFor(tab));
+    const result = await bridge.setPlaySource(source);
     return result.ok ? null : result.error;
   });
 }
@@ -573,4 +577,56 @@ export function setClipFillFromLibrary(clipId: string, id: string | null): Promi
       ? 'A fill must be shorter than its clip and in the same time signature.'
       : null;
   });
+}
+
+// The mixer (docs/PLAN_M6.md) ----------------------------------------------------------------
+
+// Like the pattern and the song, the mixer goes to the engine at most once per animation frame.
+let mixerSyncScheduled = false;
+let mixerSyncInFlight: Promise<void> = Promise.resolve();
+
+async function sendMixer(): Promise<void> {
+  const store = useAppStore.getState();
+  if (activeBridge === null) return;
+
+  try {
+    const result = await activeBridge.setMixer(store.mixer);
+    if (result.ok) store.mixerSyncSucceeded();
+    else store.mixerSyncFailed(result.error);
+  } catch (error) {
+    store.mixerSyncFailed(errorMessage(error));
+  }
+}
+
+function scheduleMixerSync(): void {
+  if (mixerSyncScheduled) return;
+  mixerSyncScheduled = true;
+  nextFrame(() => {
+    if (!mixerSyncScheduled) return;
+    mixerSyncScheduled = false;
+    mixerSyncInFlight = sendMixer();
+  });
+}
+
+/** Sends a scheduled mixer update now and waits until the engine has answered. */
+export async function flushMixerSync(): Promise<void> {
+  if (mixerSyncScheduled) {
+    mixerSyncScheduled = false;
+    mixerSyncInFlight = sendMixer();
+  }
+  await mixerSyncInFlight;
+}
+
+/** Applies a change to the mixer; the engine gets the result on the next frame. */
+export function editMixer(edit: (mixer: EngineMixer) => EngineMixer): void {
+  const store = useAppStore.getState();
+  const next = edit(store.mixer);
+  if (next === store.mixer) return;
+  store.mixerChanged(next);
+  scheduleMixerSync();
+}
+
+/** "Reset mixer": every fader to 0 dB, centred, no mute or solo; the limiter stays as it is. */
+export function resetMixer(): void {
+  editMixer((mixer) => ({ ...defaultMixer(), limiter: mixer.limiter }));
 }
