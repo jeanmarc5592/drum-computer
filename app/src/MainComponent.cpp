@@ -1,5 +1,6 @@
 #include "MainComponent.h"
 
+#include "BridgeReplies.h"
 #include "WebUi.h"
 
 #include <dc/engine/export/MidiExport.h>
@@ -19,21 +20,6 @@ namespace dc::app
         constexpr int timerHz = 30; // playhead updates and freeing replaced kits and grooves
         constexpr int initialWidth = 1440; // the window shrinks to the screen if it is smaller
         constexpr int initialHeight = 900;
-
-        juce::var makeObject (std::initializer_list<std::pair<juce::Identifier, juce::var>> properties)
-        {
-            auto object = juce::DynamicObject::Ptr { new juce::DynamicObject() };
-
-            for (const auto& [name, value] : properties)
-                object->setProperty (name, value);
-
-            return juce::var { object.get() };
-        }
-
-        juce::var failure (const juce::String& message)
-        {
-            return makeObject ({ { "ok", false }, { "error", message } });
-        }
 
         std::vector<std::string> describeAll (const std::vector<sfz::Diagnostic>& diagnostics)
         {
@@ -64,14 +50,29 @@ namespace dc::app
         setSize (initialWidth, initialHeight);
         startTimerHz (timerHz);
         restoreTransport();
+        recentProjects.setMaxNumberOfItems (ProjectMenu::maxRecentProjects);
+        recentProjects.restoreFromString (settings.recentProjects());
+        commands.registerAllCommandsForTarget (this);
+        commands.setFirstCommandTarget (this);
+
+        // The last project opens on start (docs/PLAN_M6.md); without one, the last kit and groove.
+        const auto lastProject = settings.lastProjectFile();
+
+        if (lastProject.existsAsFile() && openProject (lastProject).empty())
+            return;
 
         if (const auto lastKit = settings.kitFile(); lastKit.existsAsFile())
+        {
+            projectKitFile = lastKit;
             startLoadingKit (lastKit);
+        }
 
         if (const auto lastLibraryGroove = settings.grooveLibraryId(); ! lastLibraryGroove.empty())
             static_cast<void> (useLibraryGroove (lastLibraryGroove, true));
         else if (const auto lastGroove = settings.grooveFile(); lastGroove != juce::File())
             loadGroove (lastGroove);
+
+        savedAppPart = appPart();
     }
 
     MainComponent::~MainComponent()
@@ -142,6 +143,12 @@ namespace dc::app
                                  { handleCancelExport (complete); })
             .withNativeFunction (bridge::nativeFunctions::exportMidi, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleExportMidi (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::provideProjectState, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleProvideProjectState (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::setProjectDirty, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleSetProjectDirty (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::projectCommand, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleProjectCommand (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -173,6 +180,15 @@ namespace dc::app
         emitPlayhead (engine.playPosition(), {});
         emitGrooveLibrary();
         emitLibraryPreview();
+
+        if (projectToSend.has_value())
+        {
+            const auto project = projectToSend.value_or (juce::var());
+            projectToSend.reset();
+            browser.emitEventIfBrowserIsVisible (bridge::events::projectLoaded, project);
+        }
+
+        emitProjectInfo (true);
     }
 
     void MainComponent::handleChooseKit (const Completion& complete)
@@ -263,6 +279,7 @@ namespace dc::app
 
         engine.setKit (std::move (result.kit));
         settings.setKitFile (sfzFile);
+        projectKitFile = sfzFile;
         emitKitState();
     }
 
@@ -1115,5 +1132,6 @@ namespace dc::app
 
         emitMeters();
         pollExport();
+        emitProjectInfo (false);
     }
 } // namespace dc::app

@@ -13,6 +13,8 @@ target_sources (DrumComputer PRIVATE
     src/ExportJob.cpp
     src/Main.cpp
     src/MainComponent.cpp
+    src/MainComponentProjects.cpp
+    src/ProjectMenu.cpp
     src/ShippedGrooveData.cpp
     src/WebUi.cpp)
 

@@ -23,21 +23,52 @@ namespace dc::app
                               DocumentWindow::allButtons)
         {
             setUsingNativeTitleBar (true);
-            setContentOwned (new MainComponent(), true);
+            auto* const content = new MainComponent();
+            setContentOwned (content, true);
+            mainComponent = content;
+
+            // The File menu: in the menu bar on macOS, in the window on Windows (docs/PLAN_M6.md).
+#if JUCE_MAC
+            juce::MenuBarModel::setMacMainMenu (&content->menu());
+#else
+            setMenuBar (&content->menu());
+#endif
+            addKeyListener (content->commandManager().getKeyMappings());
             setResizable (true, true);
             setResizeLimits (minimumWidth, minimumHeight, maximumSize, maximumSize);
             centreWithSize (fitToScreen (getWidth(), minimumWidth, true), fitToScreen (getHeight(), minimumHeight, false));
             setVisible (true);
         }
 
-        ~MainWindow() override = default;
+        ~MainWindow() override
+        {
+#if JUCE_MAC
+            juce::MenuBarModel::setMacMainMenu (nullptr);
+#else
+            setMenuBar (nullptr);
+#endif
+        }
+
+        MainWindow (const MainWindow&) = delete;
+        MainWindow& operator= (const MainWindow&) = delete;
+        MainWindow (MainWindow&&) = delete;
+        MainWindow& operator= (MainWindow&&) = delete;
 
         void closeButtonPressed() override
         {
             juce::JUCEApplication::getInstance()->systemRequestedQuit();
         }
 
+        /** Quits once unsaved changes are saved or let go; the user may cancel. */
+        void requestQuit()
+        {
+            mainComponent->confirmDiscard ([]
+                                           { juce::JUCEApplication::quit(); });
+        }
+
     private:
+        MainComponent* mainComponent = nullptr; // owned by the window as its content
+
         /** The content's size, made smaller on a smaller screen, but never below the minimum. */
         static int fitToScreen (int size, int minimum, bool horizontal)
         {
@@ -51,7 +82,7 @@ namespace dc::app
             return std::max (minimum, std::min (size, available));
         }
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
+        JUCE_LEAK_DETECTOR (MainWindow)
     };
 
     class DrumComputerApplication : public juce::JUCEApplication
@@ -73,7 +104,10 @@ namespace dc::app
 
         void systemRequestedQuit() override
         {
-            quit();
+            if (mainWindow != nullptr)
+                mainWindow->requestQuit();
+            else
+                quit();
         }
 
     private:
