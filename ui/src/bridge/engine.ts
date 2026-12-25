@@ -156,6 +156,23 @@ export function chooseKit(): Promise<void> {
   });
 }
 
+/** Opens the native file dialog for a sample on the pad of this note; the engine reports it
+    through kit state events (docs/PLAN_M7.md). */
+export function choosePadSample(note: number): Promise<void> {
+  return runKitAction(async (bridge) => {
+    const result = await bridge.choosePadSample(note);
+    return result.ok ? null : result.error;
+  });
+}
+
+/** Takes the sample off the pad, so it plays the kit's sound again. */
+export function clearPadSample(note: number): Promise<void> {
+  return runKitAction(async (bridge) => {
+    const result = await bridge.clearPadSample(note);
+    return result.ok ? null : result.error;
+  });
+}
+
 export function triggerPad(note: number, velocity: number): Promise<void> {
   useAppStore.getState().padsHit([{ note, velocity }]);
   return runKitAction(async (bridge) => {

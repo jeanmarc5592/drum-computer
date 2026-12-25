@@ -186,6 +186,7 @@ describe('PatternEditor', () => {
         availableNotes: [36, 38],
         warnings: [],
         error: '',
+        padSamples: [],
       });
     });
     expect(screen.getByRole('row', { name: 'Ride' })).toHaveAttribute('opacity', '0.45');

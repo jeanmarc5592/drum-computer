@@ -13,6 +13,7 @@ const kit: KitState = {
   availableNotes: [36, 38, 42],
   warnings: [],
   error: '',
+  padSamples: [],
 };
 
 let disconnect: (() => void) | undefined;

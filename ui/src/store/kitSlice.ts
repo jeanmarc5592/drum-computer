@@ -29,6 +29,7 @@ export const noKit: KitState = {
   availableNotes: [],
   warnings: [],
   error: '',
+  padSamples: [],
 };
 
 export const createKitSlice: StateCreator<AppState, [], [], KitSlice> = (set, get) => ({

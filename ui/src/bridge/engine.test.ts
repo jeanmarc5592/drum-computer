@@ -6,6 +6,8 @@ import { FakeBridge } from '../test/fakeBridge';
 import {
   chooseGroove,
   chooseKit,
+  choosePadSample,
+  clearPadSample,
   connectEngine,
   createPattern,
   editPattern,
@@ -105,6 +107,7 @@ const kitReady: KitState = {
   availableNotes: [36],
   warnings: [],
   error: '',
+  padSamples: [],
 };
 
 describe('kit state', () => {
@@ -150,6 +153,49 @@ describe('chooseKit', () => {
   it('fails without a connected engine', async () => {
     await chooseKit();
     expect(useAppStore.getState().kitActionError).toBe('Engine not connected');
+  });
+});
+
+describe('pad samples', () => {
+  it('asks the engine for a sample on the pad of a note', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    await choosePadSample(36);
+    expect(bridge.choosePadSampleCalls).toEqual([36]);
+    expect(useAppStore.getState().kitActionError).toBeNull();
+  });
+
+  it('asks the engine to take the sample off a pad', async () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    await clearPadSample(42);
+    expect(bridge.clearPadSampleCalls).toEqual([42]);
+    expect(useAppStore.getState().kitActionError).toBeNull();
+  });
+
+  it('stores error replies and rejected calls', async () => {
+    const bridge = new FakeBridge();
+    bridge.choosePadSampleResult = { ok: false, error: 'a file dialog is already open' };
+    bridge.clearPadSampleResult = new Error('connection lost');
+    disconnect = connectEngine(bridge);
+    await choosePadSample(36);
+    expect(useAppStore.getState().kitActionError).toBe('a file dialog is already open');
+    await clearPadSample(36);
+    expect(useAppStore.getState().kitActionError).toBe('connection lost');
+  });
+
+  it('keeps the pad samples of the kit state', () => {
+    const bridge = new FakeBridge();
+    disconnect = connectEngine(bridge);
+    const padSample = {
+      note: 36,
+      name: 'kick',
+      status: 'ready' as const,
+      path: '/samples/kick.wav',
+      error: '',
+    };
+    bridge.emitKitState({ ...kitReady, padSamples: [padSample] });
+    expect(useAppStore.getState().kit.padSamples).toEqual([padSample]);
   });
 });
 

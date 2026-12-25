@@ -63,6 +63,15 @@ const readyKit = {
   availableNotes: [36, 38],
   warnings: ['kit.sfz:3: unsupported opcode'],
   error: '',
+  padSamples: [],
+};
+
+const readyPadSample = {
+  note: 36,
+  name: 'kick',
+  status: 'ready',
+  path: '/samples/kick.wav',
+  error: '',
 };
 
 describe('isKitState', () => {
@@ -80,8 +89,16 @@ describe('isKitState', () => {
     { ...readyKit, availableNotes: 36 },
     { ...readyKit, warnings: [1] },
     { ...readyKit, error: null },
+    { ...readyKit, padSamples: undefined },
+    { ...readyKit, padSamples: [{ ...readyPadSample, status: 'gone' }] },
+    { ...readyKit, padSamples: [{ ...readyPadSample, note: '36' }] },
+    { ...readyKit, padSamples: [{ ...readyPadSample, path: null }] },
   ])('rejects %j', (value) => {
     expect(isKitState(value)).toBe(false);
+  });
+
+  it.each(['loading', 'ready', 'missing', 'error'])('accepts a pad sample that is %s', (status) => {
+    expect(isKitState({ ...readyKit, padSamples: [{ ...readyPadSample, status }] })).toBe(true);
   });
 });
 

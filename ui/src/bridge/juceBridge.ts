@@ -73,6 +73,8 @@ export function createJuceBridge(): Bridge {
   const provideProjectState = getNativeFunction(nativeFunctions.provideProjectState);
   const setProjectDirty = getNativeFunction(nativeFunctions.setProjectDirty);
   const projectCommand = getNativeFunction(nativeFunctions.projectCommand);
+  const choosePadSample = getNativeFunction(nativeFunctions.choosePadSample);
+  const clearPadSample = getNativeFunction(nativeFunctions.clearPadSample);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
@@ -100,6 +102,20 @@ export function createJuceBridge(): Bridge {
     async chooseKit() {
       const result = await chooseKit();
       if (!isChooseKitResult(result)) throw new Error('Unexpected chooseKit reply from the engine');
+      return result;
+    },
+
+    async choosePadSample(note) {
+      const result = await choosePadSample(note);
+      if (!isChooseKitResult(result))
+        throw new Error('Unexpected choosePadSample reply from the engine');
+      return result;
+    },
+
+    async clearPadSample(note) {
+      const result = await clearPadSample(note);
+      if (!isTriggerPadResult(result))
+        throw new Error('Unexpected clearPadSample reply from the engine');
       return result;
     },
 
