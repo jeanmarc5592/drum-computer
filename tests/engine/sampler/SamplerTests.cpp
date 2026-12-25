@@ -3,6 +3,7 @@
 #include <dc/engine/sampler/Sampler.h>
 
 #include <memory>
+#include <tuple>
 #include <vector>
 
 using namespace dc;
@@ -409,4 +410,61 @@ TEST_CASE ("Sampler reports the oldest kit generation still in use", "[sampler][
 
     sampler.setKit (nullptr);
     CHECK (sampler.oldestKitGenerationInUse() == noKitInUse);
+}
+
+TEST_CASE ("Sampler applies the gains of each note's mixer channel after a short ramp", "[sampler][sampler-core][mixer]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (100)).add (regionFor (38), constant (100)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    ChannelGains gains {};
+    gains[static_cast<std::size_t> (MixerChannel::kick)] = { .left = 0.5f, .right = 0.25f };
+    sampler.setChannelGains (gains);
+
+    sampler.noteOn (36, 127);
+    sampler.noteOn (38, 127);
+    const auto ramp = renderBlock (sampler, Sampler::gainRampMilliseconds); // 1 sample per ms at 1 kHz
+    const auto settled = renderBlock (sampler, 2);
+
+    // Kick and snare play 1.0 each: the snare keeps unity, the kick moves to its new gains.
+    CHECK (ramp.getSample (0, 0) < 2.0f);
+    CHECK (ramp.getSample (0, 0) > 1.5f);
+    CHECK (settled.getSample (0, 0) == Approx (1.5f));
+    CHECK (settled.getSample (1, 1) == Approx (1.25f));
+}
+
+TEST_CASE ("Sampler reports the peak of each mixer channel after its gain", "[sampler][sampler-core][mixer]")
+{
+    const auto kit = KitBuilder().add (regionFor (42), sampleOf ({ 0.2f, -0.8f, 0.4f })).add (regionFor (49), constant (3, 0.1f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    ChannelGains gains {};
+    gains[static_cast<std::size_t> (MixerChannel::crash1)] = { .left = 0.0f, .right = 0.0f };
+    sampler.setChannelGains (gains);
+    std::ignore = renderBlock (sampler, Sampler::gainRampMilliseconds);
+
+    sampler.noteOn (42, 127);
+    sampler.noteOn (49, 127);
+    std::ignore = renderBlock (sampler, 4);
+
+    const auto peaks = sampler.takeChannelPeaks();
+    CHECK (peaks[static_cast<std::size_t> (MixerChannel::hiHat)] == Approx (0.8f));
+    CHECK (peaks[static_cast<std::size_t> (MixerChannel::crash1)] == 0.0f);
+    CHECK (peaks[static_cast<std::size_t> (MixerChannel::kick)] == 0.0f);
+    CHECK (sampler.takeChannelPeaks()[static_cast<std::size_t> (MixerChannel::hiHat)] == 0.0f);
+}
+
+TEST_CASE ("Sampler renders blocks longer than its channel buffers", "[sampler][sampler-core][mixer]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (2000, 0.5f)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    sampler.noteOn (36, 127);
+    const auto block = renderBlock (sampler, 1500);
+
+    CHECK (block.getSample (0, 0) == Approx (0.5f));
+    CHECK (block.getSample (1, 1499) == Approx (0.5f));
 }

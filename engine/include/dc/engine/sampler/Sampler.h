@@ -2,6 +2,7 @@
 
 #include <dc/engine/Realtime.h>
 #include <dc/engine/sampler/Kit.h>
+#include <dc/engine/sampler/MixerChannels.h>
 #include <dc/engine/sampler/Voice.h>
 
 #include <array>
@@ -19,6 +20,8 @@ namespace dc
         static constexpr int maxPolyphony = 64; // voices that may sound at full level
         static constexpr int fadeHeadroom = 16; // extra voices so stolen voices can fade out
         static constexpr int maxLayersPerNote = 16;
+        static constexpr int gainRampMilliseconds = 20; // channel gain changes glide over this time
+        static constexpr int channelBufferFrames = 256; // render() works in chunks of this size
 
         Sampler();
 
@@ -32,7 +35,15 @@ namespace dc
 
         void noteOn (int note, int velocity) noexcept DC_NONBLOCKING;
 
-        /** Adds all voices to the output from startSample on. Does not clear the buffer. */
+        /** Sets the left and right gain of every mixer channel. Each gain glides to its new value
+            over gainRampMilliseconds, so changes do not click. */
+        void setChannelGains (const ChannelGains& gains) noexcept DC_NONBLOCKING;
+
+        /** The largest absolute sample of each channel (after its gain) since the last call. */
+        [[nodiscard]] std::array<float, mixerChannelCount> takeChannelPeaks() noexcept DC_NONBLOCKING;
+
+        /** Adds all voices to the output from startSample on, each through the gains of its
+            note's mixer channel. Does not clear the buffer. */
         void render (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept DC_NONBLOCKING;
 
         [[nodiscard]] bool usesKit (const Kit* candidate) const noexcept;
@@ -50,14 +61,41 @@ namespace dc
             std::optional<std::int64_t> offBy;
             sfz::OffMode offMode = sfz::OffMode::fast;
             const Kit* kit = nullptr;
+            std::size_t channel = 0;
+        };
+
+        /** A gain that glides linearly to its target. Its value depends only on how many ramp
+            samples remain, so the result does not depend on how blocks are split. */
+        struct GainRamp
+        {
+            float value = 1.0f;
+            float from = 1.0f;
+            float target = 1.0f;
+            int remaining = 0;
+            int length = 1;
+
+            void moveTo (float newTarget, int rampLength) noexcept;
+            float next() noexcept;
+            void skip (int samples) noexcept;
+            [[nodiscard]] float valueAtRemaining() const noexcept;
+        };
+
+        struct Channel
+        {
+            juce::AudioBuffer<float> buffer { 2, channelBufferFrames };
+            GainRamp left;
+            GainRamp right;
+            float peak = 0.0f;
         };
 
         std::array<Slot, maxPolyphony + fadeHeadroom> slots;
+        std::array<Channel, mixerChannelCount> channels;
         Kit* currentKit = nullptr;
         std::uint64_t nextStartOrder = 1;
         double outputSampleRate = 44100.0;
         std::minstd_rand random;
 
+        void renderChunk (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept;
         void chokeGroup (std::int64_t group) noexcept;
         void startRegion (std::size_t regionIndex, int note, int velocity) noexcept;
         [[nodiscard]] Slot& acquireSlot() noexcept;
