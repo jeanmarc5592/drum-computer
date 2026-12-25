@@ -7,7 +7,7 @@ import {
   type PatternHit,
   type TimeSignature,
 } from '../../bridge/messages';
-import { gmPads } from '../kit/gmPads';
+import { gmPads, type GmPad } from '../kit/gmPads';
 
 export const defaultVelocity = 100;
 
@@ -155,12 +155,16 @@ export interface EditorRow {
 // Cymbals at the top, the kick at the bottom, as in drum editors.
 const padOrder = [52, 57, 49, 51, 46, 42, 44, 48, 45, 43, 38, 36];
 
-/** The GM pad rows plus a row for every other note in the pattern (at the top, highest first). */
-export function editorRows(hits: readonly PatternHit[]): EditorRow[] {
-  const padRows = padOrder.map((note) => ({
-    note,
-    name: gmPads.find((pad) => pad.note === note)?.name ?? `Note ${String(note)}`,
-  }));
+/** The GM pad rows plus a row for every other note in the pattern (at the top, highest first).
+    padName names a pad row; by default its GM name (docs/PLAN_M7.md gives pads other names). */
+export function editorRows(
+  hits: readonly PatternHit[],
+  padName: (pad: GmPad) => string = (pad) => pad.name,
+): EditorRow[] {
+  const padRows = padOrder.map((note) => {
+    const pad = gmPads.find((candidate) => candidate.note === note);
+    return { note, name: pad === undefined ? `Note ${String(note)}` : padName(pad) };
+  });
   const extraNotes = [...new Set(hits.map((hit) => hit.note))]
     .filter((note) => !padOrder.includes(note))
     .sort((a, b) => b - a);

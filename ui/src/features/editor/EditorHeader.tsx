@@ -12,15 +12,16 @@ import { Button } from '../../components/ui/Button';
 import { fieldClass } from '../../components/ui/styles';
 import { useAppStore } from '../../store/appStore';
 import { ClipNameField } from '../arranger/ClipNameField';
-import { gmPads } from '../kit/gmPads';
+import { gmPads, type GmPad } from '../kit/gmPads';
+import { padDisplayName } from '../kit/padNames';
 import { barCount, resizePattern, resolutions } from './gridModel';
 import { NewPatternForm } from './NewPatternForm';
 
 const lengthChoices = Array.from({ length: patternLimits.maxBars }, (_, index) => index + 1);
 
-function noteLabel(note: number): string {
+function noteLabel(note: number, padName: (pad: GmPad) => string): string {
   const pad = gmPads.find((candidate) => candidate.note === note);
-  return pad === undefined ? String(note) : `${String(note)} (${pad.name})`;
+  return pad === undefined ? String(note) : `${String(note)} (${padName(pad)})`;
 }
 
 function barsLabel(bars: number): string {
@@ -33,6 +34,8 @@ function barsLabel(bars: number): string {
 export function EditorHeader() {
   const groove = useAppStore((state) => state.groove);
   const pattern = useAppStore((state) => state.pattern);
+  const padNames = useAppStore((state) => state.padNames);
+  const padSamples = useAppStore((state) => state.kit.padSamples);
   const edited = useAppStore((state) => state.patternEdited);
   const actionError = useAppStore((state) => state.grooveActionError);
   const kitName = useAppStore((state) => state.kit.kitName);
@@ -188,7 +191,9 @@ export function EditorHeader() {
           {missingNotes.length > 0 && (
             <p className="text-ink-muted">
               No sound in {kitName} for {missingNotes.length === 1 ? 'note' : 'notes'}{' '}
-              {missingNotes.map(noteLabel).join(', ')}
+              {missingNotes
+                .map((note) => noteLabel(note, (pad) => padDisplayName(pad, padNames, padSamples)))
+                .join(', ')}
             </p>
           )}
 

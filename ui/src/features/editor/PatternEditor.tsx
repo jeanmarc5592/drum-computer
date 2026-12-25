@@ -1,6 +1,7 @@
 import { useRef, useState, type UIEvent } from 'react';
 import { editPattern, redoPattern, undoPattern } from '../../bridge/engine';
 import { useAppStore } from '../../store/appStore';
+import { padDisplayName } from '../kit/padNames';
 import { EditorHeader } from './EditorHeader';
 import { adjustVelocity, editorRows, setHitVelocity, stepCount, toggleCell } from './gridModel';
 import { cellWidth, laneHeight, rowHeight, visibleSteps } from './layout';
@@ -21,13 +22,15 @@ export function PatternEditor() {
   const previewing = useAppStore((state) => state.previewId !== '');
   const availableNotes = useAppStore((state) => state.kit.availableNotes);
   const syncError = useAppStore((state) => state.patternSyncError);
+  const padNames = useAppStore((state) => state.padNames);
+  const padSamples = useAppStore((state) => state.kit.padSamples);
   const [cursor, setCursor] = useState<Cell>({ row: 0, step: 0 });
   const [scroll, setScroll] = useState({ left: 0, width: 0 });
   const scroller = useRef<HTMLDivElement>(null);
 
   useUndoShortcuts(undoPattern, redoPattern);
 
-  const rows = editorRows(pattern?.hits ?? []);
+  const rows = editorRows(pattern?.hits ?? [], (pad) => padDisplayName(pad, padNames, padSamples));
   const steps = pattern === null ? 0 : stepCount(pattern, stepTicks);
   // The cursor stays inside the grid when rows, the resolution or the length change.
   const safeCursor = {
