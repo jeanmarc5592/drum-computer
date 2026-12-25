@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { useAppStore } from '../../store/appStore';
 import { ChannelStrip } from './ChannelStrip';
 import { MasterStrip } from './MasterStrip';
+import { channelDisplayName, channelPadNotes, normalizePadName } from '../kit/padNames';
 import { gainReductionDb, meterLevel, updateChannel } from './mixerModel';
 
 /** The Mixer tab (docs/PLAN_M6.md, the agreed draft): one strip per kit piece and the master. */
@@ -13,6 +14,9 @@ export function Mixer() {
   const playSource = useAppStore((state) => state.playSource);
   const syncError = useAppStore((state) => state.mixerSyncError);
   const anySolo = mixer.channels.some((channel) => channel.solo);
+  const padNames = useAppStore((state) => state.padNames);
+  const padSamples = useAppStore((state) => state.kit.padSamples);
+  const padRenamed = useAppStore((state) => state.padRenamed);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -29,13 +33,29 @@ export function Mixer() {
         <Button onClick={resetMixer}>Reset mixer</Button>
       </div>
       <div className="flex min-h-0 flex-1 gap-2.5 overflow-x-auto p-5">
-        {mixerChannelNames.map((name, index) => {
+        {mixerChannelNames.map((pieceName, index) => {
           const channel = mixer.channels[index];
-          if (channel === undefined) return null;
+          const note = channelPadNotes[index];
+          if (channel === undefined || note === undefined) return null;
+          // A channel carries the name of its pad (the closed hi-hat for the hi-hat channel).
+          const name = channelDisplayName(index, padNames, padSamples);
           return (
             <ChannelStrip
-              key={name}
+              key={pieceName}
               name={name}
+              menuItems={[
+                {
+                  label: 'Rename…',
+                  rename: {
+                    title: `Rename ${name}`,
+                    value: name,
+                    canReset: padNames[note] !== undefined,
+                    onSave: (text) => {
+                      padRenamed(note, text === null ? null : normalizePadName(text));
+                    },
+                  },
+                },
+              ]}
               channel={channel}
               silencedBySolo={anySolo && !channel.solo}
               level={meterLevel(meters?.channels[index] ?? 0)}

@@ -78,10 +78,10 @@ describe('pad samples', () => {
     expect(bridge.clearPadSampleCalls).toEqual([36]);
   });
 
-  it('names the pad after its sample and keeps the GM name next to the note', () => {
+  it('names the pad after its sample and shows the GM name below', () => {
     renderWith({ ...kit, padSamples: [kickSample] });
     const pad = within(padCell('big kick')).getByRole('button', { name: /big kick/ });
-    expect(pad).toHaveTextContent('Kick · 36');
+    expect(pad).toHaveTextContent(/Kick$/);
     expect(within(pad).getByRole('img', { name: 'Own sample' })).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe('pad samples', () => {
     expect(useAppStore.getState().padNames).toEqual({ 36: 'Main kick' });
     expect(
       within(padCell('Main kick')).getByRole('button', { name: /Main kick/ }),
-    ).toHaveTextContent('Kick · 36');
+    ).toHaveTextContent(/Kick$/);
 
     await userEvent.click(
       within(padCell('Main kick')).getByRole('button', { name: 'Sound options' }),

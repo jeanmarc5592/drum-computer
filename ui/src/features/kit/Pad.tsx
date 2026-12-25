@@ -92,12 +92,12 @@ export function Pad({ pad, enabled, sample, displayName = pad.name, renamed = fa
           {sample !== undefined && <SampleMark sample={sample} />}
           <span className="line-clamp-2 break-words">{displayName}</span>
         </span>
-        {/* A renamed pad keeps its GM name next to the note, so the kit piece stays clear. */}
+        {/* A renamed pad shows its GM name in place of the note, so the kit piece stays clear. */}
         <span
           className="relative w-full truncate font-mono text-[10px] text-ink-faint"
           aria-hidden="true"
         >
-          {displayName === pad.name ? pad.note : `${pad.name} · ${String(pad.note)}`}
+          {displayName === pad.name ? pad.note : pad.name}
         </span>
       </button>
       <PadSoundMenu
