@@ -7,6 +7,7 @@ add_executable (EngineTests
     engine/bridge/SongMessagesTests.cpp
     engine/bridge/TransportMessagesTests.cpp
     engine/DrumEngineGoldenTests.cpp
+    engine/DrumEngineMixerTests.cpp
     engine/DrumEngineSongTests.cpp
     engine/DrumEngineTests.cpp
     engine/DrumEngineTransportTests.cpp

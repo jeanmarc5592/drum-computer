@@ -37,7 +37,7 @@ namespace
         juce::AudioBuffer<float> output (input);
 
         for (int start = 0; start < output.getNumSamples(); start += blockSize)
-            limiter.process (output, unlimited, start, std::min (blockSize, output.getNumSamples() - start));
+            limiter.process (output, start, unlimited, start, std::min (blockSize, output.getNumSamples() - start));
 
         return output;
     }
@@ -81,9 +81,9 @@ TEST_CASE ("Limiter keeps loud bursts under the ceiling and recovers afterwards"
     Limiter limiter;
     limiter.prepare (rate);
     juce::AudioBuffer<float> again (input);
-    limiter.process (again, silence, 0, 20000);
+    limiter.process (again, 0, silence, 0, 20000);
     CHECK (limiter.takeMinGain() < 0.5f);
-    limiter.process (again, silence, 20000, 6000);
+    limiter.process (again, 20000, silence, 20000, 6000);
     CHECK (limiter.takeMinGain() > 0.99f);
 }
 
@@ -116,12 +116,12 @@ TEST_CASE ("Limiter delays the unlimited signal without limiting it and reports 
     limiter.prepare (rate);
     juce::AudioBuffer<float> silentMusic (2, music.getNumSamples());
     silentMusic.clear();
-    limiter.process (silentMusic, click, 0, music.getNumSamples());
+    limiter.process (silentMusic, 0, click, 0, music.getNumSamples());
     CHECK (silentMusic.getSample (0, 2400 + 72) == 0.9f);
     CHECK (limiter.takeMinGain() == 1.0f);
 
     juce::AudioBuffer<float> output (music);
-    limiter.process (output, click, 0, music.getNumSamples());
+    limiter.process (output, 0, click, 0, music.getNumSamples());
     CHECK (limiter.takeMinGain() < 0.25f);
     CHECK (limiter.takeMinGain() == 1.0f);
 }

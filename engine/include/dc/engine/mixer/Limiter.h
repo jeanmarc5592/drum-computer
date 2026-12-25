@@ -30,9 +30,16 @@ namespace dc
         [[nodiscard]] int latency() const noexcept { return lookahead; }
         [[nodiscard]] static float ceilingGain() noexcept;
 
-        /** Limits `music` in place from startSample on and adds the delayed `unlimited` signal
-            (same range, same channel count or fewer). */
-        void process (juce::AudioBuffer<float>& music, const juce::AudioBuffer<float>& unlimited, int startSample, int numSamples) noexcept DC_NONBLOCKING;
+        /** Empties the delay lines and returns to unity gain. */
+        void reset() noexcept DC_NONBLOCKING;
+
+        /** Limits `music` in place from musicStart on and adds the delayed `unlimited` signal from
+            unlimitedStart on (one or two channels each). */
+        void process (juce::AudioBuffer<float>& music, int musicStart, const juce::AudioBuffer<float>& unlimited, int unlimitedStart, int numSamples) noexcept DC_NONBLOCKING;
+
+        /** The largest absolute sample of the limited music (without the unlimited signal) since
+            the last call. */
+        [[nodiscard]] float takeOutputPeak() noexcept DC_NONBLOCKING;
 
         /** The smallest gain applied since the last call (1 when nothing was limited). */
         [[nodiscard]] float takeMinGain() noexcept DC_NONBLOCKING;
@@ -67,6 +74,7 @@ namespace dc
         int belowUnity = 0;
 
         float minGain = 1.0f;
+        float outputPeak = 0.0f;
 
         [[nodiscard]] float nextGain (float requiredGain) noexcept;
     };

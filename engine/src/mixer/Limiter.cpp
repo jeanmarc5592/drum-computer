@@ -19,7 +19,11 @@ namespace dc
     {
         lookahead = std::clamp (static_cast<int> (std::lround (lookaheadSeconds * sampleRate)), 0, maxLatency);
         releaseCoefficient = static_cast<float> (1.0 - std::exp (-1.0 / (releaseSeconds * sampleRate)));
+        reset();
+    }
 
+    void Limiter::reset() noexcept
+    {
         for (auto& delay : delays)
             delay.fill (0.0f);
 
@@ -33,9 +37,10 @@ namespace dc
         averageIndex = 0;
         belowUnity = 0;
         minGain = 1.0f;
+        outputPeak = 0.0f;
     }
 
-    void Limiter::process (juce::AudioBuffer<float>& music, const juce::AudioBuffer<float>& unlimited, int startSample, int numSamples) noexcept
+    void Limiter::process (juce::AudioBuffer<float>& music, int musicStart, const juce::AudioBuffer<float>& unlimited, int unlimitedStart, int numSamples) noexcept
     {
         const auto channels = std::min (music.getNumChannels(), 2);
 
@@ -44,10 +49,10 @@ namespace dc
 
         const auto ceiling = ceilingGain();
         const auto delay = static_cast<std::size_t> (lookahead);
-        auto* const left = music.getWritePointer (0, startSample);
-        auto* const right = channels > 1 ? music.getWritePointer (1, startSample) : nullptr;
-        const auto* const clickLeft = unlimited.getNumChannels() > 0 ? unlimited.getReadPointer (0, startSample) : nullptr;
-        const auto* const clickRight = unlimited.getNumChannels() > 1 ? unlimited.getReadPointer (1, startSample) : clickLeft;
+        auto* const left = music.getWritePointer (0, musicStart);
+        auto* const right = channels > 1 ? music.getWritePointer (1, musicStart) : nullptr;
+        const auto* const clickLeft = unlimited.getNumChannels() > 0 ? unlimited.getReadPointer (0, unlimitedStart) : nullptr;
+        const auto* const clickRight = unlimited.getNumChannels() > 1 ? unlimited.getReadPointer (1, unlimitedStart) : clickLeft;
 
         for (int i = 0; i < numSamples; ++i)
         {
@@ -63,10 +68,14 @@ namespace dc
             delays[3][writeIndex] = clickRight != nullptr ? clickRight[i] : 0.0f;
 
             // With no look-ahead the read index is the sample just written.
-            left[i] = (delays[0][readIndex] * gain) + delays[2][readIndex];
+            const auto outLeft = delays[0][readIndex] * gain;
+            const auto outRight = delays[1][readIndex] * gain;
+            left[i] = outLeft + delays[2][readIndex];
 
             if (right != nullptr)
-                right[i] = (delays[1][readIndex] * gain) + delays[3][readIndex];
+                right[i] = outRight + delays[3][readIndex];
+
+            outputPeak = std::max ({ outputPeak, std::abs (outLeft), std::abs (outRight) });
 
             writeIndex = (writeIndex + 1) % ringSize;
             minGain = std::min (minGain, gain);
@@ -119,6 +128,13 @@ namespace dc
         }
 
         return std::min (1.0f, static_cast<float> (averageSum / static_cast<double> (length)));
+    }
+
+    float Limiter::takeOutputPeak() noexcept
+    {
+        const auto result = outputPeak;
+        outputPeak = 0.0f;
+        return result;
     }
 
     float Limiter::takeMinGain() noexcept
