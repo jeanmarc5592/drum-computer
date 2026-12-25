@@ -7,6 +7,7 @@
 
 #include <dc/engine/sampler/ComposeKit.h>
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
