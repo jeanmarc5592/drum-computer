@@ -40,7 +40,9 @@ function placePad(pad: HTMLElement) {
 describe('PadGrid', () => {
   it('shows one pad per GM drum', () => {
     render(<PadGrid />);
-    expect(screen.getAllByRole('button')).toHaveLength(12);
+    // Each pad has a sound menu button next to it (docs/PLAN_M7.md), so count the pads alone.
+    expect(screen.getAllByRole('group')).toHaveLength(12);
+    expect(screen.getAllByRole('button', { name: /^(?!Sound options$)/ })).toHaveLength(12);
     expect(screen.getByRole('button', { name: /china/i })).toBeInTheDocument();
   });
 
