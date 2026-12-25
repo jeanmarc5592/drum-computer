@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-25_
 
 ## Built so far
 
@@ -50,6 +50,13 @@ _Last updated: 2026-12-23_
   - UI: the **Arranger** tab with the bar ruler (playhead, loop range), the Sections, Grooves, Tempo and Time lanes, a white playhead that follows playback, zoom (8 to 64 px per bar), a toolbar and an inspector. Clips come from the library (drag or "Add to song"), from "+ New groove" or a double-click on a gap; they move, change their length, get a fill and a crash, and open in the editor, where edits change only that clip. Sections take their clips and tempo changes along when they move, are duplicated or removed. The song has its own undo history (100 steps); Cmd/Ctrl+Z undoes in the visible tab.
   - In the Arranger tab the top bar shows the tempo, time signature, section and clip at the playhead; the tempo field edits the song's tempo there.
   - Editor: hits are selected (rectangle, Shift-click, Shift+arrows, Cmd/Ctrl+A) and moved by grid steps or single ticks (Alt), by drag or Cmd/Ctrl+arrows. Pads light up with the hits that play.
+- **M6 mixer, export, projects** (in a draft PR, `docs/PLAN_M6.md`; not yet checked by hand in the app):
+  - Mixer: ten channels (Kick, Snare, Hi-hat, Tom 1, Tom 2, Floor tom, Crash 1, Crash 2, Ride, China) plus the master. Each note goes to a channel by the GM map (unknown notes to the nearest pad). The `Sampler` renders each channel in its own buffer with gain and pan that glide over 20 ms, and keeps a peak per channel. Mute and solo resolve into gains; pan is a balance law, unity at the centre.
+  - Limiter: a look-ahead peak limiter on the master (1.5 ms, ceiling −0.3 dBFS, 80 ms release). It is on in a new project; in the engine it starts off, and it delays the output only while it is on, so the older golden files still match.
+  - Export: `OfflineRenderer` plays the song (all of it or a range of bars) or the pattern (1 to 64 repeats) with its own `DrumEngine` and a copy of the kit, sample for sample as playback does, rings out to −90 dBFS and removes the limiter latency. `WavFileWriter` writes 16 bit (TPDF dither), 24 bit or 32-bit float through a `.part` file. `writeMidiSong` writes a type 1 MIDI file with the tempo and time signature changes, with or without humanize. A golden file for a limited export (`tests/golden/export_pattern_limited.wav`).
+  - Projects: `.drumproj` files (JSON, version 1) with the kit path (absolute and relative to the project; the relative one wins), the transport, the mixer and the UI's part (the song and the editor's loose pattern).
+  - App and bridge: `setMixer` and the `meters` event; `exportAudio` (background thread, `exportProgress`, `exportDone`), `cancelExport` and `exportMidi`; the project messages `projectStateRequest`/`provideProjectState`, `projectSaved`, `projectLoaded`, `projectInfo`, `setProjectDirty` and `projectCommand`. A native File menu (New, Open…, Open Recent, Save, Save As…, Cmd/Ctrl+N/O/S/Shift+S), the last project opens on start, and Quit, New and Open ask about unsaved changes. The window title names the project.
+  - UI: the **Mixer** tab with channel strips (pan knob, mute, solo, meter, fader with drag, keyboard and double-click to 0 dB), the master with the limiter switch, its gain reduction and a dB scale, and "Reset mixer". The tab keeps the play source and folds the library into a rail. An export dialog from the Arranger toolbar and the Editor header (WAV with sample rate and bit depth, or MIDI with humanize; progress and Cancel). The top bar shows the project name with a dot for unsaved changes; a notice offers "Find kit…" for a missing kit.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -132,7 +139,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M4 Groove library | done: `docs/PLAN_M4.md` |
 | Design: restyle after `docs/BRAND.md` | done: `docs/PLAN_DESIGN.md` |
 | M5 Song arranger | done: `docs/PLAN_M5.md` |
-| M6 Mixer, export, projects | planned: `docs/PLAN_M6.md` |
+| M6 Mixer, export, projects | in review: `docs/PLAN_M6.md` |
 | M7 Release | not started |
 
 ## Known issues
@@ -142,10 +149,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - At the minimum window size the LED display cuts the groove name short (the full text is in its tooltip), and the editor grid scrolls horizontally for two bars of 16 steps.
 - The pads only fit kits that use the GM note map. Kits with another map, such as Salamander, need the mapping editor, which comes after M1.
 - Pad clicks go through the WebView and start at the next audio block. That is fine for trying kits, but not for playing live.
-- There is no limiter on the output yet. Dense grooves on loud kits can clip at full groove volume (the Muldjord kit peaks at about +2.4 dBFS with a 16th-note double kick); turn the groove volume down until the mixer in M6.
 - The position display follows the audio by up to one UI frame plus the device latency, and Play/Stop shows its new state once the audio thread has applied it.
-- Unsaved pattern changes are lost when the app quits; the warning on quit comes with projects in M6.
-- The song lives in memory only: it is lost when the app quits or the page reloads, until projects come in M6. WAV and MIDI export of a song also come in M6.
 - The pads column shows only in the Editor tab, so pad lights are not visible while the arranger plays.
 - The pattern grid does not scroll along with the playhead yet.
 - With humanize on and loop off, a last hit humanized past the end of the groove is cut off with the transport.
@@ -153,3 +157,8 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - Only four rock bridges and six punk beats could be cut: the dataset has few half-time and punk beats in 4/4.
 - Magenta files imported directly with "Import MIDI…" keep their Roland notes (for example 22 and 26 for the hi-hat edges), so some hits have no pad. The note map applies only to the shipped clips.
 - A Magenta hit up to a 32nd note before a clip's first downbeat is moved onto the downbeat, so a pushed first beat loses its push.
+- M6 has not been tried by hand in the app yet: the manual check of `docs/PLAN_M6.md` (step 13) is open.
+- The master meter shows one peak for both sides, not left and right.
+- On Windows the File menu is a JUCE menu bar inside the window, not a native one, and the WebView takes the shortcuts first; the UI forwards Cmd/Ctrl+N, O, S and Shift+S to the app.
+- The mixer counts as changed until its values match the saved ones again; the song and the pattern count as saved only when undo brings back the saved state itself, not when an edit by hand rebuilds it.
+- A project's kit that cannot be found leaves the previous kit playing until "Find kit…" loads another.
