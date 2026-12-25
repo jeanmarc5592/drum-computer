@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { connectEngine } from '../../bridge/engine';
 import type { KitState, PadSampleState } from '../../bridge/messages';
+import { useAppStore } from '../../store/appStore';
 import { noKit } from '../../store/kitSlice';
 import { FakeBridge } from '../../test/fakeBridge';
 import { PadGrid } from './PadGrid';
-import { menuPosition } from './menuPosition';
+import { menuPosition } from '../../components/ui/menuPosition';
 
 const kit: KitState = { ...noKit, status: 'ready', kitName: 'Rock Kit', availableNotes: [36, 38] };
 
@@ -21,6 +22,7 @@ const kickSample: PadSampleState = {
 let disconnect: (() => void) | undefined;
 
 afterEach(() => {
+  useAppStore.getState().padNamesReplaced({});
   disconnect?.();
   disconnect = undefined;
 });
@@ -68,16 +70,18 @@ describe('pad samples', () => {
     expect(screen.queryByRole('menuitem', { name: 'Back to kit sound' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
 
-    await userEvent.click(within(padCell('Kick')).getByRole('button', { name: 'Sound options' }));
+    await userEvent.click(
+      within(padCell('big kick')).getByRole('button', { name: 'Sound options' }),
+    );
     expect(screen.getByRole('menuitem', { name: 'Replace sample…' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Back to kit sound' }));
     expect(bridge.clearPadSampleCalls).toEqual([36]);
   });
 
-  it('shows the sample name on its pad', () => {
+  it('names the pad after its sample and keeps the GM name next to the note', () => {
     renderWith({ ...kit, padSamples: [kickSample] });
-    const pad = within(padCell('Kick')).getByRole('button', { name: /^Kick/ });
-    expect(pad).toHaveTextContent('big kick');
+    const pad = within(padCell('big kick')).getByRole('button', { name: /big kick/ });
+    expect(pad).toHaveTextContent('Kick · 36');
     expect(within(pad).getByRole('img', { name: 'Own sample' })).toBeInTheDocument();
   });
 
@@ -96,10 +100,10 @@ describe('pad samples', () => {
       ],
     });
     expect(
-      within(padCell('Kick')).getByRole('img', { name: 'Sample missing' }),
+      within(padCell('big kick')).getByRole('img', { name: 'Sample missing' }),
     ).toBeInTheDocument();
     expect(
-      within(padCell('Snare')).getByRole('img', { name: 'Sample failed' }),
+      within(padCell('snare')).getByRole('img', { name: 'Sample failed' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('snare.wav is longer than 30 seconds');
   });
@@ -107,7 +111,7 @@ describe('pad samples', () => {
   it('marks a sample that is loading', () => {
     renderWith({ ...kit, padSamples: [{ ...kickSample, status: 'loading' }] });
     expect(
-      within(padCell('Kick')).getByRole('img', { name: 'Sample loading' }),
+      within(padCell('big kick')).getByRole('img', { name: 'Sample loading' }),
     ).toBeInTheDocument();
   });
 
@@ -124,14 +128,59 @@ describe('pad samples', () => {
 
   it('moves through the menu with the arrow keys', async () => {
     renderWith({ ...kit, padSamples: [kickSample] });
-    await userEvent.click(within(padCell('Kick')).getByRole('button', { name: 'Sound options' }));
+    await userEvent.click(
+      within(padCell('big kick')).getByRole('button', { name: 'Sound options' }),
+    );
     expect(screen.getByRole('menuitem', { name: 'Replace sample…' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitem', { name: 'Back to kit sound' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Rename…' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitem', { name: 'Replace sample…' })).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
-    expect(screen.getByRole('menuitem', { name: 'Back to kit sound' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Rename…' })).toHaveFocus();
+  });
+
+  it('renames a pad from its menu and resets the name', async () => {
+    renderWith(kit);
+    await userEvent.click(within(padCell('Kick')).getByRole('button', { name: 'Sound options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }));
+    const field = within(screen.getByRole('dialog', { name: 'Rename Kick' })).getByRole('textbox', {
+      name: 'Name',
+    });
+    expect(field).toHaveValue('Kick');
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Reset name' })).not.toBeInTheDocument();
+    await userEvent.clear(field);
+    await userEvent.type(field, '  Main kick {Enter}');
+    expect(useAppStore.getState().padNames).toEqual({ 36: 'Main kick' });
+    expect(
+      within(padCell('Main kick')).getByRole('button', { name: /Main kick/ }),
+    ).toHaveTextContent('Kick · 36');
+
+    await userEvent.click(
+      within(padCell('Main kick')).getByRole('button', { name: 'Sound options' }),
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset name' }));
+    expect(useAppStore.getState().padNames).toEqual({});
+    expect(padCell('Kick')).toBeInTheDocument();
+  });
+
+  it('puts an own name above the sample name and leaves it on Escape', async () => {
+    renderWith({ ...kit, padSamples: [kickSample] });
+    act(() => {
+      useAppStore.getState().padRenamed(36, 'Main kick');
+    });
+    expect(padCell('Main kick')).toBeInTheDocument();
+    await userEvent.click(
+      within(padCell('Main kick')).getByRole('button', { name: 'Sound options' }),
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), ' 2{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useAppStore.getState().padNames).toEqual({ 36: 'Main kick' });
   });
 
   it('closes the menu on a click outside', async () => {

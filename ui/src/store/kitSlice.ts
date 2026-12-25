@@ -1,6 +1,7 @@
 import type { StateCreator } from 'zustand';
 import type { KitState, PlayedHit } from '../bridge/messages';
 import type { AppState } from './appStore';
+import { withPadName, type PadNames } from '../features/kit/padNames';
 
 export interface KitSlice {
   /** Mirror of the engine's kit state. */
@@ -14,6 +15,11 @@ export interface KitSlice {
   padLights: Partial<Record<number, number>>;
   /** Lights the pads of the hits for padLightMs. */
   padsHit: (hits: readonly PlayedHit[]) => void;
+  /** The user's own pad names (docs/PLAN_M7.md), saved with the project. */
+  padNames: PadNames;
+  /** Sets a pad's own name, or removes it with null. */
+  padRenamed: (note: number, name: string | null) => void;
+  padNamesReplaced: (names: PadNames) => void;
 }
 
 /** How long a pad stays lit after a hit. */
@@ -43,6 +49,13 @@ export const createKitSlice: StateCreator<AppState, [], [], KitSlice> = (set, ge
   },
   kitActionSucceeded: () => {
     set({ kitActionError: null });
+  },
+  padNames: {},
+  padRenamed: (note, name) => {
+    set({ padNames: withPadName(get().padNames, note, name) });
+  },
+  padNamesReplaced: (names) => {
+    set({ padNames: names });
   },
   padLights: {},
   padsHit: (hits) => {

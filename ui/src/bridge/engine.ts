@@ -784,7 +784,12 @@ function loosePattern(): Pattern | null {
 
 function currentSnapshot(): ProjectSnapshot {
   const store = useAppStore.getState();
-  return { song: store.song, pattern: loosePattern(), mixer: store.mixer };
+  return {
+    song: store.song,
+    pattern: loosePattern(),
+    mixer: store.mixer,
+    padNames: store.padNames,
+  };
 }
 
 function sameMixer(a: EngineMixer, b: EngineMixer): boolean {
@@ -798,7 +803,8 @@ function uiDirty(): boolean {
   return (
     now.song !== savedProject.song ||
     now.pattern !== savedProject.pattern ||
-    !sameMixer(now.mixer, savedProject.mixer)
+    !sameMixer(now.mixer, savedProject.mixer) ||
+    JSON.stringify(now.padNames) !== JSON.stringify(savedProject.padNames)
   );
 }
 
@@ -834,6 +840,7 @@ function applyProject(project: ProjectLoaded): void {
     store.songReplaced(ui.song);
     store.patternLoaded(ui.pattern, false);
     store.mixerChanged(project.mixer);
+    store.padNamesReplaced(ui.padNames);
     store.missingKitChanged(project.missingKit);
     store.projectErrorChanged(error);
   });
@@ -852,7 +859,10 @@ function connectProject(bridge: Bridge): () => void {
     const snapshot = currentSnapshot();
     snapshotsBeingSaved.set(requestId, snapshot);
     bridge
-      .provideProjectState(requestId, projectUiToJson(snapshot.song, snapshot.pattern))
+      .provideProjectState(
+        requestId,
+        projectUiToJson(snapshot.song, snapshot.pattern, snapshot.padNames),
+      )
       .catch(() => undefined);
   });
   const stopSaved = bridge.onProjectSaved(({ requestId }) => {

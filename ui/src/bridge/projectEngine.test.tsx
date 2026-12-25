@@ -133,6 +133,44 @@ describe('opening a project', () => {
   });
 });
 
+describe('pad names in a project', () => {
+  it('saves the pad names and counts renaming as a change until it is undone', async () => {
+    const bridge = await connect();
+    act(() => {
+      useAppStore.getState().padRenamed(36, 'Main kick');
+    });
+    expect(bridge.projectDirtyCalls.at(-1)).toBe(true);
+
+    act(() => {
+      bridge.emitProjectStateRequest({ requestId: 7 });
+    });
+    expect(bridge.providedProjectStates.at(-1)?.ui['padNames']).toEqual({ 36: 'Main kick' });
+
+    act(() => {
+      useAppStore.getState().padRenamed(36, null);
+    });
+    expect(bridge.projectDirtyCalls.at(-1)).toBe(false);
+  });
+
+  it('puts the pad names of an opened project in place and a new project clears them', async () => {
+    const bridge = await connect();
+    act(() => {
+      bridge.emitProjectLoaded({
+        ui: { padNames: { 42: 'Hats' } },
+        mixer: defaultMixer(),
+        missingKit: null,
+      });
+    });
+    expect(useAppStore.getState().padNames).toEqual({ 42: 'Hats' });
+    expect(bridge.projectDirtyCalls.filter((dirty) => dirty)).toEqual([]);
+
+    act(() => {
+      bridge.emitProjectLoaded({ ui: {}, mixer: defaultMixer(), missingKit: null });
+    });
+    expect(useAppStore.getState().padNames).toEqual({});
+  });
+});
+
 describe('the project in the window', () => {
   it('shows the project name with a dot for unsaved changes', async () => {
     const bridge = await connect();

@@ -2,6 +2,7 @@ import { panelLabelClass } from '../../components/ui/styles';
 import { useAppStore } from '../../store/appStore';
 import { gmPads, type GmPad } from './gmPads';
 import { Pad } from './Pad';
+import { padDisplayName } from './padNames';
 
 /** The pads in three columns, laid out like a kit: cymbals, hi-hats and ride, toms, then snare,
     kick and pedal hi-hat. */
@@ -13,6 +14,7 @@ const layoutPads = padLayout
 export function PadGrid() {
   const availableNotes = useAppStore((state) => state.kit.availableNotes);
   const padSamples = useAppStore((state) => state.kit.padSamples);
+  const padNames = useAppStore((state) => state.padNames);
   const failed = padSamples.filter((sample) => sample.status === 'error');
 
   return (
@@ -27,6 +29,8 @@ export function PadGrid() {
             pad={pad}
             enabled={availableNotes.includes(pad.note)}
             sample={padSamples.find((sample) => sample.note === pad.note)}
+            displayName={padDisplayName(pad, padNames, padSamples)}
+            renamed={padNames[pad.note] !== undefined}
           />
         ))}
       </div>
