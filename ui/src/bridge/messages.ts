@@ -529,7 +529,7 @@ export function isSongActionResult(value: unknown): value is SongActionResult {
   return isOkOrError(value);
 }
 
-function isPattern(value: unknown): value is Pattern {
+export function isPattern(value: unknown): value is Pattern {
   return (
     isRecord(value) &&
     isString(value['name']) &&

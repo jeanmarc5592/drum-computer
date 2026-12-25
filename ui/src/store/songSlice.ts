@@ -62,6 +62,8 @@ export interface SongSlice {
   libraryDragged: (drag: LibraryDrag | null) => void;
   songSyncFailed: (error: string) => void;
   songSyncSucceeded: () => void;
+  /** A project replaced the song: its history, selection and open clip go. */
+  songReplaced: (song: Song) => void;
 }
 
 /** Drops the parts of the selection that the song no longer has. */
@@ -148,6 +150,18 @@ export const createSongSlice: StateCreator<AppState, [], [], SongSlice> = (set, 
   },
   followPlayheadChanged: (follow) => {
     set({ followPlayhead: follow });
+  },
+  songReplaced: (song) => {
+    set({
+      song,
+      songUndoStack: [],
+      songRedoStack: [],
+      lastSongEditGroup: null,
+      songSelection: null,
+      songStartBar: 0,
+      openClipId: null,
+      looseEditor: null,
+    });
   },
   workTabChanged: (tab) => {
     if (tab === 'mixer') set({ workTab: tab });

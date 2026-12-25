@@ -16,12 +16,16 @@ import {
   type Song,
 } from '../features/arranger/songModel';
 import type { WorkTab } from '../store/songSlice';
+import type { ProjectSnapshot } from '../store/projectSlice';
+import { projectUiToJson, readProjectUi } from '../features/project/projectModel';
 import { defaultMixer } from '../features/mixer/mixerModel';
 import {
   exportLimits,
   libraryLimits,
   songLimits,
   type EngineMixer,
+  type ProjectCommand,
+  type ProjectLoaded,
   type ExportBitDepth,
   type ExportSampleRate,
   type ImportRequest,
@@ -41,8 +45,16 @@ export function connectEngine(bridge: Bridge): () => void {
   activeBridge = bridge;
   const store = useAppStore.getState();
   const stopEngineInfo = bridge.onEngineInfo(store.engineConnected);
-  const stopKitState = bridge.onKitState(store.kitStateReceived);
-  const stopGrooveState = bridge.onGrooveState(store.grooveStateReceived);
+  const stopKitState = bridge.onKitState((state) => {
+    store.kitStateReceived(state);
+    // A kit that starts loading (after "Find kit…" or any other way) ends the missing-kit notice.
+    if (state.status === 'loading') store.missingKitChanged(null);
+  });
+  const stopGrooveState = bridge.onGrooveState((state) => {
+    projectGrooveStateReceived(() => {
+      store.grooveStateReceived(state);
+    });
+  });
   const stopTransportState = bridge.onTransportState(store.transportStateReceived);
   const stopPlayhead = bridge.onPlayhead(store.playheadReceived);
   const stopGrooveLibrary = bridge.onGrooveLibrary(store.grooveLibraryReceived);
@@ -52,6 +64,7 @@ export function connectEngine(bridge: Bridge): () => void {
     useAppStore.getState().exportProgressed(progress.fraction);
   });
   const stopExportDone = bridge.onExportDone(store.exportFinished);
+  const stopProject = connectProject(bridge);
 
   bridge
     .notifyUiReady()
@@ -71,6 +84,7 @@ export function connectEngine(bridge: Bridge): () => void {
     stopMeters();
     stopExportProgress();
     stopExportDone();
+    stopProject();
     if (activeBridge === bridge) activeBridge = null;
   };
 }
@@ -724,4 +738,132 @@ export async function startMidiExport(options: MidiExportOptions): Promise<void>
   } catch (error) {
     store.exportFinished({ ok: false, error: errorMessage(error) });
   }
+}
+
+// Projects (docs/PLAN_M6.md) -----------------------------------------------------------------
+
+let savedProject: ProjectSnapshot | null = null;
+const snapshotsBeingSaved = new Map<number, ProjectSnapshot>();
+let dirtySent: boolean | null = null;
+/** Until the first groove state arrives, the groove the app loaded on start is not a change. */
+let awaitingFirstGroove = true;
+/** While the app's state goes into the store, the store's changes are not the user's. */
+let applyingAppState = false;
+
+function applyAppState(apply: () => void): void {
+  applyingAppState = true;
+  try {
+    apply();
+  } finally {
+    applyingAppState = false;
+  }
+}
+
+/** The editor's loose pattern: the one shown, or the one put aside while a clip is open. */
+function loosePattern(): Pattern | null {
+  const store = useAppStore.getState();
+  return store.openClipId === null ? store.pattern : (store.looseEditor?.pattern ?? null);
+}
+
+function currentSnapshot(): ProjectSnapshot {
+  const store = useAppStore.getState();
+  return { song: store.song, pattern: loosePattern(), mixer: store.mixer };
+}
+
+function sameMixer(a: EngineMixer, b: EngineMixer): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Unsaved changes of the UI's part. Undoing back to the saved state counts as saved. */
+function uiDirty(): boolean {
+  if (savedProject === null) return false;
+  const now = currentSnapshot();
+  return (
+    now.song !== savedProject.song ||
+    now.pattern !== savedProject.pattern ||
+    !sameMixer(now.mixer, savedProject.mixer)
+  );
+}
+
+function reportDirty(): void {
+  if (applyingAppState) return;
+  const dirty = uiDirty();
+  if (dirty === dirtySent || activeBridge === null) return;
+  dirtySent = dirty;
+  activeBridge.setProjectDirty(dirty).catch(() => undefined);
+}
+
+function markSaved(snapshot: ProjectSnapshot): void {
+  savedProject = snapshot;
+  reportDirty();
+}
+
+function projectGrooveStateReceived(receive: () => void): void {
+  if (!awaitingFirstGroove) {
+    receive();
+    return;
+  }
+  awaitingFirstGroove = false;
+  applyAppState(receive);
+  markSaved(currentSnapshot());
+}
+
+/** Puts an opened (or new) project into the store and sends it to the engine. */
+function applyProject(project: ProjectLoaded): void {
+  const store = useAppStore.getState();
+  const { ui, error } = readProjectUi(project.ui, store.transport.bpm);
+  awaitingFirstGroove = false;
+  applyAppState(() => {
+    store.songReplaced(ui.song);
+    store.patternLoaded(ui.pattern, false);
+    store.mixerChanged(project.mixer);
+    store.missingKitChanged(project.missingKit);
+    store.projectErrorChanged(error);
+  });
+  markSaved(currentSnapshot());
+  schedulePatternSync();
+  if (activeBridge !== null) void sendSongState(activeBridge);
+}
+
+function connectProject(bridge: Bridge): () => void {
+  savedProject = currentSnapshot();
+  snapshotsBeingSaved.clear();
+  dirtySent = null;
+  awaitingFirstGroove = true;
+
+  const stopRequests = bridge.onProjectStateRequest(({ requestId }) => {
+    const snapshot = currentSnapshot();
+    snapshotsBeingSaved.set(requestId, snapshot);
+    bridge
+      .provideProjectState(requestId, projectUiToJson(snapshot.song, snapshot.pattern))
+      .catch(() => undefined);
+  });
+  const stopSaved = bridge.onProjectSaved(({ requestId }) => {
+    const snapshot = snapshotsBeingSaved.get(requestId);
+    for (const id of snapshotsBeingSaved.keys())
+      if (id <= requestId) snapshotsBeingSaved.delete(id);
+    if (snapshot !== undefined) markSaved(snapshot);
+  });
+  const stopLoaded = bridge.onProjectLoaded(applyProject);
+  const stopInfo = bridge.onProjectInfo(useAppStore.getState().projectInfoReceived);
+  const stopWatching = useAppStore.subscribe(reportDirty);
+
+  return () => {
+    stopRequests();
+    stopSaved();
+    stopLoaded();
+    stopInfo();
+    stopWatching();
+  };
+}
+
+/** A File menu command, for the shortcuts the WebView takes before the menu sees them. */
+export function runProjectCommand(command: ProjectCommand): Promise<void> {
+  if (activeBridge === null) return Promise.resolve();
+  return activeBridge.projectCommand(command).catch(() => undefined);
+}
+
+/** "Find kit…": the kit dialog; a loaded kit replaces the missing one in the project. */
+export function findMissingKit(): Promise<void> {
+  return chooseKit();
 }

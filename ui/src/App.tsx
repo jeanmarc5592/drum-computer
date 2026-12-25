@@ -6,6 +6,8 @@ import { FillPicker } from './features/arranger/FillPicker';
 import { LibraryDragGhost } from './features/arranger/LibraryDragGhost';
 import { NewGrooveButton } from './features/arranger/NewGrooveButton';
 import { ExportDialog } from './features/export/ExportDialog';
+import { ProjectNotice } from './features/project/ProjectNotice';
+import { useProjectShortcuts } from './features/project/useProjectShortcuts';
 import { PatternEditor } from './features/editor/PatternEditor';
 import { PadColumn } from './features/kit/PadColumn';
 import { GrooveLibrary } from './features/library/GrooveLibrary';
@@ -17,6 +19,7 @@ export function App() {
   const workTab = useAppStore((state) => state.workTab);
   const mixerLibraryOpen = useAppStore((state) => state.mixerLibraryOpen);
   const toggleLibrary = useAppStore((state) => state.mixerLibraryToggled);
+  useProjectShortcuts();
 
   return (
     <AppShell
@@ -27,6 +30,7 @@ export function App() {
         ? { libraryFolded: !mixerLibraryOpen, onToggleLibrary: toggleLibrary }
         : {})}
     >
+      <ProjectNotice />
       <Tabs
         label="Work area"
         selectedId={workTab}

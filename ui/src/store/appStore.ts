@@ -5,6 +5,7 @@ import { createGrooveSlice, type GrooveSlice } from './grooveSlice';
 import { createKitSlice, type KitSlice } from './kitSlice';
 import { createLibrarySlice, type LibrarySlice } from './librarySlice';
 import { createMixerSlice, type MixerSlice } from './mixerSlice';
+import { createProjectSlice, type ProjectSlice } from './projectSlice';
 import { createPatternSlice, type PatternSlice } from './patternSlice';
 import { createSongSlice, type SongSlice } from './songSlice';
 import { createTransportSlice, type TransportSlice } from './transportSlice';
@@ -18,7 +19,8 @@ export type AppState = ConnectionSlice &
   LibrarySlice &
   SongSlice &
   MixerSlice &
-  ExportSlice;
+  ExportSlice &
+  ProjectSlice;
 
 export const useAppStore = create<AppState>()((...args) => ({
   ...createConnectionSlice(...args),
@@ -30,4 +32,5 @@ export const useAppStore = create<AppState>()((...args) => ({
   ...createSongSlice(...args),
   ...createMixerSlice(...args),
   ...createExportSlice(...args),
+  ...createProjectSlice(...args),
 }));
