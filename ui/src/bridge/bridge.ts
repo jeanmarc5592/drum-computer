@@ -9,6 +9,9 @@ import type {
   KitState,
   LibraryActionResult,
   LibraryPreview,
+  Meters,
+  EngineMixer,
+  MixerActionResult,
   Pattern,
   PingResult,
   Playhead,
@@ -52,4 +55,6 @@ export interface Bridge {
   setPlaySource(source: PlaySource): Promise<SongActionResult>;
   setSongPosition(bar: number): Promise<SongActionResult>;
   readLibraryGroove(id: string): Promise<ReadLibraryGrooveResult>;
+  setMixer(mixer: EngineMixer): Promise<MixerActionResult>;
+  onMeters(listener: (meters: Meters) => void): () => void;
 }

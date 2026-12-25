@@ -10,6 +10,9 @@ import type {
   KitState,
   LibraryActionResult,
   LibraryPreview,
+  Meters,
+  EngineMixer,
+  MixerActionResult,
   Pattern,
   PingResult,
   Playhead,
@@ -46,6 +49,7 @@ export class FakeBridge implements Bridge {
   playSources: PlaySource[] = [];
   songPositions: number[] = [];
   readIds: string[] = [];
+  mixers: EngineMixer[] = [];
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
@@ -58,6 +62,7 @@ export class FakeBridge implements Bridge {
   saveGrooveResult: SaveGrooveResult | Error = { ok: true, cancelled: false };
   libraryActionResult: LibraryActionResult | Error = { ok: true };
   songActionResult: SongActionResult | Error = { ok: true };
+  mixerActionResult: MixerActionResult | Error = { ok: true };
   /** Replies of readLibraryGroove by id; an unknown id fails. */
   libraryPatterns: Record<string, Pattern> = {};
   importGroovesResult: ImportGroovesResult | Error = {
@@ -74,6 +79,7 @@ export class FakeBridge implements Bridge {
   private playheadListeners = new Set<(playhead: Playhead) => void>();
   private grooveLibraryListeners = new Set<(library: GrooveLibrary) => void>();
   private libraryPreviewListeners = new Set<(preview: LibraryPreview) => void>();
+  private metersListeners = new Set<(meters: Meters) => void>();
 
   ping(message: string): Promise<PingResult> {
     this.pingMessages.push(message);
@@ -186,6 +192,21 @@ export class FakeBridge implements Bridge {
     );
   }
 
+  setMixer(mixer: EngineMixer): Promise<MixerActionResult> {
+    this.mixers.push(mixer);
+    return settle(this.mixerActionResult);
+  }
+
+  onMeters(listener: (meters: Meters) => void): () => void {
+    return subscribe(this.metersListeners, listener);
+  }
+
+  emitMeters(meters: Meters): void {
+    this.metersListeners.forEach((listener) => {
+      listener(meters);
+    });
+  }
+
   onGrooveLibrary(listener: (library: GrooveLibrary) => void): () => void {
     return subscribe(this.grooveLibraryListeners, listener);
   }
@@ -244,7 +265,8 @@ export class FakeBridge implements Bridge {
       this.transportStateListeners.size +
       this.playheadListeners.size +
       this.grooveLibraryListeners.size +
-      this.libraryPreviewListeners.size
+      this.libraryPreviewListeners.size +
+      this.metersListeners.size
     );
   }
 

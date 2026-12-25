@@ -22,6 +22,7 @@ export const nativeFunctions = {
   setPlaySource: 'setPlaySource',
   setSongPosition: 'setSongPosition',
   readLibraryGroove: 'readLibraryGroove',
+  setMixer: 'setMixer',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -33,6 +34,7 @@ export const engineEvents = {
   playhead: 'playhead',
   grooveLibrary: 'grooveLibrary',
   libraryPreview: 'libraryPreview',
+  meters: 'meters',
 } as const;
 
 export type PingResult = { ok: true; reply: string; echo: string } | { ok: false; error: string };
@@ -231,6 +233,46 @@ export interface EngineSong {
 
 export type SongActionResult = { ok: true } | { ok: false; error: string };
 
+/** The mixer's kit pieces, in the order of the engine's channels (dc::MixerChannel). */
+export const mixerChannelNames = [
+  'Kick',
+  'Snare',
+  'Hi-hat',
+  'Tom 1',
+  'Tom 2',
+  'Floor tom',
+  'Crash 1',
+  'Crash 2',
+  'Ride',
+  'China',
+] as const;
+
+/** Ranges of the mixer (docs/PLAN_M6.md): a fader at minDb or below is silent. */
+export const mixerLimits = { minDb: -100, maxDb: 6, maxPan: 100 } as const;
+
+export interface MixerChannelSettings {
+  gainDb: number;
+  pan: number; // -100 (left) … 100 (right)
+  mute: boolean;
+  solo: boolean;
+}
+
+/** The mixer as setMixer takes it and projects store it. */
+export interface EngineMixer {
+  channels: MixerChannelSettings[]; // one per mixerChannelNames entry
+  masterGainDb: number;
+  limiter: boolean;
+}
+
+export type MixerActionResult = { ok: true } | { ok: false; error: string };
+
+/** Linear peaks since the last meters event. */
+export interface Meters {
+  channels: number[];
+  master: number;
+  limiterGain: number; // the smallest gain the limiter applied, 1 when it did nothing
+}
+
 /** The reply of readLibraryGroove: a copy of the groove for a clip or a fill. */
 export type ReadLibraryGrooveResult = { ok: true; pattern: Pattern } | { ok: false; error: string };
 
@@ -416,6 +458,20 @@ function isPattern(value: unknown): value is Pattern {
     isArrayOf(value['hits'], isPatternHit) &&
     isNumber(value['lengthInTicks']) &&
     isTimeSignature(value['timeSignature'])
+  );
+}
+
+export function isMixerActionResult(value: unknown): value is MixerActionResult {
+  return isOkOrError(value);
+}
+
+export function isMeters(value: unknown): value is Meters {
+  return (
+    isRecord(value) &&
+    isArrayOf(value['channels'], isNumber) &&
+    value['channels'].length === mixerChannelNames.length &&
+    isNumber(value['master']) &&
+    isNumber(value['limiterGain'])
   );
 }
 

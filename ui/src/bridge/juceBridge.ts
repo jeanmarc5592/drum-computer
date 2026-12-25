@@ -17,6 +17,8 @@ import {
   isSetPatternResult,
   isSongActionResult,
   isReadLibraryGrooveResult,
+  isMixerActionResult,
+  isMeters,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -57,6 +59,7 @@ export function createJuceBridge(): Bridge {
   const setPlaySource = getNativeFunction(nativeFunctions.setPlaySource);
   const setSongPosition = getNativeFunction(nativeFunctions.setSongPosition);
   const readLibraryGroove = getNativeFunction(nativeFunctions.readLibraryGroove);
+  const setMixer = getNativeFunction(nativeFunctions.setMixer);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
@@ -198,6 +201,17 @@ export function createJuceBridge(): Bridge {
       if (!isReadLibraryGrooveResult(result))
         throw new Error('Unexpected readLibraryGroove reply from the engine');
       return result;
+    },
+
+    async setMixer(mixer) {
+      const result = await setMixer(mixer);
+      if (!isMixerActionResult(result))
+        throw new Error('Unexpected setMixer reply from the engine');
+      return result;
+    },
+
+    onMeters(listener) {
+      return listen(engineEvents.meters, isMeters, listener);
     },
   };
 }

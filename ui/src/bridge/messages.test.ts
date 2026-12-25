@@ -13,6 +13,8 @@ import {
   isPlayhead,
   isSongActionResult,
   isReadLibraryGrooveResult,
+  isMeters,
+  isMixerActionResult,
   isSaveGrooveResult,
   isSetPatternResult,
   isTransportState,
@@ -363,5 +365,35 @@ describe('isLibraryActionResult', () => {
 
   it.each([null, {}, { ok: false }])('rejects %j', (value) => {
     expect(isLibraryActionResult(value)).toBe(false);
+  });
+});
+
+describe('isMeters', () => {
+  const channels = [0, 0.5, 0, 0, 0, 0, 0, 0, 0, 1.2];
+
+  it('accepts ten channel peaks, the master and the limiter gain', () => {
+    expect(isMeters({ channels, master: 0.9, limiterGain: 0.7 })).toBe(true);
+  });
+
+  it.each([
+    null,
+    { channels: channels.slice(1), master: 0, limiterGain: 1 },
+    { channels, master: '0', limiterGain: 1 },
+    { channels, master: 0 },
+  ])('rejects %j', (value) => {
+    expect(isMeters(value)).toBe(false);
+  });
+});
+
+describe('isMixerActionResult', () => {
+  it.each([{ ok: true }, { ok: false, error: 'setMixer: mixer.limiter must be true or false' }])(
+    'accepts %j',
+    (value) => {
+      expect(isMixerActionResult(value)).toBe(true);
+    },
+  );
+
+  it.each([null, {}, { ok: false }])('rejects %j', (value) => {
+    expect(isMixerActionResult(value)).toBe(false);
   });
 });
