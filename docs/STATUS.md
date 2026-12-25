@@ -132,7 +132,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | M4 Groove library | done: `docs/PLAN_M4.md` |
 | Design: restyle after `docs/BRAND.md` | done: `docs/PLAN_DESIGN.md` |
 | M5 Song arranger | done: `docs/PLAN_M5.md` |
-| M6 Mixer, export, projects | not started |
+| M6 Mixer, export, projects | planned: `docs/PLAN_M6.md` |
 | M7 Release | not started |
 
 ## Known issues
