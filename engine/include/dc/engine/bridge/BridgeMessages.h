@@ -44,6 +44,9 @@ namespace dc::bridge
         inline constexpr const char* exportAudio = "exportAudio";
         inline constexpr const char* cancelExport = "cancelExport";
         inline constexpr const char* exportMidi = "exportMidi";
+        inline constexpr const char* provideProjectState = "provideProjectState";
+        inline constexpr const char* setProjectDirty = "setProjectDirty";
+        inline constexpr const char* projectCommand = "projectCommand";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -58,6 +61,10 @@ namespace dc::bridge
         inline constexpr const char* meters = "meters";
         inline constexpr const char* exportProgress = "exportProgress";
         inline constexpr const char* exportDone = "exportDone";
+        inline constexpr const char* projectStateRequest = "projectStateRequest";
+        inline constexpr const char* projectLoaded = "projectLoaded";
+        inline constexpr const char* projectSaved = "projectSaved";
+        inline constexpr const char* projectInfo = "projectInfo";
     } // namespace events
 
     struct PadHit
@@ -301,4 +308,46 @@ namespace dc::bridge
 
     /** The exportDone event and the reply of exportMidi: {ok, cancelled, path} or {ok: false, error}. */
     [[nodiscard]] juce::var exportResultToVar (const ExportResult& result);
+
+    //==============================================================================
+    // Projects (M6)
+
+    /** The UI's part of a project, sent in answer to a projectStateRequest. */
+    struct ProvidedProjectState
+    {
+        std::int64_t requestId = 0;
+        juce::var ui; // an object
+    };
+
+    /** Validates the arguments of provideProjectState: a whole request id and one object. */
+    [[nodiscard]] std::optional<ProvidedProjectState> parseProvideProjectStateArgs (const juce::Array<juce::var>& args);
+
+    /** Validates the argument of setProjectDirty: true or false. */
+    [[nodiscard]] std::optional<bool> parseProjectDirtyArgs (const juce::Array<juce::var>& args);
+
+    /** What the File menu does; the UI forwards its shortcuts where the WebView takes them first. */
+    enum class ProjectCommand : std::uint8_t
+    {
+        newProject,
+        open,
+        save,
+        saveAs
+    };
+
+    /** Validates the argument of projectCommand: "new", "open", "save" or "saveAs". */
+    [[nodiscard]] std::optional<ProjectCommand> parseProjectCommandArgs (const juce::Array<juce::var>& args);
+
+    /** The projectStateRequest event: {requestId}. */
+    [[nodiscard]] juce::var projectStateRequestToVar (std::int64_t requestId);
+
+    /** The projectLoaded event: the UI's part, the mixer, and the kit path the project names
+        when that kit could not be found (else null). */
+    [[nodiscard]] juce::var projectLoadedToVar (const juce::var& ui, const MixerSettings& mixer, const std::optional<std::string>& missingKit);
+
+    /** The projectSaved event: {requestId}, the request whose state is now on disk. */
+    [[nodiscard]] juce::var projectSavedToVar (std::int64_t requestId);
+
+    /** The projectInfo event: the project's name, its file (empty before the first save) and
+        whether it has unsaved changes. */
+    [[nodiscard]] juce::var projectInfoToVar (const std::string& name, const std::string& path, bool dirty);
 } // namespace dc::bridge

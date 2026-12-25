@@ -846,4 +846,69 @@ namespace dc::bridge
 
         return juce::var { object.get() };
     }
+
+    std::optional<ProvidedProjectState> parseProvideProjectStateArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 2 || ! isWhole (args[0]) || args[1].getDynamicObject() == nullptr)
+            return std::nullopt;
+
+        return ProvidedProjectState { .requestId = static_cast<std::int64_t> (static_cast<double> (args[0])), .ui = args[1] };
+    }
+
+    std::optional<bool> parseProjectDirtyArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || ! args[0].isBool())
+            return std::nullopt;
+
+        return static_cast<bool> (args[0]);
+    }
+
+    std::optional<ProjectCommand> parseProjectCommandArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1 || ! args[0].isString())
+            return std::nullopt;
+
+        const auto name = args[0].toString();
+
+        if (name == "new")
+            return ProjectCommand::newProject;
+        if (name == "open")
+            return ProjectCommand::open;
+        if (name == "save")
+            return ProjectCommand::save;
+        if (name == "saveAs")
+            return ProjectCommand::saveAs;
+
+        return std::nullopt;
+    }
+
+    juce::var projectStateRequestToVar (std::int64_t requestId)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("requestId", static_cast<juce::int64> (requestId));
+        return juce::var { object.get() };
+    }
+
+    juce::var projectLoadedToVar (const juce::var& ui, const MixerSettings& mixer, const std::optional<std::string>& missingKit)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("ui", ui.getDynamicObject() != nullptr ? ui : juce::var (new juce::DynamicObject()));
+        object->setProperty ("mixer", mixerToVar (mixer));
+        object->setProperty ("missingKit", missingKit.has_value() ? juce::var (juce::String (*missingKit)) : juce::var());
+        return juce::var { object.get() };
+    }
+
+    juce::var projectSavedToVar (std::int64_t requestId)
+    {
+        return projectStateRequestToVar (requestId);
+    }
+
+    juce::var projectInfoToVar (const std::string& name, const std::string& path, bool dirty)
+    {
+        const juce::DynamicObject::Ptr object { new juce::DynamicObject() };
+        object->setProperty ("name", juce::String (name));
+        object->setProperty ("path", juce::String (path));
+        object->setProperty ("dirty", dirty);
+        return juce::var { object.get() };
+    }
 } // namespace dc::bridge
