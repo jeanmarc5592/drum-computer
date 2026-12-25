@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -76,6 +77,34 @@ namespace dc
                 return std::nullopt;
 
             return value;
+        }
+
+        /** Reads "digits" or "digits.digits". std::from_chars for floating point is missing from the
+            libc++ of older macOS deployment targets, so the decimal is built from two integers. */
+        std::optional<double> parseDecimal (std::string_view text)
+        {
+            const auto dot = text.find ('.');
+            const auto whole = parseNumber<int> (text.substr (0, dot));
+
+            if (! whole.has_value() || text.front() == '+' || text.front() == '-')
+                return std::nullopt;
+
+            if (dot == std::string_view::npos)
+                return static_cast<double> (*whole);
+
+            const auto fractionText = text.substr (dot + 1);
+            constexpr std::size_t maxFractionDigits = 6;
+
+            if (fractionText.empty() || fractionText.size() > maxFractionDigits || fractionText.front() == '+'
+                || fractionText.front() == '-')
+                return std::nullopt;
+
+            const auto fraction = parseNumber<int> (fractionText);
+
+            if (! fraction.has_value())
+                return std::nullopt;
+
+            return static_cast<double> (*whole) + (*fraction / std::pow (10.0, static_cast<double> (fractionText.size())));
         }
 
         std::optional<int> velocityOf (char step)
@@ -204,7 +233,7 @@ namespace dc
 
                 if (key == "bpm")
                 {
-                    const auto bpm = parseNumber<double> (value);
+                    const auto bpm = parseDecimal (value);
 
                     if (! bpm.has_value() || *bpm < minBpm || *bpm > maxBpm)
                         return fail (line, "bpm must be a number from 20 to 300");
@@ -284,7 +313,7 @@ namespace dc
 
                 GrooveText result;
                 result.groove.name = header.find ("name")->second;
-                result.groove.bpm = parseNumber<double> (header.find ("bpm")->second).value_or (120.0);
+                result.groove.bpm = parseDecimal (header.find ("bpm")->second).value_or (120.0);
                 result.groove.timeSignature = timeSignature;
                 result.groove.lengthInTicks = length;
                 result.style = header.find ("style")->second;
