@@ -199,6 +199,41 @@ namespace dc::bridge
 
             return "idle";
         }
+
+        const char* padSampleStatusName (PadSampleStatus status)
+        {
+            switch (status)
+            {
+                case PadSampleStatus::loading:
+                    return "loading";
+                case PadSampleStatus::ready:
+                    return "ready";
+                case PadSampleStatus::missing:
+                    return "missing";
+                case PadSampleStatus::error:
+                    return "error";
+            }
+
+            return "error";
+        }
+
+        juce::var padSamplesToArray (const std::vector<PadSampleState>& padSamples)
+        {
+            juce::Array<juce::var> entries;
+
+            for (const auto& padSample : padSamples)
+            {
+                const juce::DynamicObject::Ptr entry { new juce::DynamicObject() };
+                entry->setProperty ("note", padSample.note);
+                entry->setProperty ("name", juce::String (padSample.name));
+                entry->setProperty ("status", padSampleStatusName (padSample.status));
+                entry->setProperty ("path", juce::String (padSample.path));
+                entry->setProperty ("error", juce::String (padSample.error));
+                entries.add (juce::var { entry.get() });
+            }
+
+            return entries;
+        }
     } // namespace
 
     std::optional<PadHit> parseTriggerPadArgs (const juce::Array<juce::var>& args)
@@ -224,7 +259,16 @@ namespace dc::bridge
         object->setProperty ("availableNotes", toArray (state.availableNotes));
         object->setProperty ("warnings", warningsToArray (state.warnings));
         object->setProperty ("error", juce::String (state.error));
+        object->setProperty ("padSamples", padSamplesToArray (state.padSamples));
         return juce::var { object.get() };
+    }
+
+    std::optional<int> parsePadNoteArgs (const juce::Array<juce::var>& args)
+    {
+        if (args.size() != 1)
+            return std::nullopt;
+
+        return wholeNumberInRange (args[0], 0, 127);
     }
 
     std::vector<int> availableNotes (const Kit& kit)

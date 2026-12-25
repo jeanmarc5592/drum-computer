@@ -47,6 +47,8 @@ namespace dc::bridge
         inline constexpr const char* provideProjectState = "provideProjectState";
         inline constexpr const char* setProjectDirty = "setProjectDirty";
         inline constexpr const char* projectCommand = "projectCommand";
+        inline constexpr const char* choosePadSample = "choosePadSample";
+        inline constexpr const char* clearPadSample = "clearPadSample";
     } // namespace nativeFunctions
 
     /** Event names (C++ → JS). */
@@ -84,6 +86,24 @@ namespace dc::bridge
         error // the last load failed; the previous kit (if any) still plays
     };
 
+    enum class PadSampleStatus : std::uint8_t
+    {
+        loading, // the file is being read; the pad plays what it played before
+        ready, // the sample plays on its pad
+        missing, // a project names the file, but it is not there
+        error // the file could not be used: see error
+    };
+
+    /** A sample file on a pad (docs/PLAN_M7.md). */
+    struct PadSampleState
+    {
+        int note = 0;
+        std::string name; // the file name without its extension
+        PadSampleStatus status = PadSampleStatus::loading;
+        std::string path;
+        std::string error;
+    };
+
     struct KitState
     {
         KitStatus status = KitStatus::idle;
@@ -92,6 +112,7 @@ namespace dc::bridge
         std::vector<int> availableNotes; // notes the playing kit has regions for, ascending
         std::vector<std::string> warnings;
         std::string error;
+        std::vector<PadSampleState> padSamples; // ascending by note
     };
 
     inline constexpr std::size_t maxWarningsSent = 50;
@@ -99,6 +120,9 @@ namespace dc::bridge
     /** The event payload: every field is always present. At most maxWarningsSent warnings are sent;
         a last entry says how many were left out. */
     [[nodiscard]] juce::var toVar (const KitState& state);
+
+    /** Validates the argument of choosePadSample and clearPadSample: one whole number, a note 0–127. */
+    [[nodiscard]] std::optional<int> parsePadNoteArgs (const juce::Array<juce::var>& args);
 
     /** The notes (0–127) that at least one region of the kit covers, ascending. */
     [[nodiscard]] std::vector<int> availableNotes (const Kit& kit);
