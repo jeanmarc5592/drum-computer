@@ -19,6 +19,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/MidiGrooveReader.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/MidiGrooveWriter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sequencer/Sequencer.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/export/MidiExport.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/export/OfflineRenderer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/export/WavFileWriter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mixer/Limiter.cpp"

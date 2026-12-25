@@ -47,6 +47,13 @@ namespace dc
         }
     } // namespace
 
+    HumanizeDeviation humanizeDeviation (std::int64_t pass, std::size_t hitIndex) noexcept
+    {
+        constexpr std::uint64_t seed = 0x5EED'D2C3'0F1E'A5B7ULL;
+        const auto hash = mix (seed ^ mix ((static_cast<std::uint64_t> (pass) << 20U) ^ static_cast<std::uint64_t> (hitIndex)));
+        return { .timing = triangular (hash), .velocity = triangular (mix (hash)) };
+    }
+
     //==============================================================================
     // Tempo
 
@@ -366,11 +373,11 @@ namespace dc
             if (sampleAt (tick) - lookAhead >= blockEnd)
                 return;
 
-            const auto hash = mix (humanizeSeed ^ mix ((static_cast<std::uint64_t> (hitPass) << 20U) ^ static_cast<std::uint64_t> (hitCursor)));
-            const auto velocityFactor = 1.0 + triangular (mix (hash)) * humanizeVelocity * maxHumanizeVelocity;
+            const auto deviation = humanizeDeviation (hitPass, hitCursor);
+            const auto velocityFactor = 1.0 + deviation.velocity * humanizeVelocity * maxHumanizeVelocity;
 
             pending[pendingCount++] = { .tick = tick,
-                                        .shift = static_cast<std::int64_t> (std::llround (triangular (hash) * maxShift)),
+                                        .shift = static_cast<std::int64_t> (std::llround (deviation.timing * maxShift)),
                                         .order = nextOrder++,
                                         .note = hit.note,
                                         .velocity = std::clamp (static_cast<int> (std::lround (hit.velocity * velocityFactor)), 1, 127) };
