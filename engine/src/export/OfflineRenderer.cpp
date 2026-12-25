@@ -10,25 +10,6 @@ namespace dc
 {
     namespace
     {
-        std::unique_ptr<Kit> copyOf (const Kit& kit)
-        {
-            return std::make_unique<Kit> (kit.name, kit.regions, kit.regionSamples);
-        }
-
-        bool configure (DrumEngine& engine, const Kit& kit, const RenderSettings& settings)
-        {
-            // Settings first: prepare() takes over the mixer and the volume without gliding.
-            engine.setKit (copyOf (kit));
-            engine.setMixer (settings.mixer);
-            engine.setMetronome (false);
-            engine.setCountIn (false);
-            engine.setLoop (false);
-            const auto valid = engine.setGrooveVolume (settings.grooveVolume) && engine.setHumanizeTiming (settings.humanizeTiming)
-                               && engine.setHumanizeVelocity (settings.humanizeVelocity);
-            engine.prepare (settings.sampleRate);
-            return valid && engine.play();
-        }
-
         /** Runs the engine until the transport stops and the sound has rung out. */
         RenderOutcome run (DrumEngine& engine,
                            double sampleRate,
@@ -93,8 +74,23 @@ namespace dc
         }
     } // namespace
 
-    OfflineRenderer::OfflineRenderer (const Kit& kitToPlay, RenderSettings renderSettings) : kit (&kitToPlay), settings (renderSettings)
+    OfflineRenderer::OfflineRenderer (const Kit& kit, RenderSettings renderSettings)
+        : kitName (kit.name), regions (kit.regions), samples (kit.regionSamples), settings (renderSettings)
     {
+    }
+
+    bool OfflineRenderer::configure (DrumEngine& engine) const
+    {
+        // Settings first: prepare() takes over the mixer and the volume without gliding.
+        engine.setKit (std::make_unique<Kit> (kitName, regions, samples));
+        engine.setMixer (settings.mixer);
+        engine.setMetronome (false);
+        engine.setCountIn (false);
+        engine.setLoop (false);
+        const auto valid = engine.setGrooveVolume (settings.grooveVolume) && engine.setHumanizeTiming (settings.humanizeTiming)
+                           && engine.setHumanizeVelocity (settings.humanizeVelocity);
+        engine.prepare (settings.sampleRate);
+        return valid && engine.play();
     }
 
     RenderOutcome OfflineRenderer::renderSong (const Arrangement& arrangement,
@@ -113,7 +109,7 @@ namespace dc
         engine.setPlaySource (PlaySource::song);
         engine.setSongStart (startBar);
 
-        if (! configure (engine, *kit, settings))
+        if (! configure (engine))
             return RenderOutcome::failed;
 
         return run (engine, settings.sampleRate, startTick, endTick, sink, progress, cancel);
@@ -134,7 +130,7 @@ namespace dc
         engine.setGroove (std::move (pattern));
         engine.setPlaySource (PlaySource::pattern);
 
-        if (! engine.setTempo (bpm) || ! engine.setTimeSignature (timeSignature) || ! configure (engine, *kit, settings))
+        if (! engine.setTempo (bpm) || ! engine.setTimeSignature (timeSignature) || ! configure (engine))
             return RenderOutcome::failed;
 
         return run (engine, settings.sampleRate, 0.0, lengthInTicks, sink, progress, cancel);

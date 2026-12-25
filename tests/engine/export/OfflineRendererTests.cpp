@@ -238,3 +238,15 @@ TEST_CASE ("repeatGroove puts copies of a groove in a row", "[export]")
     CHECK (repeated.hits[groove.hits.size()].tick == groove.hits.front().tick + groove.lengthInTicks);
     CHECK (repeatGroove (groove, 0).lengthInTicks == groove.lengthInTicks);
 }
+
+TEST_CASE ("OfflineRenderer keeps playing the kit after the kit itself is gone", "[export]")
+{
+    auto kit = testing::makeSyntheticKit();
+    OfflineRenderer renderer (*kit, settingsWith (false));
+    kit.reset();
+
+    Collected collected;
+    const std::atomic<bool> cancel { false };
+    REQUIRE (renderer.renderPattern (rockBar(), 1, 240.0, collectInto (collected), progressInto (collected), cancel) == RenderOutcome::done);
+    CHECK (std::abs (collected.left[0]) > 0.0f);
+}

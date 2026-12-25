@@ -10,10 +10,15 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace dc
 {
+    class DrumEngine;
+
     /** Everything besides the kit and the music that shapes the sound of an export. */
     struct RenderSettings
     {
@@ -43,8 +48,9 @@ namespace dc
         The output starts at the first sample of the music (the limiter's delay is removed) and
         ends when the sound has rung out: below -90 dBFS for 100 ms, at most 10 s after the end.
 
-        The kit is shared read-only: the renderer plays a copy that uses the same samples. Call
-        it on a background thread; `cancel` may be set from any thread. */
+        The constructor copies what it needs of the kit (its regions and references to its
+        samples), so the kit may be replaced afterwards: create the renderer where the kit is
+        owned, then render on a background thread. `cancel` may be set from any thread. */
     class OfflineRenderer
     {
     public:
@@ -71,8 +77,12 @@ namespace dc
                                                    const std::atomic<bool>& cancel);
 
     private:
-        const Kit* kit;
+        std::string kitName;
+        std::vector<sfz::RegionDescription> regions;
+        std::vector<std::shared_ptr<const SampleData>> samples;
         RenderSettings settings;
+
+        [[nodiscard]] bool configure (DrumEngine& engine) const;
     };
 
     /** The part of an arrangement that a range of bars covers: hits before its end, and the song
