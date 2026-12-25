@@ -43,6 +43,8 @@ namespace dc::app
                   { kitLoadProgressed (progress); },
                   [this] (const juce::File& file, KitLoadResult result)
                   { kitLoadFinished (file, std::move (result)); }),
+          sampleLoader ([this] (std::uint64_t job, SampleFileResult result)
+                        { padSampleLoaded (job, std::move (result)); }),
           browser (createBrowserOptions())
     {
         addAndMakeVisible (browser);
@@ -149,6 +151,10 @@ namespace dc::app
                                  { handleSetProjectDirty (args, complete); })
             .withNativeFunction (bridge::nativeFunctions::projectCommand, [this] (const juce::Array<juce::var>& args, const auto& complete)
                                  { handleProjectCommand (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::choosePadSample, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleChoosePadSample (args, complete); })
+            .withNativeFunction (bridge::nativeFunctions::clearPadSample, [this] (const juce::Array<juce::var>& args, const auto& complete)
+                                 { handleClearPadSample (args, complete); })
             .withResourceProvider ([] (const juce::String& path)
                                    { return getUiResource (path); });
     }
@@ -274,10 +280,10 @@ namespace dc::app
         kitState.status = bridge::KitStatus::ready;
         kitState.kitName = result.kit->name;
         kitState.progress = 1.0f;
-        kitState.availableNotes = bridge::availableNotes (*result.kit);
         kitState.error.clear();
 
-        engine.setKit (std::move (result.kit));
+        baseKit = std::move (result.kit);
+        composeKitThatPlays();
         settings.setKitFile (sfzFile);
         projectKitFile = sfzFile;
         emitKitState();
@@ -285,6 +291,8 @@ namespace dc::app
 
     void MainComponent::emitKitState()
     {
+        kitState.padSamples = padSampleStates();
+
         if (uiReady)
             browser.emitEventIfBrowserIsVisible (bridge::events::kitState, bridge::toVar (kitState));
     }

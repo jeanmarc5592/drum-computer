@@ -3,6 +3,7 @@ include (Catch)
 add_executable (EngineTests
     engine/bridge/BridgeMessagesTests.cpp
     engine/bridge/LibraryMessagesTests.cpp
+    engine/bridge/PadSampleMessagesTests.cpp
     engine/bridge/PatternMessagesTests.cpp
     engine/bridge/ExportMessagesTests.cpp
     engine/bridge/MixerMessagesTests.cpp
@@ -33,9 +34,11 @@ add_executable (EngineTests
     engine/export/WavFileWriterTests.cpp
     engine/mixer/LimiterTests.cpp
     engine/project/ProjectFileTests.cpp
+    engine/sampler/ComposeKitTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/MixerChannelsTests.cpp
     engine/sampler/RegionSelectorTests.cpp
+    engine/sampler/SampleFileTests.cpp
     engine/sampler/SamplerGoldenTests.cpp
     engine/sampler/SamplerTests.cpp
     engine/sampler/SoundMathTests.cpp

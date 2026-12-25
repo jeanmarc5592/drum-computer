@@ -1,5 +1,6 @@
 import type { MixerChannelSettings } from '../../bridge/messages';
 import { Knob } from '../../components/ui/Knob';
+import { OptionsMenu, type OptionsMenuItem } from '../../components/ui/OptionsMenu';
 import { cn } from '../../lib/cn';
 import { Fader } from './Fader';
 import { Meter } from './Meter';
@@ -13,6 +14,8 @@ interface ChannelStripProps {
   /** How much of the meter is lit, from 0 to 1. */
   level: number;
   onChange: (change: Partial<MixerChannelSettings>) => void;
+  /** The items of the channel's ⋯ menu (docs/PLAN_M7.md). */
+  menuItems: readonly OptionsMenuItem[];
 }
 
 const toggleClass =
@@ -25,17 +28,30 @@ export function ChannelStrip({
   silencedBySolo,
   level,
   onChange,
+  menuItems,
 }: ChannelStripProps) {
   const silent = channel.mute || silencedBySolo;
   return (
     <section
       aria-label={name}
       className={cn(
-        'flex w-[92px] shrink-0 flex-col items-center gap-2.5 rounded-lg border border-line bg-panel px-2 py-3',
+        'relative flex w-[92px] shrink-0 flex-col items-center gap-2.5 rounded-lg border border-line bg-panel px-2 py-3',
         silent && 'opacity-70',
       )}
     >
-      <h3 className="text-xs font-semibold whitespace-nowrap">{name}</h3>
+      {/* Two lines for the name, so long pad names fit and every strip lines up. */}
+      <h3
+        className="line-clamp-2 min-h-[2lh] w-full px-3.5 text-center text-xs leading-tight font-semibold break-words"
+        title={name}
+      >
+        {name}
+      </h3>
+      <OptionsMenu
+        buttonLabel="Channel options"
+        menuLabel={`${name} channel`}
+        items={menuItems}
+        buttonClassName="absolute top-1.5 right-1"
+      />
       <Knob
         label={`${name} pan`}
         caption={formatPan(channel.pan)}

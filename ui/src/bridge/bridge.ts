@@ -7,6 +7,8 @@ import type {
   ImportGroovesResult,
   ImportRequest,
   KitState,
+  ChoosePadSampleResult,
+  ClearPadSampleResult,
   LibraryActionResult,
   LibraryPreview,
   Meters,
@@ -42,6 +44,10 @@ export interface Bridge {
   ping(message: string): Promise<PingResult>;
   notifyUiReady(): Promise<void>;
   chooseKit(): Promise<ChooseKitResult>;
+  /** Opens a file dialog for a sample to put on the pad of this note (docs/PLAN_M7.md). */
+  choosePadSample(note: number): Promise<ChoosePadSampleResult>;
+  /** Takes the sample off the pad, so it plays the kit's sound again. */
+  clearPadSample(note: number): Promise<ClearPadSampleResult>;
   triggerPad(note: number, velocity: number): Promise<TriggerPadResult>;
   openAudioSettings(): Promise<void>;
   onEngineInfo(listener: (info: EngineInfo) => void): () => void;

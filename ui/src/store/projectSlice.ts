@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand';
+import type { PadNames } from '../features/kit/padNames';
 import type { EngineMixer, Pattern, ProjectInfo } from '../bridge/messages';
 import type { Song } from '../features/arranger/songModel';
 import type { AppState } from './appStore';
@@ -8,6 +9,7 @@ export interface ProjectSnapshot {
   song: Song;
   pattern: Pattern | null;
   mixer: EngineMixer;
+  padNames: PadNames;
 }
 
 export interface ProjectSlice {

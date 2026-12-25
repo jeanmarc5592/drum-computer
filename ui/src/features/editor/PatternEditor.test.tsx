@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { connectEngine, flushPatternSync } from '../../bridge/engine';
 import type { Pattern } from '../../bridge/messages';
 import { useAppStore } from '../../store/appStore';
+import { noKit } from '../../store/kitSlice';
 import { defaultTransport } from '../../store/transportSlice';
 import { FakeBridge } from '../../test/fakeBridge';
 import { PatternEditor } from './PatternEditor';
@@ -186,10 +187,33 @@ describe('PatternEditor', () => {
         availableNotes: [36, 38],
         warnings: [],
         error: '',
+        padSamples: [],
       });
     });
     expect(screen.getByRole('row', { name: 'Ride' })).toHaveAttribute('opacity', '0.45');
     expect(screen.getByRole('row', { name: 'Kick' })).toHaveAttribute('opacity', '1');
+  });
+
+  it('names the rows after the pads, with their own name or their sample', () => {
+    const bridge = renderEditor();
+    act(() => {
+      bridge.emitKitState({
+        ...noKit,
+        padSamples: [
+          { note: 36, name: 'big kick', status: 'ready', path: '/s/big kick.wav', error: '' },
+        ],
+      });
+      useAppStore.getState().padRenamed(51, 'Sabian ride');
+    });
+    expect(screen.getByRole('row', { name: 'big kick' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Sabian ride' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('gridcell', { name: 'Sabian ride, bar 1, step 1' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Snare' })).toBeInTheDocument();
+    act(() => {
+      useAppStore.getState().padNamesReplaced({});
+    });
   });
 
   it('shows a failed pattern update', async () => {

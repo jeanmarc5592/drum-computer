@@ -3,6 +3,7 @@
 #include "AppSettings.h"
 #include "AudioHost.h"
 #include "BackgroundKitLoader.h"
+#include "BackgroundSampleLoader.h"
 #include "ExportJob.h"
 #include "ProjectMenu.h"
 
@@ -14,7 +15,10 @@
 #include <dc/engine/library/GrooveLibrary.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <cstdint>
 #include <functional>
+#include <map>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -65,6 +69,23 @@ namespace dc::app
         AudioHost audio { engine, settings };
         BackgroundKitLoader loader;
         bridge::KitState kitState;
+
+        // Pad samples (docs/PLAN_M7.md): the loaded SFZ kit is kept apart and, with the pad
+        // samples, composed into the kit that plays.
+        struct PadSlot
+        {
+            juce::File file;
+            std::shared_ptr<const SampleData> sample; // null until it loaded; the previous one while a new one loads
+            bridge::PadSampleStatus status = bridge::PadSampleStatus::loading;
+            std::string error;
+            std::uint64_t job = 0; // the load whose result the slot waits for
+        };
+
+        std::unique_ptr<Kit> baseKit;
+        std::map<int, PadSlot> padSlots; // by note
+        std::uint64_t nextPadJob = 1;
+        BackgroundSampleLoader sampleLoader;
+        std::unique_ptr<juce::FileChooser> padSampleChooser;
         bridge::GrooveState grooveState;
         std::unique_ptr<juce::FileChooser> kitChooser;
         std::unique_ptr<juce::FileChooser> grooveChooser;
@@ -95,6 +116,7 @@ namespace dc::app
         struct AppPart
         {
             juce::String kitPath;
+            juce::StringArray padSamples; // "note path" per pad sample, by note
             ProjectTransport transport;
         };
 
@@ -151,6 +173,8 @@ namespace dc::app
         void handleProvideProjectState (const juce::Array<juce::var>& args, const Completion& complete);
         void handleSetProjectDirty (const juce::Array<juce::var>& args, const Completion& complete);
         void handleProjectCommand (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleChoosePadSample (const juce::Array<juce::var>& args, const Completion& complete);
+        void handleClearPadSample (const juce::Array<juce::var>& args, const Completion& complete);
 
         void runProjectCommand (bridge::ProjectCommand command);
         void newProject();
@@ -172,6 +196,12 @@ namespace dc::app
         void kitLoadProgressed (float progress);
         void kitLoadFinished (const juce::File& sfzFile, KitLoadResult result);
         void emitKitState();
+
+        void startLoadingPadSample (int note, const juce::File& file);
+        void padSampleLoaded (std::uint64_t job, SampleFileResult result);
+        void clearPadSamples();
+        void composeKitThatPlays();
+        [[nodiscard]] std::vector<bridge::PadSampleState> padSampleStates() const;
 
         void loadGroove (const juce::File& midiFile);
         void usePattern (Groove groove, bool edited);

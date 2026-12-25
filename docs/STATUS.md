@@ -57,6 +57,11 @@ _Last updated: 2026-12-25_
   - Projects: `.drumproj` files (JSON, version 1) with the kit path (absolute and relative to the project; the relative one wins), the transport, the mixer and the UI's part (the song and the editor's loose pattern).
   - App and bridge: `setMixer` and the `meters` event; `exportAudio` (background thread, `exportProgress`, `exportDone`), `cancelExport` and `exportMidi`; the project messages `projectStateRequest`/`provideProjectState`, `projectSaved`, `projectLoaded`, `projectInfo`, `setProjectDirty` and `projectCommand`. A native File menu (New, Open…, Open Recent, Save, Save As…, Cmd/Ctrl+N/O/S/Shift+S), the last project opens on start, and Quit, New and Open ask about unsaved changes. The window title names the project.
   - UI: the **Mixer** tab with channel strips (pan knob, mute, solo, meter, fader with drag, keyboard and double-click to 0 dB), the master with the limiter switch, its gain reduction and a dB scale, and "Reset mixer". The tab keeps the play source and folds the library into a rail. An export dialog from the Arranger toolbar and the Editor header (WAV with sample rate and bit depth, or MIDI with humanize; progress and Cancel). The top bar shows the project name with a dot for unsaved changes; a notice offers "Find kit…" for a missing kit.
+- **M7 samples on pads** (in a draft PR, `docs/PLAN_M7.md`; not yet checked by hand in the app):
+  - Engine: `loadSampleFile` reads one WAV, AIFF or FLAC file (at most 50 MB and 30 seconds) with a message that names the file; the kit loader shares its decoder. `composeKit` builds the kit that plays from the loaded kit (or none) and the pad samples: a pad sample replaces the kit's regions for its note, regions over several notes are cut around it, and when a hi-hat note has a pad sample, closed and pedal hi-hat turn the open hi-hat off whichever sound each plays. The audio thread is unchanged.
+  - Projects store each pad sample with its note and its path, absolute and relative to the project.
+  - App and bridge: `choosePadSample` (file dialog) and `clearPadSample`; the samples are read one after another on a background thread, and `kitState` lists them with their state (loading, ready, missing, error). Pad samples belong to the project: another kit keeps them, a new project starts without them, a missing one stays on its pad, and changing them counts as unsaved.
+  - UI: a ⋯ menu on every pad (also on pads without a sound) with "Load sample…", "Replace sample…" or "Find sample…" and "Back to kit sound". A pad with its own sample shows the file name and a dot for its state; failed samples are listed under the pads, and the project notice names missing ones. A pad shows the user's own name, else its sample's name, else the GM name (then below the new name); "Rename…" in the pad's menu or in the ⋯ menu of its mixer channel changes it. Each mixer channel carries its pad's name (the hi-hat channel the closed hi-hat's) once the pad has one. Pad names are saved in the UI's part of the project.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -140,7 +145,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | Design: restyle after `docs/BRAND.md` | done: `docs/PLAN_DESIGN.md` |
 | M5 Song arranger | done: `docs/PLAN_M5.md` |
 | M6 Mixer, export, projects | done: `docs/PLAN_M6.md` |
-| M7 Samples on pads | planned: `docs/PLAN_M7.md` |
+| M7 Samples on pads | in review: `docs/PLAN_M7.md` |
 | M8 Release | not started |
 
 ## Known issues
@@ -162,3 +167,7 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - On Windows the File menu is a JUCE menu bar inside the window, not a native one, and the WebView takes the shortcuts first; the UI forwards Cmd/Ctrl+N, O, S and Shift+S to the app.
 - The mixer counts as changed until its values match the saved ones again; the song and the pattern count as saved only when undo brings back the saved state itself, not when an edit by hand rebuilds it.
 - A project's kit that cannot be found leaves the previous kit playing until "Find kit…" loads another.
+- M7 has not been tried by hand in the app yet: the manual check of `docs/PLAN_M7.md` (step 7) is open.
+- Samples cannot be dragged from Finder or Explorer onto a pad yet: only the pad's menu loads them.
+- When a hi-hat note has a pad sample, the kit's closed and pedal hi-hat regions move into one choke group; a kit that gives them different groups loses the difference.
+- A round-robin region that covers several notes and is cut around a pad sample counts its turns per piece.

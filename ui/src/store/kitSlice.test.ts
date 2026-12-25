@@ -9,6 +9,7 @@ const loading: KitState = {
   availableNotes: [],
   warnings: [],
   error: '',
+  padSamples: [],
 };
 
 describe('kit slice', () => {

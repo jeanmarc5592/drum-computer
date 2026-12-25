@@ -24,6 +24,8 @@ namespace
         project.mixer.channels[9].solo = true;
         project.mixer.masterGainDecibels = minFaderDecibels;
         project.mixer.limiter = false;
+        project.padSamples = { { .note = 36, .file = { .path = "/samples/kick.wav", .relativePath = "../samples/kick.wav" } },
+                               { .note = 46, .file = { .path = "/samples/open hat.flac", .relativePath = "" } } };
 
         auto* const song = new juce::DynamicObject();
         song->setProperty ("name", "Untitled song");
@@ -83,6 +85,12 @@ TEST_CASE ("A project survives writing and reading", "[project]")
     CHECK (read.mixer.masterGainDecibels == minFaderDecibels);
     CHECK (! read.mixer.limiter);
     CHECK (read.ui["song"]["name"] == juce::var ("Untitled song"));
+    REQUIRE (read.padSamples.size() == 2);
+    CHECK (read.padSamples[0].note == 36);
+    CHECK (read.padSamples[0].file.path == "/samples/kick.wav");
+    CHECK (read.padSamples[0].file.relativePath == "../samples/kick.wav");
+    CHECK (read.padSamples[1].note == 46);
+    CHECK (read.padSamples[1].file.path == "/samples/open hat.flac");
 }
 
 TEST_CASE ("A project without optional fields takes the defaults", "[project]")
@@ -97,6 +105,7 @@ TEST_CASE ("A project without optional fields takes the defaults", "[project]")
     CHECK (read.mixer.limiter);
     CHECK (read.mixer.channels[0].gainDecibels == 0.0f);
     CHECK (read.ui.getDynamicObject() != nullptr);
+    CHECK (read.padSamples.empty());
 }
 
 TEST_CASE ("A project with invalid content is refused with the field named", "[project]")
@@ -112,6 +121,15 @@ TEST_CASE ("A project with invalid content is refused with the field named", "[p
     CHECK_THAT (errorOf (withBody (R"("mixer": { "masterGainDb": 12 })")), ContainsSubstring ("mixer.masterGainDb"));
     CHECK_THAT (errorOf (withBody (R"("kit": { "relativePath": "x" })")), ContainsSubstring ("kit"));
     CHECK_THAT (errorOf (withBody (R"("ui": [1, 2])")), ContainsSubstring ("ui"));
+}
+
+TEST_CASE ("A project with invalid pad samples is refused with the entry named", "[project]")
+{
+    CHECK_THAT (errorOf (withBody (R"("padSamples": { "note": 36 })")), ContainsSubstring ("padSamples"));
+    CHECK_THAT (errorOf (withBody (R"("padSamples": [ { "note": 36 } ])")), ContainsSubstring ("padSamples[0].path"));
+    CHECK_THAT (errorOf (withBody (R"("padSamples": [ { "note": 36, "path": "/a.wav" }, { "note": 128, "path": "/b.wav" } ])")), ContainsSubstring ("padSamples[1].note"));
+    CHECK_THAT (errorOf (withBody (R"("padSamples": [ { "note": "kick", "path": "/a.wav" } ])")), ContainsSubstring ("padSamples[0].note"));
+    CHECK_THAT (errorOf (withBody (R"("padSamples": [ { "note": 36, "path": "/a.wav" }, { "note": 36, "path": "/b.wav" } ])")), ContainsSubstring ("padSamples[1].note"));
 }
 
 TEST_CASE ("parseMixer names the channel with an invalid value", "[project][mixer]")

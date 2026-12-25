@@ -49,6 +49,28 @@ describe('readProjectUi', () => {
     expect(error).toBe("The project's song and pattern could not be read and start empty.");
   });
 
+  it('reads back the pad names and starts without them', () => {
+    const names = { 36: 'Main kick', 42: 'Hats' };
+    const { ui, error } = readProjectUi(
+      roundTrip(projectUiToJson(emptySong(120), null, names)),
+      120,
+    );
+    expect(error).toBeNull();
+    expect(ui.padNames).toEqual(names);
+    expect(readProjectUi({}, 120).ui.padNames).toEqual({});
+  });
+
+  it('tidies pad names and refuses a broken list of them', () => {
+    expect(readProjectUi({ padNames: { 36: '  Big   kick ', 38: '  ' } }, 120).ui.padNames).toEqual(
+      { 36: 'Big kick' },
+    );
+    for (const padNames of [[1, 2], { 200: 'x' }, { 36: 7 }, 'Kick']) {
+      const { ui, error } = readProjectUi({ padNames }, 120);
+      expect(ui.padNames).toEqual({});
+      expect(error).toContain('pad names');
+    }
+  });
+
   it('refuses the parts of a newer version', () => {
     expect(readProjectUi({ version: 2, song: emptySong(90) }, 120).error).toBe(
       'The project was saved by a newer version of the app.',

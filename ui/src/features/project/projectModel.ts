@@ -1,8 +1,10 @@
-// The UI's part of a project file (docs/PLAN_M6.md): the song and the editor's loose pattern.
+// The UI's part of a project file (docs/PLAN_M6.md): the song, the editor's loose pattern and
+// the user's own pad names (docs/PLAN_M7.md).
 // The app stores it as it is and hands it back on open; the UI checks it here.
 
 import { isPattern, songLimits, type Pattern } from '../../bridge/messages';
 import { newPattern } from '../editor/gridModel';
+import { normalizePadName, type PadNames } from '../kit/padNames';
 import {
   emptySong,
   sectionTypes,
@@ -17,11 +19,29 @@ export const projectUiVersion = 1;
 export interface ProjectUi {
   song: Song;
   pattern: Pattern;
+  padNames: PadNames;
 }
 
 /** What the UI writes into a project. */
-export function projectUiToJson(song: Song, pattern: Pattern | null): Record<string, unknown> {
-  return { version: projectUiVersion, song, pattern };
+export function projectUiToJson(
+  song: Song,
+  pattern: Pattern | null,
+  padNames: PadNames = {},
+): Record<string, unknown> {
+  return { version: projectUiVersion, song, pattern, padNames };
+}
+
+/** Pad names by note; null when the value is not such a map. Names are normalised. */
+function readPadNames(value: unknown): PadNames | null {
+  if (!isRecord(value)) return null;
+  const names: Partial<Record<number, string>> = {};
+  for (const [key, name] of Object.entries(value)) {
+    const note = Number(key);
+    if (!isWhole(note, 0, 127) || typeof name !== 'string') return null;
+    const normalized = normalizePadName(name);
+    if (normalized !== null) names[note] = normalized;
+  }
+  return names;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -106,6 +126,7 @@ export function readProjectUi(value: Record<string, unknown>, bpm: number): Proj
   const defaults: ProjectUi = {
     song: emptySong(bpm),
     pattern: newPattern(2, { numerator: 4, denominator: 4 }),
+    padNames: {},
   };
   const problems: string[] = [];
 
@@ -125,8 +146,15 @@ export function readProjectUi(value: Record<string, unknown>, bpm: number): Proj
     else problems.push('pattern');
   }
 
+  let padNames = defaults.padNames;
+  if (value['padNames'] !== undefined) {
+    const read = readPadNames(value['padNames']);
+    if (read === null) problems.push('pad names');
+    else padNames = read;
+  }
+
   return {
-    ui: { song, pattern },
+    ui: { song, pattern, padNames },
     error:
       problems.length === 0
         ? null

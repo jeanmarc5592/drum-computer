@@ -81,7 +81,8 @@ TEST_CASE ("toVar writes every field of the kit state", "[bridge]")
                            .progress = 1.0f,
                            .availableNotes = { 36, 38 },
                            .warnings = { "kit.sfz:3: unsupported opcode 'cutoff' is ignored" },
-                           .error = "" };
+                           .error = "",
+                           .padSamples = {} };
 
     const auto value = toVar (state);
 

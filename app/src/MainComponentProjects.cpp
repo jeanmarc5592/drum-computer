@@ -247,6 +247,10 @@ namespace dc::app
         currentMixer = {};
         engine.setMixer (currentMixer);
 
+        // Pad samples belong to the project (docs/PLAN_M7.md).
+        clearPadSamples();
+        emitKitState();
+
         projectFile = juce::File();
         uiDirty = false;
         savedAppPart = appPart();
@@ -334,6 +338,9 @@ namespace dc::app
         if (projectKitFile != juce::File())
             project.kit = kitReference (projectKitFile, file);
 
+        for (const auto& [note, slot] : padSlots)
+            project.padSamples.push_back ({ .note = note, .file = kitReference (slot.file, file) });
+
         // Written next to the target first, so a failed save never leaves half a project.
         const juce::TemporaryFile temporary (file);
 
@@ -393,6 +400,28 @@ namespace dc::app
             }
         }
 
+        // Pad samples: a missing file stays on its pad, named, so saving keeps it and the UI
+        // offers "Find sample…" (docs/PLAN_M7.md).
+        padSlots.clear();
+
+        for (const auto& padSample : project.padSamples)
+        {
+            if (const auto sample = resolveKit (padSample.file, file); sample.has_value())
+            {
+                startLoadingPadSample (padSample.note, *sample);
+            }
+            else
+            {
+                auto& slot = padSlots[padSample.note];
+                slot.file = juce::File::isAbsolutePath (padSample.file.path) ? juce::File (padSample.file.path)
+                                                                             : file.getParentDirectory().getChildFile (padSample.file.relativePath);
+                slot.status = bridge::PadSampleStatus::missing;
+            }
+        }
+
+        composeKitThatPlays();
+        emitKitState();
+
         projectFile = file;
         uiDirty = false;
         savedAppPart = appPart();
@@ -427,7 +456,13 @@ namespace dc::app
     MainComponent::AppPart MainComponent::appPart() const
     {
         const auto transport = engine.transportSettings();
+        juce::StringArray padSamples;
+
+        for (const auto& [note, slot] : padSlots)
+            padSamples.add (juce::String (note) + " " + slot.file.getFullPathName());
+
         return { .kitPath = projectKitFile.getFullPathName(),
+                 .padSamples = padSamples,
                  .transport = { .bpm = transport.bpm,
                                 .timeSignature = transport.timeSignature,
                                 .loop = transport.loop,
@@ -440,7 +475,7 @@ namespace dc::app
     bool MainComponent::projectDirty() const
     {
         const auto current = appPart();
-        return uiDirty || current.kitPath != savedAppPart.kitPath || ! sameTransport (current.transport, savedAppPart.transport);
+        return uiDirty || current.kitPath != savedAppPart.kitPath || current.padSamples != savedAppPart.padSamples || ! sameTransport (current.transport, savedAppPart.transport);
     }
 
     juce::String MainComponent::projectName() const

@@ -8,6 +8,8 @@ import type {
   ImportGroovesResult,
   ImportRequest,
   KitState,
+  ChoosePadSampleResult,
+  ClearPadSampleResult,
   LibraryActionResult,
   LibraryPreview,
   Meters,
@@ -43,6 +45,9 @@ export class FakeBridge implements Bridge {
   pingMessages: string[] = [];
   uiReadyCalls = 0;
   chooseKitCalls = 0;
+  /** The notes of choosePadSample and clearPadSample calls, in order. */
+  choosePadSampleCalls: number[] = [];
+  clearPadSampleCalls: number[] = [];
   openAudioSettingsCalls = 0;
   padHits: { note: number; velocity: number }[] = [];
   chooseGrooveCalls = 0;
@@ -71,6 +76,8 @@ export class FakeBridge implements Bridge {
   uiReadyError: Error | null = null;
   chooseKitResult: ChooseKitResult | Error = { ok: true, cancelled: false };
   triggerPadResult: TriggerPadResult | Error = { ok: true };
+  choosePadSampleResult: ChoosePadSampleResult | Error = { ok: true, cancelled: false };
+  clearPadSampleResult: ClearPadSampleResult | Error = { ok: true };
   openAudioSettingsError: Error | null = null;
   chooseGrooveResult: ChooseGrooveResult | Error = { ok: true, cancelled: false };
   updateTransportResult: UpdateTransportResult | Error = { ok: true };
@@ -121,6 +128,16 @@ export class FakeBridge implements Bridge {
   chooseKit(): Promise<ChooseKitResult> {
     this.chooseKitCalls += 1;
     return settle(this.chooseKitResult);
+  }
+
+  choosePadSample(note: number): Promise<ChoosePadSampleResult> {
+    this.choosePadSampleCalls.push(note);
+    return settle(this.choosePadSampleResult);
+  }
+
+  clearPadSample(note: number): Promise<ClearPadSampleResult> {
+    this.clearPadSampleCalls.push(note);
+    return settle(this.clearPadSampleResult);
   }
 
   triggerPad(note: number, velocity: number): Promise<TriggerPadResult> {

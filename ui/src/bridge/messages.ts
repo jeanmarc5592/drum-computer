@@ -29,6 +29,8 @@ export const nativeFunctions = {
   provideProjectState: 'provideProjectState',
   setProjectDirty: 'setProjectDirty',
   projectCommand: 'projectCommand',
+  choosePadSample: 'choosePadSample',
+  clearPadSample: 'clearPadSample',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -58,6 +60,19 @@ export interface EngineInfo {
 
 export type KitStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+export type PadSampleStatus = 'loading' | 'ready' | 'missing' | 'error';
+
+/** A sample file on a pad (docs/PLAN_M7.md). While it loads, the pad plays what it played before;
+    a missing or failed sample leaves the kit's sound on the pad. */
+export interface PadSampleState {
+  note: number;
+  /** The file name without its extension. */
+  name: string;
+  status: PadSampleStatus;
+  path: string;
+  error: string;
+}
+
 /** The kit as the engine sees it. While loading and after an error, the previous kit (if any)
     keeps playing, so availableNotes still describes it. */
 export interface KitState {
@@ -71,11 +86,17 @@ export interface KitState {
   /** At most 50, plus one line that counts the rest. */
   warnings: string[];
   error: string;
+  /** Ascending by note. */
+  padSamples: PadSampleState[];
 }
 
 export type ChooseKitResult = { ok: true; cancelled: boolean } | { ok: false; error: string };
 
 export type TriggerPadResult = { ok: true } | { ok: false; error: string };
+
+export type ChoosePadSampleResult = ChooseKitResult;
+
+export type ClearPadSampleResult = { ok: true } | { ok: false; error: string };
 
 export type GrooveStatus = 'idle' | 'ready' | 'error';
 
@@ -429,6 +450,25 @@ function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
 
+const padSampleStatuses: readonly string[] = [
+  'loading',
+  'ready',
+  'missing',
+  'error',
+] satisfies PadSampleStatus[];
+
+export function isPadSampleState(value: unknown): value is PadSampleState {
+  return (
+    isRecord(value) &&
+    isNumber(value['note']) &&
+    isString(value['name']) &&
+    typeof value['status'] === 'string' &&
+    padSampleStatuses.includes(value['status']) &&
+    isString(value['path']) &&
+    isString(value['error'])
+  );
+}
+
 export function isKitState(value: unknown): value is KitState {
   return (
     isRecord(value) &&
@@ -438,7 +478,8 @@ export function isKitState(value: unknown): value is KitState {
     isNumber(value['progress']) &&
     isArrayOf(value['availableNotes'], isNumber) &&
     isArrayOf(value['warnings'], isString) &&
-    isString(value['error'])
+    isString(value['error']) &&
+    isArrayOf(value['padSamples'], isPadSampleState)
   );
 }
 

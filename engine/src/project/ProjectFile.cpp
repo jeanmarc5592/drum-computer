@@ -1,6 +1,7 @@
 #include <dc/engine/project/ProjectFile.h>
 #include <dc/engine/sequencer/Groove.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace dc
@@ -103,6 +104,53 @@ namespace dc
             }
 
             return ProjectKit { .path = value["path"].toString().toStdString(), .relativePath = value["relativePath"].toString().toStdString() };
+        }
+
+        std::optional<std::vector<ProjectPadSample>> parsePadSamples (const juce::var& value, std::string& error)
+        {
+            std::vector<ProjectPadSample> padSamples;
+
+            if (value.isVoid() || value.isUndefined())
+                return padSamples;
+
+            const auto* const entries = value.getArray();
+
+            if (entries == nullptr)
+            {
+                error = "padSamples must be a list";
+                return std::nullopt;
+            }
+
+            for (int i = 0; i < entries->size(); ++i)
+            {
+                const auto& entry = entries->getReference (i);
+                const auto name = "padSamples[" + std::to_string (i) + "]";
+                const auto& note = entry["note"];
+
+                if (entry.getDynamicObject() == nullptr || ! (note.isInt() || note.isInt64()) || static_cast<int> (note) < 0 || static_cast<int> (note) > 127)
+                {
+                    error = name + ".note must be a MIDI note from 0 to 127";
+                    return std::nullopt;
+                }
+
+                if (std::ranges::any_of (padSamples, [&note] (const ProjectPadSample& known)
+                                         { return known.note == static_cast<int> (note); }))
+                {
+                    error = name + ".note is on another pad sample already";
+                    return std::nullopt;
+                }
+
+                if (! entry["path"].isString() || ! (entry["relativePath"].isVoid() || entry["relativePath"].isString()))
+                {
+                    error = name + ".path must be text";
+                    return std::nullopt;
+                }
+
+                padSamples.push_back ({ .note = static_cast<int> (note),
+                                        .file = { .path = entry["path"].toString().toStdString(), .relativePath = entry["relativePath"].toString().toStdString() } });
+            }
+
+            return padSamples;
         }
 
         juce::var objectWith (std::initializer_list<std::pair<const char*, juce::var>> properties)
@@ -214,6 +262,13 @@ namespace dc
             project.kit = std::move (reference);
         }
 
+        auto padSamples = parsePadSamples (root["padSamples"], error);
+
+        if (! padSamples.has_value())
+            return fail (error);
+
+        project.padSamples = std::move (*padSamples);
+
         auto transport = parseTransport (root["transport"], error);
         auto mixer = parseMixer (root["mixer"], error);
 
@@ -245,10 +300,18 @@ namespace dc
         const auto kit = project.kit.has_value() ? objectWith ({ { "path", juce::String (project.kit->path) }, { "relativePath", juce::String (project.kit->relativePath) } })
                                                  : juce::var();
 
+        juce::Array<juce::var> padSamples;
+
+        for (const auto& padSample : project.padSamples)
+            padSamples.add (objectWith ({ { "note", padSample.note },
+                                          { "path", juce::String (padSample.file.path) },
+                                          { "relativePath", juce::String (padSample.file.relativePath) } }));
+
         const auto root = objectWith ({
             { "format", formatName },
             { "version", projectFormatVersion },
             { "kit", kit },
+            { "padSamples", padSamples },
             { "transport",
               objectWith ({ { "bpm", transport.bpm },
                             { "timeSignature", timeSignature },

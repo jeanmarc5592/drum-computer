@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace dc
 {
@@ -16,11 +17,19 @@ namespace dc
     inline constexpr std::size_t maxProjectFileBytes = std::size_t { 64 } * 1024 * 1024;
     inline constexpr const char* projectFileExtension = ".drumproj";
 
-    /** Where the project's kit is: absolute, and relative to the project file (with '/'). */
+    /** Where a file of the project is (its kit, a pad sample): absolute, and relative to the
+        project file (with '/'). */
     struct ProjectKit
     {
         std::string path;
         std::string relativePath;
+    };
+
+    /** A sample file the user put on a pad (docs/PLAN_M7.md). */
+    struct ProjectPadSample
+    {
+        int note = 0;
+        ProjectKit file;
     };
 
     struct ProjectTransport
@@ -41,6 +50,7 @@ namespace dc
     struct Project
     {
         std::optional<ProjectKit> kit;
+        std::vector<ProjectPadSample> padSamples; // one per note at most
         ProjectTransport transport;
         MixerSettings mixer;
         juce::var ui; // an object
@@ -64,10 +74,10 @@ namespace dc
     [[nodiscard]] std::optional<MixerSettings> parseMixer (const juce::var& value, std::string& error);
     [[nodiscard]] juce::var mixerToVar (const MixerSettings& mixer);
 
-    /** The reference to a kit file as a project at projectFile stores it. */
+    /** The reference to a kit file (or a pad sample) as a project at projectFile stores it. */
     [[nodiscard]] ProjectKit kitReference (const juce::File& kitFile, const juce::File& projectFile);
 
-    /** The kit file a reference points to: the relative path wins if that file exists, so a
+    /** The kit file (or pad sample) a reference points to: the relative path wins if that file exists, so a
         project folder with its kit inside can move; otherwise the absolute path. Empty if neither
         exists. */
     [[nodiscard]] std::optional<juce::File> resolveKit (const ProjectKit& kit, const juce::File& projectFile);
