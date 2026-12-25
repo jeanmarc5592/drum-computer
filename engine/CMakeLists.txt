@@ -24,6 +24,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/export/WavFileWriter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mixer/Limiter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/project/ProjectFile.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/ComposeKit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Kit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/KitLoader.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/MixerChannels.cpp"

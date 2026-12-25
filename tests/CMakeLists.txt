@@ -33,6 +33,7 @@ add_executable (EngineTests
     engine/export/WavFileWriterTests.cpp
     engine/mixer/LimiterTests.cpp
     engine/project/ProjectFileTests.cpp
+    engine/sampler/ComposeKitTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/MixerChannelsTests.cpp
     engine/sampler/RegionSelectorTests.cpp
