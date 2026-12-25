@@ -57,8 +57,19 @@ namespace dc
             startRegion (selected[i], note, velocity);
     }
 
-    void Sampler::setChannelGains (const ChannelGains& gains) noexcept
+    void Sampler::setChannelGains (const ChannelGains& gains, bool glide) noexcept
     {
+        if (! glide)
+        {
+            for (std::size_t i = 0; i < mixerChannelCount; ++i)
+            {
+                channels[i].left.jumpTo (gains[i].left);
+                channels[i].right.jumpTo (gains[i].right);
+            }
+
+            return;
+        }
+
         const auto rampLength = std::max (1, static_cast<int> (std::lround (outputSampleRate * gainRampMilliseconds / 1000.0)));
 
         for (std::size_t i = 0; i < mixerChannelCount; ++i)
@@ -153,6 +164,14 @@ namespace dc
         target = newTarget;
         length = rampLength;
         remaining = rampLength;
+    }
+
+    void Sampler::GainRamp::jumpTo (float newTarget) noexcept
+    {
+        value = newTarget;
+        from = newTarget;
+        target = newTarget;
+        remaining = 0;
     }
 
     float Sampler::GainRamp::next() noexcept

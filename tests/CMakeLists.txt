@@ -25,6 +25,7 @@ add_executable (EngineTests
     engine/sequencer/MidiGrooveReaderTests.cpp
     engine/sequencer/MidiGrooveWriterTests.cpp
     engine/sequencer/SequencerTests.cpp
+    engine/export/OfflineRendererTests.cpp
     engine/mixer/LimiterTests.cpp
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/MixerChannelsTests.cpp

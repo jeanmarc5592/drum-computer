@@ -468,3 +468,17 @@ TEST_CASE ("Sampler renders blocks longer than its channel buffers", "[sampler][
     CHECK (block.getSample (0, 0) == Approx (0.5f));
     CHECK (block.getSample (1, 1499) == Approx (0.5f));
 }
+
+TEST_CASE ("Sampler can set the channel gains without a ramp", "[sampler][sampler-core][mixer]")
+{
+    const auto kit = KitBuilder().add (regionFor (36), constant (10)).build();
+    auto sampler = preparedSampler();
+    sampler.setKit (kit.get());
+
+    ChannelGains gains {};
+    gains[static_cast<std::size_t> (MixerChannel::kick)] = { .left = 0.5f, .right = 0.5f };
+    sampler.setChannelGains (gains, false);
+
+    sampler.noteOn (36, 127);
+    CHECK (renderBlock (sampler, 1).getSample (0, 0) == Approx (0.5f));
+}

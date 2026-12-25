@@ -207,7 +207,7 @@ namespace dc
 
         void renderRange (juce::AudioBuffer<float>& output, int startSample, int numSamples, int clickStart, float startGain, float endGain) noexcept DC_NONBLOCKING;
         void finishChunk (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept DC_NONBLOCKING;
-        void applyMixer() noexcept DC_NONBLOCKING;
+        void applyMixer (bool glide) noexcept DC_NONBLOCKING;
         void publishMeters() noexcept DC_NONBLOCKING;
         void applyEvent (const SequencerEvent& event, bool metronomeEnabled) noexcept DC_NONBLOCKING;
         [[nodiscard]] TransportSettings loadSettings() const noexcept DC_NONBLOCKING;

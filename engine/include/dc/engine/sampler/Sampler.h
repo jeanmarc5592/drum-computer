@@ -36,8 +36,8 @@ namespace dc
         void noteOn (int note, int velocity) noexcept DC_NONBLOCKING;
 
         /** Sets the left and right gain of every mixer channel. Each gain glides to its new value
-            over gainRampMilliseconds, so changes do not click. */
-        void setChannelGains (const ChannelGains& gains) noexcept DC_NONBLOCKING;
+            over gainRampMilliseconds, so changes do not click, unless `glide` is false. */
+        void setChannelGains (const ChannelGains& gains, bool glide = true) noexcept DC_NONBLOCKING;
 
         /** The largest absolute sample of each channel (after its gain) since the last call. */
         [[nodiscard]] std::array<float, mixerChannelCount> takeChannelPeaks() noexcept DC_NONBLOCKING;
@@ -75,6 +75,7 @@ namespace dc
             int length = 1;
 
             void moveTo (float newTarget, int rampLength) noexcept;
+            void jumpTo (float newTarget) noexcept;
             float next() noexcept;
             void skip (int samples) noexcept;
             [[nodiscard]] float valueAtRemaining() const noexcept;

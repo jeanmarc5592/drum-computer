@@ -24,6 +24,7 @@ namespace dc
         metronome.prepare (sampleRate);
         limiter.prepare (sampleRate);
         limiterLatency.store (limiter.latency(), std::memory_order_relaxed);
+        applyMixer (false); // start at the mixer's settings, without gliding
         grooveGain = grooveGainTarget.load (std::memory_order_relaxed) * masterGainTarget.load (std::memory_order_relaxed);
     }
 
@@ -33,7 +34,7 @@ namespace dc
             output.clear (channel, startSample, numSamples);
 
         sampler.setKit (wantedKit.load (std::memory_order_acquire));
-        applyMixer();
+        applyMixer (true);
 
         // Hand the source that plays to the sequencer when it or its groove or song changed.
         const auto source = wantedSource.load (std::memory_order_relaxed);
@@ -142,7 +143,7 @@ namespace dc
         }
     }
 
-    void DrumEngine::applyMixer() noexcept
+    void DrumEngine::applyMixer (bool glide) noexcept
     {
         ChannelGains gains {};
         auto changed = false;
@@ -154,9 +155,9 @@ namespace dc
             changed = changed || gains[i].left != appliedChannelGains[i].left || gains[i].right != appliedChannelGains[i].right;
         }
 
-        if (changed)
+        if (changed || ! glide)
         {
-            sampler.setChannelGains (gains);
+            sampler.setChannelGains (gains, glide);
             appliedChannelGains = gains;
         }
 
