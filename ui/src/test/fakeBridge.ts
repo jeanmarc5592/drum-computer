@@ -16,6 +16,11 @@ import type {
   ExportProgress,
   ExportResult,
   ExportStartResult,
+  ProjectCommand,
+  ProjectInfo,
+  ProjectLoaded,
+  ProjectSaved,
+  ProjectStateRequest,
   EngineMixer,
   MixerActionResult,
   Pattern,
@@ -58,6 +63,9 @@ export class FakeBridge implements Bridge {
   audioExports: ExportAudioRequest[] = [];
   midiExports: ExportMidiRequest[] = [];
   cancelExportCalls = 0;
+  providedProjectStates: { requestId: number; ui: Record<string, unknown> }[] = [];
+  projectDirtyCalls: boolean[] = [];
+  projectCommands: ProjectCommand[] = [];
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
@@ -92,6 +100,10 @@ export class FakeBridge implements Bridge {
   private metersListeners = new Set<(meters: Meters) => void>();
   private exportProgressListeners = new Set<(progress: ExportProgress) => void>();
   private exportDoneListeners = new Set<(result: ExportResult) => void>();
+  private projectStateRequestListeners = new Set<(request: ProjectStateRequest) => void>();
+  private projectLoadedListeners = new Set<(project: ProjectLoaded) => void>();
+  private projectSavedListeners = new Set<(saved: ProjectSaved) => void>();
+  private projectInfoListeners = new Set<(info: ProjectInfo) => void>();
 
   ping(message: string): Promise<PingResult> {
     this.pingMessages.push(message);
@@ -248,6 +260,61 @@ export class FakeBridge implements Bridge {
     });
   }
 
+  provideProjectState(requestId: number, ui: Record<string, unknown>): Promise<void> {
+    this.providedProjectStates.push({ requestId, ui });
+    return Promise.resolve();
+  }
+
+  setProjectDirty(dirty: boolean): Promise<void> {
+    this.projectDirtyCalls.push(dirty);
+    return Promise.resolve();
+  }
+
+  projectCommand(command: ProjectCommand): Promise<void> {
+    this.projectCommands.push(command);
+    return Promise.resolve();
+  }
+
+  onProjectStateRequest(listener: (request: ProjectStateRequest) => void): () => void {
+    return subscribe(this.projectStateRequestListeners, listener);
+  }
+
+  onProjectLoaded(listener: (project: ProjectLoaded) => void): () => void {
+    return subscribe(this.projectLoadedListeners, listener);
+  }
+
+  onProjectSaved(listener: (saved: ProjectSaved) => void): () => void {
+    return subscribe(this.projectSavedListeners, listener);
+  }
+
+  onProjectInfo(listener: (info: ProjectInfo) => void): () => void {
+    return subscribe(this.projectInfoListeners, listener);
+  }
+
+  emitProjectStateRequest(request: ProjectStateRequest): void {
+    this.projectStateRequestListeners.forEach((listener) => {
+      listener(request);
+    });
+  }
+
+  emitProjectLoaded(project: ProjectLoaded): void {
+    this.projectLoadedListeners.forEach((listener) => {
+      listener(project);
+    });
+  }
+
+  emitProjectSaved(saved: ProjectSaved): void {
+    this.projectSavedListeners.forEach((listener) => {
+      listener(saved);
+    });
+  }
+
+  emitProjectInfo(info: ProjectInfo): void {
+    this.projectInfoListeners.forEach((listener) => {
+      listener(info);
+    });
+  }
+
   emitMeters(meters: Meters): void {
     this.metersListeners.forEach((listener) => {
       listener(meters);
@@ -315,7 +382,11 @@ export class FakeBridge implements Bridge {
       this.libraryPreviewListeners.size +
       this.metersListeners.size +
       this.exportProgressListeners.size +
-      this.exportDoneListeners.size
+      this.exportDoneListeners.size +
+      this.projectStateRequestListeners.size +
+      this.projectLoadedListeners.size +
+      this.projectSavedListeners.size +
+      this.projectInfoListeners.size
     );
   }
 

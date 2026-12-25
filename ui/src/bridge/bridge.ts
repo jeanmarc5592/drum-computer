@@ -15,6 +15,11 @@ import type {
   ExportProgress,
   ExportResult,
   ExportStartResult,
+  ProjectCommand,
+  ProjectInfo,
+  ProjectLoaded,
+  ProjectSaved,
+  ProjectStateRequest,
   EngineMixer,
   MixerActionResult,
   Pattern,
@@ -67,4 +72,11 @@ export interface Bridge {
   exportMidi(request: ExportMidiRequest): Promise<ExportResult>;
   onExportProgress(listener: (progress: ExportProgress) => void): () => void;
   onExportDone(listener: (result: ExportResult) => void): () => void;
+  provideProjectState(requestId: number, ui: Record<string, unknown>): Promise<void>;
+  setProjectDirty(dirty: boolean): Promise<void>;
+  projectCommand(command: ProjectCommand): Promise<void>;
+  onProjectStateRequest(listener: (request: ProjectStateRequest) => void): () => void;
+  onProjectLoaded(listener: (project: ProjectLoaded) => void): () => void;
+  onProjectSaved(listener: (saved: ProjectSaved) => void): () => void;
+  onProjectInfo(listener: (info: ProjectInfo) => void): () => void;
 }

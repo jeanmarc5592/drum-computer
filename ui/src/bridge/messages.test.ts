@@ -17,6 +17,10 @@ import {
   isExportStartResult,
   isExportProgress,
   isExportResult,
+  isEngineMixer,
+  isProjectInfo,
+  isProjectLoaded,
+  isProjectStateRequest,
   isMixerActionResult,
   isSaveGrooveResult,
   isSetPatternResult,
@@ -433,4 +437,37 @@ describe('export messages', () => {
       expect(isExportResult(value)).toBe(false);
     },
   );
+});
+
+describe('project messages', () => {
+  const channel = { gainDb: 0, pan: 0, mute: false, solo: false };
+  const mixer = {
+    channels: Array.from({ length: 10 }, () => channel),
+    masterGainDb: 0,
+    limiter: true,
+  };
+
+  it('isEngineMixer needs ten channels, the master and the limiter', () => {
+    expect(isEngineMixer(mixer)).toBe(true);
+    expect(isEngineMixer({ ...mixer, channels: mixer.channels.slice(1) })).toBe(false);
+    expect(isEngineMixer({ ...mixer, limiter: 'on' })).toBe(false);
+    expect(
+      isEngineMixer({ ...mixer, channels: [...mixer.channels.slice(1), { ...channel, mute: 1 }] }),
+    ).toBe(false);
+  });
+
+  it('isProjectLoaded accepts a found and a missing kit', () => {
+    expect(isProjectLoaded({ ui: {}, mixer, missingKit: null })).toBe(true);
+    expect(isProjectLoaded({ ui: {}, mixer })).toBe(true);
+    expect(isProjectLoaded({ ui: {}, mixer, missingKit: '/kits/kit.sfz' })).toBe(true);
+    expect(isProjectLoaded({ ui: null, mixer, missingKit: null })).toBe(false);
+    expect(isProjectLoaded({ ui: {}, mixer, missingKit: 3 })).toBe(false);
+  });
+
+  it('isProjectStateRequest and isProjectInfo check their fields', () => {
+    expect(isProjectStateRequest({ requestId: 4 })).toBe(true);
+    expect(isProjectStateRequest({ requestId: '4' })).toBe(false);
+    expect(isProjectInfo({ name: 'Song', path: '', dirty: false })).toBe(true);
+    expect(isProjectInfo({ name: 'Song', dirty: false })).toBe(false);
+  });
 });

@@ -26,6 +26,9 @@ export const nativeFunctions = {
   exportAudio: 'exportAudio',
   cancelExport: 'cancelExport',
   exportMidi: 'exportMidi',
+  provideProjectState: 'provideProjectState',
+  setProjectDirty: 'setProjectDirty',
+  projectCommand: 'projectCommand',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -40,6 +43,10 @@ export const engineEvents = {
   meters: 'meters',
   exportProgress: 'exportProgress',
   exportDone: 'exportDone',
+  projectStateRequest: 'projectStateRequest',
+  projectLoaded: 'projectLoaded',
+  projectSaved: 'projectSaved',
+  projectInfo: 'projectInfo',
 } as const;
 
 export type PingResult = { ok: true; reply: string; echo: string } | { ok: false; error: string };
@@ -317,6 +324,33 @@ export type ExportResult =
   | { ok: true; cancelled: true }
   | { ok: false; error: string };
 
+/** The File menu commands; the UI forwards their shortcuts, which the WebView takes first. */
+export type ProjectCommand = 'new' | 'open' | 'save' | 'saveAs';
+
+/** The app asks for the UI's part of the project; the UI answers with provideProjectState. */
+export interface ProjectStateRequest {
+  requestId: number;
+}
+
+/** A project was opened or started: the UI's part (checked by the UI; empty for a new project),
+    the mixer, and the kit the project names when it could not be found. */
+export interface ProjectLoaded {
+  ui: Record<string, unknown>;
+  mixer: EngineMixer;
+  missingKit: string | null;
+}
+
+/** The state sent with this request is now on disk. */
+export interface ProjectSaved {
+  requestId: number;
+}
+
+export interface ProjectInfo {
+  name: string;
+  path: string; // empty before the first save
+  dirty: boolean;
+}
+
 /** The reply of readLibraryGroove: a copy of the groove for a clip or a fill. */
 export type ReadLibraryGrooveResult = { ok: true; pattern: Pattern } | { ok: false; error: string };
 
@@ -524,6 +558,55 @@ export function isExportResult(value: unknown): value is ExportResult {
   if (value['ok'] === false) return isString(value['error']);
   if (value['ok'] !== true || !isBoolean(value['cancelled'])) return false;
   return value['cancelled'] || isString(value['path']);
+}
+
+function isMixerChannelSettings(value: unknown): value is MixerChannelSettings {
+  return (
+    isRecord(value) &&
+    isNumber(value['gainDb']) &&
+    isNumber(value['pan']) &&
+    isBoolean(value['mute']) &&
+    isBoolean(value['solo'])
+  );
+}
+
+export function isEngineMixer(value: unknown): value is EngineMixer {
+  return (
+    isRecord(value) &&
+    Array.isArray(value['channels']) &&
+    value['channels'].length === mixerChannelNames.length &&
+    value['channels'].every(isMixerChannelSettings) &&
+    isNumber(value['masterGainDb']) &&
+    isBoolean(value['limiter'])
+  );
+}
+
+export function isProjectStateRequest(value: unknown): value is ProjectStateRequest {
+  return isRecord(value) && isNumber(value['requestId']);
+}
+
+export function isProjectSaved(value: unknown): value is ProjectSaved {
+  return isProjectStateRequest(value);
+}
+
+export function isProjectLoaded(value: unknown): value is ProjectLoaded {
+  return (
+    isRecord(value) &&
+    isRecord(value['ui']) &&
+    isEngineMixer(value['mixer']) &&
+    (value['missingKit'] === null ||
+      value['missingKit'] === undefined ||
+      isString(value['missingKit']))
+  );
+}
+
+export function isProjectInfo(value: unknown): value is ProjectInfo {
+  return (
+    isRecord(value) &&
+    isString(value['name']) &&
+    isString(value['path']) &&
+    isBoolean(value['dirty'])
+  );
 }
 
 export function isMeters(value: unknown): value is Meters {

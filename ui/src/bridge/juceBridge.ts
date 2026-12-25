@@ -22,6 +22,10 @@ import {
   isExportStartResult,
   isExportProgress,
   isExportResult,
+  isProjectInfo,
+  isProjectLoaded,
+  isProjectSaved,
+  isProjectStateRequest,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -66,6 +70,9 @@ export function createJuceBridge(): Bridge {
   const exportAudio = getNativeFunction(nativeFunctions.exportAudio);
   const cancelExport = getNativeFunction(nativeFunctions.cancelExport);
   const exportMidi = getNativeFunction(nativeFunctions.exportMidi);
+  const provideProjectState = getNativeFunction(nativeFunctions.provideProjectState);
+  const setProjectDirty = getNativeFunction(nativeFunctions.setProjectDirty);
+  const projectCommand = getNativeFunction(nativeFunctions.projectCommand);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
@@ -243,6 +250,37 @@ export function createJuceBridge(): Bridge {
 
     onExportDone(listener) {
       return listen(engineEvents.exportDone, isExportResult, listener);
+    },
+
+    async provideProjectState(requestId, ui) {
+      await provideProjectState(requestId, ui);
+    },
+
+    async setProjectDirty(dirty) {
+      await setProjectDirty(dirty);
+    },
+
+    async projectCommand(command) {
+      await projectCommand(command);
+    },
+
+    onProjectStateRequest(listener) {
+      return listen(engineEvents.projectStateRequest, isProjectStateRequest, listener);
+    },
+
+    onProjectLoaded(listener) {
+      // The engine sends no missingKit (or null) when the kit was found.
+      return listen(engineEvents.projectLoaded, isProjectLoaded, (project) => {
+        listener({ ...project, missingKit: project.missingKit ?? null });
+      });
+    },
+
+    onProjectSaved(listener) {
+      return listen(engineEvents.projectSaved, isProjectSaved, listener);
+    },
+
+    onProjectInfo(listener) {
+      return listen(engineEvents.projectInfo, isProjectInfo, listener);
     },
   };
 }
