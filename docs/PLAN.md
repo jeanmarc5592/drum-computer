@@ -13,8 +13,9 @@ Goal: the MVP described in `docs/SPEC.md`, built milestone by milestone. Each mi
 | **M4** | **Groove library**: browser with categories and preview, MIDI import, shipped grooves (Magenta rock subset + our metal grooves) | Find grooves instead of programming them |
 | **Design** | **Restyle** after `docs/BRAND.md`, in its own PR: `@theme` tokens, Inter and JetBrains Mono shipped as files, the layout of design draft D (top bar with transport, LED display and knobs; groove library on the left; work area with the tabs Editor, Arranger and Mixer), existing components restyled | The app has its look before M5 adds new screens |
 | **M5** | **Song arranger**: timeline, drag & drop, whole-song playback; in the pattern editor, move existing hits by dragging: horizontally in time (snapping to the grid) and vertically to another pad | Songwriting |
-| **M6** | **Mixer, export, projects**: mixer, offline WAV export, MIDI export, save/load | MVP feature-complete |
-| **M7** | **Release**: installers, signing decision, docs, first GitHub release | v0.1 |
+| **M6** | **Mixer, export, projects**: mixer, offline WAV export, MIDI export, save/load | Mix, export and keep your work |
+| **M7** | **Samples on pads**: a single WAV, AIFF or FLAC file on any pad, replacing the kit's sound or playing without a kit, saved with the project | Build a kit from single samples, swap one kit piece |
+| **M8** | **Release**: installers, signing decision, docs, first GitHub release | v0.1 |
 
 ## M0 – steps
 
@@ -41,3 +42,4 @@ Goal: the MVP described in `docs/SPEC.md`, built milestone by milestone. Each mi
 - **M1:** a local SFZ test kit (not committed) loads; all pads play; velocity layers and hi-hat choke work.
 - **M2:** a groove loops without dropouts or drift at different tempos and buffer sizes; RTSan reports nothing.
 - **M6:** exported WAV matches playback; exported MIDI imports into a DAW.
+- **M7:** a single sample on a pad replaces the kit's sound for that pad, plays without a kit and comes back with the project.

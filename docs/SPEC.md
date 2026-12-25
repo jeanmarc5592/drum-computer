@@ -28,7 +28,7 @@ A free, open-source drum computer that gives guitarists, bassists and songwriter
 
 | Area | Requirement |
 |---|---|
-| Sampler | Load an SFZ kit (drum-relevant subset): velocity layers, round-robin, choke groups (hi-hat open/closed/pedal), per-region volume. Kit pieces: kick, snare, 3 toms, hi-hat, 2 crashes, ride, china (as provided by the kit). |
+| Sampler | Load an SFZ kit (drum-relevant subset): velocity layers, round-robin, choke groups (hi-hat open/closed/pedal), per-region volume. Kit pieces: kick, snare, 3 toms, hi-hat, 2 crashes, ride, china (as provided by the kit). Put a single sample file (WAV, AIFF, FLAC) on any pad, replacing the kit's sound for it or playing without a kit. |
 | Transport | Play, stop, loop, BPM, time signature, metronome. |
 | Pattern editor | Drum grid, per-hit velocity, **humanize** (subtle timing and velocity variation). |
 | Groove library | Browse by style and song part, preview in tempo, MIDI import. |
@@ -41,7 +41,8 @@ A free, open-source drum computer that gives guitarists, bassists and songwriter
 
 - Multi-mic mixing (close/overhead/room) and per-track export
 - Built-in effects (EQ, compression, reverb)
-- Several kits at once, swapping single kit pieces between kits
+- Several kits at once, taking single kit pieces out of another SFZ kit (single sample files on a pad are in)
+- Configuring the kit layout, such as two kicks or four toms with a sample each (after the MVP)
 - Live MIDI input from pads or e-drums
 - Tap-to-find grooves
 - VST3/AU/AAX plugin build

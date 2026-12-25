@@ -59,4 +59,4 @@ drum-computer/
 
 ## Signing and distribution
 
-Local builds run without code signing. Signing/notarization for public releases (Apple Developer account, Windows certificate or SignPath Foundation) is decided at milestone M7.
+Local builds run without code signing. Signing/notarization for public releases (Apple Developer account, Windows certificate or SignPath Foundation) is decided at milestone M8.

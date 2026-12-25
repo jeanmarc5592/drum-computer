@@ -140,7 +140,8 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 | Design: restyle after `docs/BRAND.md` | done: `docs/PLAN_DESIGN.md` |
 | M5 Song arranger | done: `docs/PLAN_M5.md` |
 | M6 Mixer, export, projects | done: `docs/PLAN_M6.md` |
-| M7 Release | not started |
+| M7 Samples on pads | planned: `docs/PLAN_M7.md` |
+| M8 Release | not started |
 
 ## Known issues
 

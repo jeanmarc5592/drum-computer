@@ -11,7 +11,7 @@
 
 ## Name and logo
 
-The working name is **Drum Computer**, set in capitals with wide letter spacing (`DRUM COMPUTER`, 0.2em) and the tag line `ROCK / METAL` below it in mono. The final name and logo are decided by M7.
+The working name is **Drum Computer**, set in capitals with wide letter spacing (`DRUM COMPUTER`, 0.2em) and the tag line `ROCK / METAL` below it in mono. The final name and logo are decided by M8.
 
 ## Colour
 
