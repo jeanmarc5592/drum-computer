@@ -8,17 +8,23 @@ import { NewGrooveButton } from './features/arranger/NewGrooveButton';
 import { PatternEditor } from './features/editor/PatternEditor';
 import { PadColumn } from './features/kit/PadColumn';
 import { GrooveLibrary } from './features/library/GrooveLibrary';
+import { Mixer } from './features/mixer/Mixer';
 import { TopBar } from './features/transport/TopBar';
 import { useAppStore } from './store/appStore';
 
 export function App() {
   const workTab = useAppStore((state) => state.workTab);
+  const mixerLibraryOpen = useAppStore((state) => state.mixerLibraryOpen);
+  const toggleLibrary = useAppStore((state) => state.mixerLibraryToggled);
 
   return (
     <AppShell
       topBar={<TopBar />}
       library={<GrooveLibrary />}
       {...(workTab === 'editor' ? { pads: <PadColumn /> } : {})}
+      {...(workTab === 'mixer'
+        ? { libraryFolded: !mixerLibraryOpen, onToggleLibrary: toggleLibrary }
+        : {})}
     >
       <Tabs
         label="Work area"
@@ -48,6 +54,7 @@ export function App() {
               />
             ),
           },
+          { id: 'mixer', label: 'Mixer', content: <Mixer /> },
         ]}
       />
       <LibraryDragGhost />

@@ -27,6 +27,8 @@ interface KnobProps {
   /** Text for screen readers and the tooltip, such as "72 %" or "±8 ms". */
   formatValue: (value: number) => string;
   onChange: (value: number) => void;
+  /** The arc grows from the centre of the range, for pan. */
+  bipolar?: boolean;
   className?: string;
 }
 
@@ -76,6 +78,7 @@ export function Knob({
   defaultValue,
   formatValue,
   onChange,
+  bipolar = false,
   className,
 }: KnobProps) {
   const labelId = useId();
@@ -203,9 +206,13 @@ export function Knob({
             strokeLinecap="round"
             className="stroke-hardware-line"
           />
-          {fraction > 0 && (
+          {(bipolar ? valueDegrees !== 0 : fraction > 0) && (
             <path
-              d={arcPath(ARC_RADIUS, ARC_START_DEGREES, valueDegrees)}
+              d={arcPath(
+                ARC_RADIUS,
+                bipolar ? Math.min(0, valueDegrees) : ARC_START_DEGREES,
+                bipolar ? Math.max(0, valueDegrees) : valueDegrees,
+              )}
               fill="none"
               strokeWidth={4}
               strokeLinecap="round"
