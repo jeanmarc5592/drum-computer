@@ -36,6 +36,7 @@ add_executable (EngineTests
     engine/sampler/KitLoaderTests.cpp
     engine/sampler/MixerChannelsTests.cpp
     engine/sampler/RegionSelectorTests.cpp
+    engine/sampler/SampleFileTests.cpp
     engine/sampler/SamplerGoldenTests.cpp
     engine/sampler/SamplerTests.cpp
     engine/sampler/SoundMathTests.cpp

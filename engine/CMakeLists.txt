@@ -28,6 +28,7 @@ target_sources (engine INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/KitLoader.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/MixerChannels.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/RegionSelector.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/SampleFile.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Sampler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/SoundMath.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/sampler/Voice.cpp"

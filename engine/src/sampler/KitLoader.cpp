@@ -1,9 +1,8 @@
 #include <dc/engine/sampler/KitLoader.h>
+#include <dc/engine/sampler/SampleFile.h>
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
-#include <algorithm>
-#include <limits>
 #include <map>
 
 namespace dc
@@ -19,29 +18,6 @@ namespace dc
                 native = native.replaceCharacter ('/', juce::File::getSeparatorChar());
 
             return folder.getChildFile (native);
-        }
-
-        std::shared_ptr<const SampleData> decode (juce::AudioFormatManager& formats, const juce::File& file)
-        {
-            if (! file.existsAsFile())
-                return nullptr;
-
-            const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
-
-            if (reader == nullptr || reader->lengthInSamples <= 0 || reader->lengthInSamples > std::numeric_limits<int>::max())
-                return nullptr;
-
-            const auto numFrames = static_cast<int> (reader->lengthInSamples);
-            const auto numChannels = std::min (static_cast<int> (reader->numChannels), 2);
-
-            auto data = std::make_shared<SampleData>();
-            data->sampleRate = reader->sampleRate;
-            data->audio.setSize (numChannels, numFrames);
-
-            if (! reader->read (&data->audio, 0, numFrames, 0, true, numChannels > 1))
-                return nullptr;
-
-            return data;
         }
 
         /** The distinct sample files of a kit, in order of first use. */
@@ -129,7 +105,7 @@ namespace dc
         for (std::size_t i = 0; i < files.paths.size(); ++i)
         {
             decoded[i] = files.paths[i] == sfz::silentSample ? std::make_shared<const SampleData>()
-                                                             : decode (formats, resolveInKitFolder (folder, files.paths[i]));
+                                                             : decodeSampleFile (formats, resolveInKitFolder (folder, files.paths[i]));
 
             if (decoded[i] == nullptr)
                 result.warnings.push_back ({ .location = files.firstUse[i],
