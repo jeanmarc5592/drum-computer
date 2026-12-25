@@ -10,6 +10,11 @@ import type {
   LibraryActionResult,
   LibraryPreview,
   Meters,
+  ExportAudioRequest,
+  ExportMidiRequest,
+  ExportProgress,
+  ExportResult,
+  ExportStartResult,
   EngineMixer,
   MixerActionResult,
   Pattern,
@@ -57,4 +62,9 @@ export interface Bridge {
   readLibraryGroove(id: string): Promise<ReadLibraryGrooveResult>;
   setMixer(mixer: EngineMixer): Promise<MixerActionResult>;
   onMeters(listener: (meters: Meters) => void): () => void;
+  exportAudio(request: ExportAudioRequest): Promise<ExportStartResult>;
+  cancelExport(): Promise<void>;
+  exportMidi(request: ExportMidiRequest): Promise<ExportResult>;
+  onExportProgress(listener: (progress: ExportProgress) => void): () => void;
+  onExportDone(listener: (result: ExportResult) => void): () => void;
 }

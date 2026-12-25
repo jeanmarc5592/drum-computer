@@ -14,6 +14,9 @@ import {
   isSongActionResult,
   isReadLibraryGrooveResult,
   isMeters,
+  isExportStartResult,
+  isExportProgress,
+  isExportResult,
   isMixerActionResult,
   isSaveGrooveResult,
   isSetPatternResult,
@@ -396,4 +399,38 @@ describe('isMixerActionResult', () => {
   it.each([null, {}, { ok: false }])('rejects %j', (value) => {
     expect(isMixerActionResult(value)).toBe(false);
   });
+});
+
+describe('export messages', () => {
+  it.each([
+    { ok: true, cancelled: false },
+    { ok: true, cancelled: true },
+    { ok: false, error: 'busy' },
+  ])('isExportStartResult accepts %j', (value) => {
+    expect(isExportStartResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true }, { ok: false }])('isExportStartResult rejects %j', (value) => {
+    expect(isExportStartResult(value)).toBe(false);
+  });
+
+  it('isExportProgress needs a fraction', () => {
+    expect(isExportProgress({ fraction: 0.4 })).toBe(true);
+    expect(isExportProgress({ fraction: '0.4' })).toBe(false);
+  });
+
+  it.each([
+    { ok: true, cancelled: false, path: '/music/song.wav' },
+    { ok: true, cancelled: true },
+    { ok: false, error: 'disk full' },
+  ])('isExportResult accepts %j', (value) => {
+    expect(isExportResult(value)).toBe(true);
+  });
+
+  it.each([null, { ok: true, cancelled: false }, { ok: false }])(
+    'isExportResult rejects %j',
+    (value) => {
+      expect(isExportResult(value)).toBe(false);
+    },
+  );
 });

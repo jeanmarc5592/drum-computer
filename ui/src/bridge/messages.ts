@@ -23,6 +23,9 @@ export const nativeFunctions = {
   setSongPosition: 'setSongPosition',
   readLibraryGroove: 'readLibraryGroove',
   setMixer: 'setMixer',
+  exportAudio: 'exportAudio',
+  cancelExport: 'cancelExport',
+  exportMidi: 'exportMidi',
 } as const;
 
 /** Events emitted with WebBrowserComponent::emitEventIfBrowserIsVisible. */
@@ -35,6 +38,8 @@ export const engineEvents = {
   grooveLibrary: 'grooveLibrary',
   libraryPreview: 'libraryPreview',
   meters: 'meters',
+  exportProgress: 'exportProgress',
+  exportDone: 'exportDone',
 } as const;
 
 export type PingResult = { ok: true; reply: string; echo: string } | { ok: false; error: string };
@@ -273,6 +278,45 @@ export interface Meters {
   limiterGain: number; // the smallest gain the limiter applied, 1 when it did nothing
 }
 
+/** What an export plays (docs/PLAN_M6.md): the song, all of it or a range of bars, or the
+    editor's pattern repeated a number of times. */
+export interface ExportSourceRequest {
+  source: 'song' | 'pattern';
+  range: BarRange | null;
+  repeats: number; // 1 … exportLimits.maxRepeats
+}
+
+export const exportLimits = {
+  maxRepeats: 64,
+  sampleRates: [44100, 48000, 96000],
+  bitDepths: [16, 24, 32],
+} as const;
+
+export type ExportSampleRate = (typeof exportLimits.sampleRates)[number];
+export type ExportBitDepth = (typeof exportLimits.bitDepths)[number];
+
+export interface ExportAudioRequest extends ExportSourceRequest {
+  sampleRate: ExportSampleRate;
+  bitDepth: ExportBitDepth;
+}
+
+export interface ExportMidiRequest extends ExportSourceRequest {
+  humanize: boolean;
+}
+
+/** The reply of exportAudio once the file is chosen: the export then runs in the background. */
+export type ExportStartResult = { ok: true; cancelled: boolean } | { ok: false; error: string };
+
+export interface ExportProgress {
+  fraction: number;
+}
+
+/** The exportDone event and the reply of exportMidi. */
+export type ExportResult =
+  | { ok: true; cancelled: boolean; path: string }
+  | { ok: true; cancelled: true }
+  | { ok: false; error: string };
+
 /** The reply of readLibraryGroove: a copy of the groove for a clip or a fill. */
 export type ReadLibraryGrooveResult = { ok: true; pattern: Pattern } | { ok: false; error: string };
 
@@ -463,6 +507,23 @@ function isPattern(value: unknown): value is Pattern {
 
 export function isMixerActionResult(value: unknown): value is MixerActionResult {
   return isOkOrError(value);
+}
+
+export function isExportStartResult(value: unknown): value is ExportStartResult {
+  if (!isRecord(value)) return false;
+  if (value['ok'] === false) return isString(value['error']);
+  return value['ok'] === true && isBoolean(value['cancelled']);
+}
+
+export function isExportProgress(value: unknown): value is ExportProgress {
+  return isRecord(value) && isNumber(value['fraction']);
+}
+
+export function isExportResult(value: unknown): value is ExportResult {
+  if (!isRecord(value)) return false;
+  if (value['ok'] === false) return isString(value['error']);
+  if (value['ok'] !== true || !isBoolean(value['cancelled'])) return false;
+  return value['cancelled'] || isString(value['path']);
 }
 
 export function isMeters(value: unknown): value is Meters {

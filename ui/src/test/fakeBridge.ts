@@ -11,6 +11,11 @@ import type {
   LibraryActionResult,
   LibraryPreview,
   Meters,
+  ExportAudioRequest,
+  ExportMidiRequest,
+  ExportProgress,
+  ExportResult,
+  ExportStartResult,
   EngineMixer,
   MixerActionResult,
   Pattern,
@@ -50,6 +55,9 @@ export class FakeBridge implements Bridge {
   songPositions: number[] = [];
   readIds: string[] = [];
   mixers: EngineMixer[] = [];
+  audioExports: ExportAudioRequest[] = [];
+  midiExports: ExportMidiRequest[] = [];
+  cancelExportCalls = 0;
 
   pingResult: PingResult | Error = { ok: true, reply: 'pong', echo: '' };
   uiReadyError: Error | null = null;
@@ -63,6 +71,8 @@ export class FakeBridge implements Bridge {
   libraryActionResult: LibraryActionResult | Error = { ok: true };
   songActionResult: SongActionResult | Error = { ok: true };
   mixerActionResult: MixerActionResult | Error = { ok: true };
+  exportStartResult: ExportStartResult | Error = { ok: true, cancelled: false };
+  exportMidiResult: ExportResult | Error = { ok: true, cancelled: false, path: '/music/song.mid' };
   /** Replies of readLibraryGroove by id; an unknown id fails. */
   libraryPatterns: Record<string, Pattern> = {};
   importGroovesResult: ImportGroovesResult | Error = {
@@ -80,6 +90,8 @@ export class FakeBridge implements Bridge {
   private grooveLibraryListeners = new Set<(library: GrooveLibrary) => void>();
   private libraryPreviewListeners = new Set<(preview: LibraryPreview) => void>();
   private metersListeners = new Set<(meters: Meters) => void>();
+  private exportProgressListeners = new Set<(progress: ExportProgress) => void>();
+  private exportDoneListeners = new Set<(result: ExportResult) => void>();
 
   ping(message: string): Promise<PingResult> {
     this.pingMessages.push(message);
@@ -201,6 +213,41 @@ export class FakeBridge implements Bridge {
     return subscribe(this.metersListeners, listener);
   }
 
+  exportAudio(request: ExportAudioRequest): Promise<ExportStartResult> {
+    this.audioExports.push(request);
+    return settle(this.exportStartResult);
+  }
+
+  cancelExport(): Promise<void> {
+    this.cancelExportCalls += 1;
+    return Promise.resolve();
+  }
+
+  exportMidi(request: ExportMidiRequest): Promise<ExportResult> {
+    this.midiExports.push(request);
+    return settle(this.exportMidiResult);
+  }
+
+  onExportProgress(listener: (progress: ExportProgress) => void): () => void {
+    return subscribe(this.exportProgressListeners, listener);
+  }
+
+  onExportDone(listener: (result: ExportResult) => void): () => void {
+    return subscribe(this.exportDoneListeners, listener);
+  }
+
+  emitExportProgress(progress: ExportProgress): void {
+    this.exportProgressListeners.forEach((listener) => {
+      listener(progress);
+    });
+  }
+
+  emitExportDone(result: ExportResult): void {
+    this.exportDoneListeners.forEach((listener) => {
+      listener(result);
+    });
+  }
+
   emitMeters(meters: Meters): void {
     this.metersListeners.forEach((listener) => {
       listener(meters);
@@ -266,7 +313,9 @@ export class FakeBridge implements Bridge {
       this.playheadListeners.size +
       this.grooveLibraryListeners.size +
       this.libraryPreviewListeners.size +
-      this.metersListeners.size
+      this.metersListeners.size +
+      this.exportProgressListeners.size +
+      this.exportDoneListeners.size
     );
   }
 

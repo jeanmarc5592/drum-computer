@@ -19,6 +19,9 @@ import {
   isReadLibraryGrooveResult,
   isMixerActionResult,
   isMeters,
+  isExportStartResult,
+  isExportProgress,
+  isExportResult,
   isTransportState,
   isTriggerPadResult,
   isUpdateTransportResult,
@@ -60,6 +63,9 @@ export function createJuceBridge(): Bridge {
   const setSongPosition = getNativeFunction(nativeFunctions.setSongPosition);
   const readLibraryGroove = getNativeFunction(nativeFunctions.readLibraryGroove);
   const setMixer = getNativeFunction(nativeFunctions.setMixer);
+  const exportAudio = getNativeFunction(nativeFunctions.exportAudio);
+  const cancelExport = getNativeFunction(nativeFunctions.cancelExport);
+  const exportMidi = getNativeFunction(nativeFunctions.exportMidi);
 
   const libraryAction = async (name: string, reply: unknown) => {
     const result = await reply;
@@ -212,6 +218,31 @@ export function createJuceBridge(): Bridge {
 
     onMeters(listener) {
       return listen(engineEvents.meters, isMeters, listener);
+    },
+
+    async exportAudio(request) {
+      const result = await exportAudio(request);
+      if (!isExportStartResult(result))
+        throw new Error('Unexpected exportAudio reply from the engine');
+      return result;
+    },
+
+    async cancelExport() {
+      await cancelExport();
+    },
+
+    async exportMidi(request) {
+      const result = await exportMidi(request);
+      if (!isExportResult(result)) throw new Error('Unexpected exportMidi reply from the engine');
+      return result;
+    },
+
+    onExportProgress(listener) {
+      return listen(engineEvents.exportProgress, isExportProgress, listener);
+    },
+
+    onExportDone(listener) {
+      return listen(engineEvents.exportDone, isExportResult, listener);
     },
   };
 }
