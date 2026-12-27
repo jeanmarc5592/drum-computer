@@ -5,6 +5,7 @@ import { FakeBridge } from '../test/fakeBridge';
 import { songLimits, type LibraryGroove, type Pattern } from './messages';
 import {
   addLibraryGrooveToSong,
+  addPatternToSong,
   backToArranger,
   connectEngine,
   createClip,
@@ -124,6 +125,112 @@ describe('a clip that does not fit into an empty song', () => {
 
     expect(useAppStore.getState().song).toBe(before);
     expect(useAppStore.getState().songSyncError).toBe('The groove does not fit into the song.');
+  });
+});
+
+describe('addPatternToSong', () => {
+  function editorPattern() {
+    const bridge = connect();
+    createPattern(2);
+    editPattern((current) => ({ ...current, name: 'Loose', hits: pattern('Loose').hits }));
+    return bridge;
+  }
+
+  it('copies the pattern into a clip at the playhead and shows it in the arranger', async () => {
+    const bridge = editorPattern();
+    useAppStore
+      .getState()
+      .transportStateReceived({ ...useAppStore.getState().transport, bpm: 168 });
+    useAppStore.getState().songStartBarChanged(3);
+
+    await addPatternToSong();
+
+    const state = useAppStore.getState();
+    expect(clips()).toEqual([['Loose', 3, 2]]);
+    expect(state.song.clips[0]?.groove).toEqual(state.pattern);
+    expect(state.workTab).toBe('arranger');
+    expect(state.songSelection).toEqual({ kind: 'clips', ids: [state.song.clips[0]?.id] });
+    expect(state.openClipId).toBeNull();
+    // The first clip starts the song at the transport tempo.
+    expect(state.song.tempoChanges).toEqual([{ bar: 0, bpm: 168 }]);
+    expect(bridge.patterns.at(-1)?.name).toBe('Loose');
+  });
+
+  it('goes to the end of the song when a clip is at the playhead', async () => {
+    editorPattern();
+    await addLibraryGrooveToSong(gallop.id);
+    await addPatternToSong();
+    expect(clips()).toEqual([
+      ['Gallop verse', 0, 4],
+      ['Loose', 4, 2],
+    ]);
+  });
+
+  it('leaves the pattern, its undo history and the unsaved marker as they are', async () => {
+    editorPattern();
+    const before = useAppStore.getState();
+
+    await addPatternToSong();
+
+    const after = useAppStore.getState();
+    expect(after.pattern).toBe(before.pattern);
+    expect(after.patternEdited).toBe(true);
+    expect(after.undoStack).toEqual(before.undoStack);
+    expect(after.redoStack).toEqual(before.redoStack);
+  });
+
+  it('keeps the clip and the pattern independent of each other', async () => {
+    editorPattern();
+    await addPatternToSong();
+    await selectWorkTab('editor');
+
+    editPattern((current) => ({ ...current, name: 'Loose 2', hits: [] }));
+    expect(useAppStore.getState().song.clips[0]?.groove.name).toBe('Loose');
+    expect(useAppStore.getState().song.clips[0]?.groove.hits).toHaveLength(1);
+
+    await openClipInEditor(useAppStore.getState().song.clips[0]?.id ?? '');
+    editPattern((current) => ({ ...current, name: 'Clip edit' }));
+    await backToArranger();
+    expect(useAppStore.getState().pattern?.name).toBe('Loose 2');
+    expect(clips()).toEqual([['Clip edit', 0, 2]]);
+  });
+
+  it('takes one undo step in the song', async () => {
+    editorPattern();
+    const before = useAppStore.getState().song;
+    await addPatternToSong();
+    useAppStore.getState().songUndo();
+    expect(useAppStore.getState().song).toBe(before);
+  });
+
+  it('stays in the editor with an error when the pattern does not fit', async () => {
+    editorPattern();
+    useAppStore.getState().songStartBarChanged(songLimits.maxBars - 1);
+    const before = useAppStore.getState().song;
+
+    await addPatternToSong();
+
+    expect(useAppStore.getState().song).toBe(before);
+    expect(useAppStore.getState().workTab).toBe('editor');
+    expect(useAppStore.getState().grooveActionError).toBe(
+      'The pattern does not fit into the song.',
+    );
+
+    useAppStore.getState().songStartBarChanged(0);
+    await addPatternToSong();
+    expect(useAppStore.getState().grooveActionError).toBeNull();
+  });
+
+  it('does nothing without a pattern or while a clip is open', async () => {
+    connect();
+    await addPatternToSong();
+    expect(clips()).toEqual([]);
+    expect(useAppStore.getState().workTab).toBe('editor');
+
+    await addLibraryGrooveToSong(gallop.id);
+    await openClipInEditor(useAppStore.getState().song.clips[0]?.id ?? '');
+    await addPatternToSong();
+    expect(clips()).toEqual([['Gallop verse', 0, 4]]);
   });
 });
 

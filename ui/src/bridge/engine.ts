@@ -589,6 +589,22 @@ export function addLibraryGrooveToSong(id: string, bar?: number): Promise<void> 
   });
 }
 
+/** "Add to song" in the editor: copies the loose pattern into a new clip at the playhead (or the
+    song's end) and shows it in the arranger. The editor keeps its pattern. */
+export async function addPatternToSong(): Promise<void> {
+  const store = useAppStore.getState();
+  if (store.pattern === null || store.openClipId !== null) return;
+  const clip = newClip(store.pattern, placeForNewClip(store.song));
+  editSong((song) => placeNewClip(song, clip));
+  if (useAppStore.getState().song === store.song) {
+    store.grooveActionFailed('The pattern does not fit into the song.');
+    return;
+  }
+  store.grooveActionSucceeded();
+  store.songSelectionChanged({ kind: 'clips', ids: [clip.id] });
+  await selectWorkTab('arranger');
+}
+
 /** Creates an empty clip and opens it in the editor. */
 export async function createClip(bar: number, bars: number): Promise<void> {
   const { song } = useAppStore.getState();
