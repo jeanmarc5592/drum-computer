@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  addPatternToSong,
   backToArranger,
   chooseGroove,
   editPattern,
@@ -28,9 +29,9 @@ function barsLabel(bars: number): string {
   return bars === 1 ? '1 bar' : `${String(bars)} bars`;
 }
 
-/** The editor's header: the pattern's name and unsaved marker with Open MIDI…, New
-    pattern… and Save as MIDI…; below it the grid resolution, the length (in bars), Undo and Redo, and any
-    messages about the groove (docs/PLAN_DESIGN.md). */
+/** The editor's header: the pattern's name and unsaved marker with Open MIDI…, New pattern…,
+    Save as MIDI… and Export…; below it the grid resolution, the length (in bars), Undo, Redo and
+    Add to song, and any messages about the groove (docs/PLAN_DESIGN.md). */
 export function EditorHeader() {
   const groove = useAppStore((state) => state.groove);
   const pattern = useAppStore((state) => state.pattern);
@@ -178,6 +179,17 @@ export function EditorHeader() {
         <Button disabled={!canRedo} onClick={redoPattern}>
           Redo
         </Button>
+        {/* A clip is already in the song. */}
+        {openClip === undefined && (
+          <Button
+            disabled={pattern === null}
+            onClick={() => {
+              void addPatternToSong();
+            }}
+          >
+            Add to song
+          </Button>
+        )}
       </div>
 
       {hasMessages && (

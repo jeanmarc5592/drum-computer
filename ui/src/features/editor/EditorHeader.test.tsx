@@ -1,8 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { connectEngine, editPattern, flushPatternSync } from '../../bridge/engine';
-import type { GrooveState, KitState } from '../../bridge/messages';
+import {
+  connectEngine,
+  editPattern,
+  flushPatternSync,
+  openClipInEditor,
+} from '../../bridge/engine';
+import { songLimits, type GrooveState, type KitState } from '../../bridge/messages';
 import { useAppStore } from '../../store/appStore';
 import { FakeBridge } from '../../test/fakeBridge';
 import { EditorHeader } from './EditorHeader';
@@ -172,5 +177,38 @@ describe('EditorHeader', () => {
     await userEvent.click(screen.getByRole('button', { name: /discard and open/i }));
     expect(bridge.chooseGrooveCalls).toBe(1);
     expect(useAppStore.getState().patternEdited).toBe(true); // until the new groove arrives
+  });
+
+  it('adds the pattern to the song and opens the arranger', async () => {
+    const bridge = renderConnected();
+    expect(screen.getByRole('button', { name: 'Add to song' })).toBeDisabled();
+
+    emit(bridge, ready);
+    await userEvent.click(screen.getByRole('button', { name: 'Add to song' }));
+
+    const { song, workTab } = useAppStore.getState();
+    expect(song.clips.map((clip) => [clip.groove.name, clip.startBar])).toEqual([['Rock 1', 0]]);
+    expect(workTab).toBe('arranger');
+  });
+
+  it('says when the pattern does not fit into the song', async () => {
+    const bridge = renderConnected();
+    emit(bridge, ready);
+    act(() => {
+      useAppStore.getState().songStartBarChanged(songLimits.maxBars - 1);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Add to song' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('The pattern does not fit into the song.');
+  });
+
+  it('does not offer "Add to song" for a clip of the song', async () => {
+    const bridge = renderConnected();
+    emit(bridge, ready);
+    await userEvent.click(screen.getByRole('button', { name: 'Add to song' }));
+    await act(async () => {
+      await openClipInEditor(useAppStore.getState().song.clips[0]?.id ?? '');
+    });
+    expect(screen.getByRole('button', { name: 'Back to arranger' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to song' })).not.toBeInTheDocument();
   });
 });
