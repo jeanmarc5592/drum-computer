@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { addTempoChange, newClip, placeClip } from '../features/arranger/songModel';
 import { useAppStore } from '../store/appStore';
 import { FakeBridge } from '../test/fakeBridge';
-import type { LibraryGroove, Pattern } from './messages';
+import { songLimits, type LibraryGroove, type Pattern } from './messages';
 import {
   addLibraryGrooveToSong,
   backToArranger,
@@ -108,6 +108,22 @@ describe('addLibraryGrooveToSong', () => {
     await addLibraryGrooveToSong('missing');
     expect(useAppStore.getState().songSyncError).toBe('unknown groove missing');
     expect(clips()).toEqual([]);
+  });
+});
+
+describe('a clip that does not fit into an empty song', () => {
+  it('leaves the song as it is and reports the library groove', async () => {
+    connect();
+    useAppStore
+      .getState()
+      .transportStateReceived({ ...useAppStore.getState().transport, bpm: 168 });
+    useAppStore.getState().songStartBarChanged(songLimits.maxBars - 2);
+    const before = useAppStore.getState().song;
+
+    await addLibraryGrooveToSong(gallop.id);
+
+    expect(useAppStore.getState().song).toBe(before);
+    expect(useAppStore.getState().songSyncError).toBe('The groove does not fit into the song.');
   });
 });
 

@@ -552,7 +552,9 @@ export async function backToArranger(): Promise<void> {
 function placeNewClip(song: Song, clip: ReturnType<typeof newClip>): Song {
   const { transport } = useAppStore.getState();
   const fresh = song.clips.length === 0 && song.tempoChanges.length === 1;
-  return placeClip(fresh ? setTempo(song, 0, transport.bpm) : song, clip);
+  const placed = placeClip(song, clip);
+  if (placed === song) return song; // it does not fit: the tempo stays too
+  return fresh ? setTempo(placed, 0, transport.bpm) : placed;
 }
 
 /** Where "Add to song" and "+ New groove" put a clip: at the playhead, or at the song's end if
