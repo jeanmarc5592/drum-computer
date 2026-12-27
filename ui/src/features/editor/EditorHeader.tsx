@@ -11,6 +11,7 @@ import {
 import { patternLimits } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
 import { fieldClass } from '../../components/ui/styles';
+import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import { ClipNameField } from '../arranger/ClipNameField';
 import { gmPads, type GmPad } from '../kit/gmPads';
@@ -71,67 +72,78 @@ export function EditorHeader() {
 
   return (
     <div className="shrink-0">
-      <div className="flex min-h-[52px] items-center gap-3 border-b border-line px-5 py-2.5">
-        {/* The editor's pattern is what plays, also before it was ever saved. */}
-        {openClip === undefined ? (
-          <h2 className="min-w-0 truncate font-semibold">{pattern?.name ?? 'No groove loaded'}</h2>
-        ) : (
-          <ClipNameField
-            clipId={openClip.id}
-            name={pattern?.name ?? openClip.groove.name}
-            className="w-56 font-semibold"
-          />
-        )}
-        {openClip === undefined ? (
-          edited && <span className="shrink-0 text-xs text-accent-soft">Unsaved changes</span>
-        ) : (
-          <span className="shrink-0 text-xs text-ink-muted">
-            {`Clip at bar ${String(openClip.startBar + 1)} · ${String(openClip.lengthBars)} bars · only this clip`}
-          </span>
-        )}
-        {openClip !== undefined && (
+      {/* The buttons go to a second line when a clip's name and place leave them no room. */}
+      <div className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-2.5">
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-3',
+            openClip === undefined ? 'basis-60' : 'basis-auto',
+          )}
+        >
+          {/* The editor's pattern is what plays, also before it was ever saved. */}
+          {openClip === undefined ? (
+            <h2 className="min-w-0 truncate font-semibold">
+              {pattern?.name ?? 'No groove loaded'}
+            </h2>
+          ) : (
+            <ClipNameField
+              clipId={openClip.id}
+              name={pattern?.name ?? openClip.groove.name}
+              className="w-56 font-semibold"
+            />
+          )}
+          {openClip === undefined ? (
+            edited && <span className="shrink-0 text-xs text-accent-soft">Unsaved changes</span>
+          ) : (
+            <span className="shrink-0 text-xs text-ink-muted">
+              {`Clip at bar ${String(openClip.startBar + 1)} · ${String(openClip.lengthBars)} bars · only this clip`}
+            </span>
+          )}
+          {openClip !== undefined && (
+            <Button
+              variant="ghost"
+              className="shrink-0 text-xs underline-offset-2 hover:underline"
+              onClick={() => {
+                void backToArranger();
+              }}
+            >
+              Back to arranger
+            </Button>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
           <Button
-            variant="ghost"
-            className="shrink-0 text-xs underline-offset-2 hover:underline"
             onClick={() => {
-              void backToArranger();
+              if (edited) setConfirmingOpen(true);
+              else open();
             }}
           >
-            Back to arranger
+            Open MIDI…
           </Button>
-        )}
-        <div className="flex-1" />
-        <Button
-          onClick={() => {
-            if (edited) setConfirmingOpen(true);
-            else open();
-          }}
-        >
-          Open MIDI…
-        </Button>
-        <Button
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
-          New pattern…
-        </Button>
-        <Button
-          disabled={pattern === null}
-          onClick={() => {
-            void saveGroove();
-          }}
-        >
-          Save as MIDI…
-        </Button>
-        <Button
-          disabled={pattern === null}
-          onClick={() => {
-            useAppStore.getState().exportDialogOpened('pattern');
-          }}
-        >
-          Export…
-        </Button>
+          <Button
+            onClick={() => {
+              setCreating(true);
+            }}
+          >
+            New pattern…
+          </Button>
+          <Button
+            disabled={pattern === null}
+            onClick={() => {
+              void saveGroove();
+            }}
+          >
+            Save as MIDI…
+          </Button>
+          <Button
+            disabled={pattern === null}
+            onClick={() => {
+              useAppStore.getState().exportDialogOpened('pattern');
+            }}
+          >
+            Export…
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-4 border-b border-line bg-panel px-5 py-2.5 text-ink-muted">
