@@ -38,12 +38,23 @@ Sending back means: comment with the reason and a concrete question or proposal,
 - Move the issue to In Progress and remove "Needs input".
 - Branch from `origin/main` as `feat/dc-12-short-name` (or `fix/`, `chore/`). If a branch for the issue exists, continue it and rebase it onto `origin/main`.
 - Work test first, in small green commits. Update `docs/STATUS.md`.
-- For visible UI changes, check a screenshot.
+- For visible UI changes, take and check screenshots (see below).
 - If a decision comes up midway, push the green commits and send the issue back.
+
+### Screenshots
+
+Needed whenever a change is visible in the UI, not for refactoring or engine work.
+
+- Take each changed view **before and after**, with the same data, state and window size. Show the state that changed (hover, selected, playing, open menu). Add a close-up if the change is small.
+- "Before" is `origin/main`: take it before the first UI change. If the branch already has UI changes, commit first, run `git switch --detach origin/main`, take the pictures and switch back. A new view has no "before": say so.
+- Render the UI with `FakeBridge` through a temporary preview page and headless Chrome. Delete the page afterwards and never commit it or the pictures.
+- The repository is public, and so are the pictures: use made-up data only, no real kits, songs or file paths.
 
 ## 5. Hand over
 
 - Push and open a **draft** pull request with the issue id in the description, or update the existing one. CI skips drafts, so list the checks you ran locally.
+- For visible UI changes, add a "Screenshots" section with before and after of each view. Run `gh` from the folder with the pictures (with `--repo`), write them in the body as `![Before: groove library](./before-library.png)` and pass each file with `--attach`. For rework, start from the current description, keep "before" and replace "after".
+- Read the description back: every picture must have a GitHub URL. If an upload failed, retry once, then remove the broken reference and report it.
 - Link the pull request in the issue. Comment what changed, how it was tested and what to try by hand.
 - Move the issue to In Review and report in a few sentences.
 
