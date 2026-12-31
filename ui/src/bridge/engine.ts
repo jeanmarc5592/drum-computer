@@ -552,7 +552,9 @@ export async function backToArranger(): Promise<void> {
 function placeNewClip(song: Song, clip: ReturnType<typeof newClip>): Song {
   const { transport } = useAppStore.getState();
   const fresh = song.clips.length === 0 && song.tempoChanges.length === 1;
-  return placeClip(fresh ? setTempo(song, 0, transport.bpm) : song, clip);
+  const placed = placeClip(song, clip);
+  if (placed === song) return song; // it does not fit: the tempo stays too
+  return fresh ? setTempo(placed, 0, transport.bpm) : placed;
 }
 
 /** Where "Add to song" and "+ New groove" put a clip: at the playhead, or at the song's end if
@@ -585,6 +587,22 @@ export function addLibraryGrooveToSong(id: string, bar?: number): Promise<void> 
     useAppStore.getState().songSelectionChanged({ kind: 'clips', ids: [clip.id] });
     return null;
   });
+}
+
+/** "Add to song" in the editor: copies the loose pattern into a new clip at the playhead (or the
+    song's end) and shows it in the arranger. The editor keeps its pattern. */
+export async function addPatternToSong(): Promise<void> {
+  const store = useAppStore.getState();
+  if (store.pattern === null || store.openClipId !== null) return;
+  const clip = newClip(store.pattern, placeForNewClip(store.song));
+  editSong((song) => placeNewClip(song, clip));
+  if (useAppStore.getState().song === store.song) {
+    store.grooveActionFailed('The pattern does not fit into the song.');
+    return;
+  }
+  store.grooveActionSucceeded();
+  store.songSelectionChanged({ kind: 'clips', ids: [clip.id] });
+  await selectWorkTab('arranger');
 }
 
 /** Creates an empty clip and opens it in the editor. */

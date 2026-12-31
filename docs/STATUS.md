@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-27_
 
 ## Built so far
 
@@ -62,6 +62,7 @@ _Last updated: 2026-12-25_
   - Projects store each pad sample with its note and its path, absolute and relative to the project.
   - App and bridge: `choosePadSample` (file dialog) and `clearPadSample`; the samples are read one after another on a background thread, and `kitState` lists them with their state (loading, ready, missing, error). Pad samples belong to the project: another kit keeps them, a new project starts without them, a missing one stays on its pad, and changing them counts as unsaved.
   - UI: a ⋯ menu on every pad (also on pads without a sound) with "Load sample…", "Replace sample…" or "Find sample…" and "Back to kit sound". A pad with its own sample shows the file name and a dot for its state; failed samples are listed under the pads, and the project notice names missing ones. A pad shows the user's own name, else its sample's name, else the GM name (then below the new name); "Rename…" in the pad's menu or in the ⋯ menu of its mixer channel changes it. Each mixer channel carries its pad's name (the hi-hat channel the closed hi-hat's) once the pad has one. Pad names are saved in the UI's part of the project.
+- **Add to song from the editor** (JEA-3): "Add to song" in the editor header copies the loose pattern into a new clip at the arranger's playhead, or at the song's end if a clip is there, and opens the arranger with the clip selected. The editor keeps its pattern, undo history and unsaved marker. The button is hidden while a clip is open, and a pattern that does not fit is reported in the editor. The buttons in the header's first row go to a second line when a clip's name and place leave them no room.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
@@ -168,7 +169,6 @@ Sanitizers: configure with `-DDC_BUILD_APP=OFF` and one of these:
 - The mixer counts as changed until its values match the saved ones again; the song and the pattern count as saved only when undo brings back the saved state itself, not when an edit by hand rebuilds it.
 - A project's kit that cannot be found leaves the previous kit playing until "Find kit…" loads another.
 - Of the manual check of `docs/PLAN_M7.md` (step 7), loading, naming and renaming pads were tried in the app; hi-hat samples, moving a project with its samples, a missing sample and a WAV export with pad samples have not been tried by hand yet.
-- The editor's loose pattern cannot be added to the song directly: it has to go through "Save as MIDI…" and "Import MIDI…", or be built in a clip from "+ New groove". An "Add to song" button in the editor header is planned as a small change of its own.
 - Samples cannot be dragged from Finder or Explorer onto a pad yet: only the pad's menu loads them.
 - When a hi-hat note has a pad sample, the kit's closed and pedal hi-hat regions move into one choke group; a kit that gives them different groups loses the difference.
 - A round-robin region that covers several notes and is cut around a pad sample counts its turns per piece.
