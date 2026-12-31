@@ -105,6 +105,15 @@ describe('GrooveLibrary', () => {
     expect(screen.queryByRole('button', { name: 'Rename Rock verse 1' })).not.toBeInTheDocument();
   });
 
+  it('shows a speaker in the preview button of every groove', () => {
+    renderLibrary();
+
+    for (const { name } of library.grooves) {
+      const button = screen.getByRole('button', { name: `Preview ${name}` });
+      expect(within(button).getByTestId('speaker-icon')).toBeInTheDocument();
+    }
+  });
+
   it('previews a groove and marks it while it plays', async () => {
     const user = userEvent.setup();
     const bridge = renderLibrary();
