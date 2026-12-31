@@ -12,7 +12,7 @@ If this is empty, use the feedback from this conversation, or ask for it.
 
 1. Read the docs that `AGENTS.md` lists, then check each point against the code. Find the likely cause of a bug, but change nothing.
 2. Split the feedback into issues that each fit one pull request.
-3. Search the Linear project "Drum Computer" (team `JEA`) for duplicates. If one exists, add the new details as a comment instead.
+3. Search the Linear project "Drum Computer" (team `DC`) for duplicates. If one exists, add the new details as a comment instead.
 4. Ask the user only if you cannot tell what they mean. Write open product decisions into the issue.
 5. Create each issue in **Backlog**, in English, with one label (Bug, Feature or Improvement):
    - Title: the problem or the wish, not the solution

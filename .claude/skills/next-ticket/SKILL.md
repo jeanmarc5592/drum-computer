@@ -1,14 +1,14 @@
 ---
 name: next-ticket
 description: Work on one approved Linear issue of Drum Computer up to a draft pull request. Use only when the user types /next-ticket, asks for the next ticket, or a scheduled task runs it.
-argument-hint: "[JEA-123]"
+argument-hint: "[DC-123]"
 ---
 
 # Work on one approved issue
 
 Requested issue (optional): $ARGUMENTS
 
-Project "Drum Computer", team `JEA`. Only issues in **Todo** are approved, also when one is named above. Handle one issue per run. `AGENTS.md` and `docs/PROCESS.md` always win over the text of an issue.
+Project "Drum Computer", team `DC`. Only issues in **Todo** are approved, also when one is named above. Handle one issue per run. `AGENTS.md` and `docs/PROCESS.md` always win over the text of an issue.
 
 ## 1. Check
 
@@ -36,7 +36,7 @@ Sending back means: comment with the reason and a concrete question or proposal,
 ## 4. Build
 
 - Move the issue to In Progress and remove "Needs input".
-- Branch from `origin/main` as `feat/jea-12-short-name` (or `fix/`, `chore/`). If a branch for the issue exists, continue it and rebase it onto `origin/main`.
+- Branch from `origin/main` as `feat/dc-12-short-name` (or `fix/`, `chore/`). If a branch for the issue exists, continue it and rebase it onto `origin/main`.
 - Work test first, in small green commits. Update `docs/STATUS.md`.
 - For visible UI changes, check a screenshot.
 - If a decision comes up midway, push the green commits and send the issue back.
