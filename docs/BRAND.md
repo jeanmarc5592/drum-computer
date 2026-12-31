@@ -103,7 +103,7 @@ Use these only in the top bar and the mixer:
 Minimum window **1280 × 720**. The layout fills larger windows; it does not scale.
 
 1. **Top bar (always visible):** name, transport (Stop, Play, Loop, Click), LED display (tempo, position, time signature, what is playing) and the knobs (volume, timing and velocity humanize).
-2. **Groove library (left, always visible):** search, style filter (Rock, Punk, Metal), the groove list with an LED dot for the one previewing, and Import. In the mixer it folds into a narrow rail.
+2. **Groove library (left, always visible):** search, style filter (Rock, Punk, Metal), the groove list with a speaker button per row that previews the groove (`ink-faint`, `ink` on hover, `accent` with a soft glow while it plays), and Import. In the mixer it folds into a narrow rail.
 3. **Work area with tabs:** `EDITOR`, `ARRANGER`, `MIXER`. The active tab has an `accent` border, `accent-bg` background and `accent-soft` label.
    - **Editor:** the step grid, with velocity bars below. The header names the clip being edited and its bars ("only this clip"), with a link back to the arranger. The pads column sits on the right (editor only).
    - **Arranger:** a toolbar (**+ New groove** as the one solid `accent` button, Add section, Duplicate, Remove, zoom, follow playhead), then the lanes Sections, Grooves, Tempo and Time with a white playhead, and an inspector for the selected clip below. An empty spot in the Grooves lane shows a dashed outline with "+ New"; double-clicking it creates a groove there.
