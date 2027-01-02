@@ -175,6 +175,7 @@ export function TopBar() {
           max={100}
           defaultValue={100}
           formatValue={formatPercent}
+          tooltipSide="below"
           onChange={(percent) => {
             void updateTransport({ grooveVolume: fromPercent(percent) });
           }}
@@ -187,6 +188,7 @@ export function TopBar() {
           max={100}
           defaultValue={100}
           formatValue={formatPercent}
+          tooltipSide="below"
           onChange={(percent) => {
             void updateTransport({ metronomeVolume: fromPercent(percent) });
           }}
@@ -199,6 +201,7 @@ export function TopBar() {
           max={100}
           defaultValue={0}
           formatValue={(percent) => formatSpread(percent, maxHumanizeMs, 'ms')}
+          tooltipSide="below"
           onChange={(percent) => {
             void updateTransport({ humanizeTiming: fromPercent(percent) });
           }}
@@ -211,6 +214,7 @@ export function TopBar() {
           max={100}
           defaultValue={0}
           formatValue={(percent) => formatSpread(percent, maxHumanizePercent, '%')}
+          tooltipSide="below"
           onChange={(percent) => {
             void updateTransport({ humanizeVelocity: fromPercent(percent) });
           }}
