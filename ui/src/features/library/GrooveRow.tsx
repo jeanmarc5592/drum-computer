@@ -8,6 +8,7 @@ import {
 } from '../../bridge/engine';
 import { libraryLimits, type LibraryGroove } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
+import { SpeakerIcon } from '../../components/ui/SpeakerIcon';
 import { fieldClass } from '../../components/ui/styles';
 import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
@@ -89,7 +90,7 @@ function Confirmation({
   );
 }
 
-/** One groove in the sidebar: the round LED button previews it, Use loads it into the editor.
+/** One groove in the sidebar: the speaker button previews it, Use loads it into the editor.
     In the arranger, Add puts it into the song, and the row can be dragged onto the Grooves lane. */
 export function GrooveRow({ groove }: { groove: LibraryGroove }) {
   const previewing = useAppStore((state) => state.previewId === groove.id);
@@ -138,15 +139,12 @@ export function GrooveRow({ groove }: { groove: LibraryGroove }) {
           onClick={() => {
             void togglePreview(groove.id);
           }}
-          className="group order-first grid size-5 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
+          className={cn(
+            'order-first grid size-5 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent',
+            previewing ? 'text-accent' : 'text-ink-faint hover:text-ink',
+          )}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'size-2 rounded-full',
-              previewing ? 'bg-accent shadow-led' : 'bg-led-off group-hover:bg-ink-faint',
-            )}
-          />
+          <SpeakerIcon className={cn(previewing && 'drop-shadow-[0_0_4px_var(--color-accent)]')} />
           <span className="sr-only">{previewing ? 'Stop' : 'Preview'}</span>
         </button>
         {inArranger ? (
