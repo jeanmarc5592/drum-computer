@@ -4,6 +4,7 @@
 
 #include <dc/engine/DrumEngine.h>
 #include <juce_audio_devices/juce_audio_devices.h>
+#include <juce_gui_basics/juce_gui_basics.h>
 
 namespace dc::app
 {
@@ -15,13 +16,15 @@ namespace dc::app
         AudioHost (DrumEngine& engine, AppSettings& settings);
         ~AudioHost() override;
 
-        /** Opens JUCE's audio device settings in a window (output device, sample rate, buffer size). */
+        /** Opens JUCE's audio device settings in a window (output device, sample rate, buffer size),
+            or brings the window to the front if it is open. */
         void showSettingsDialog();
 
     private:
         DrumEngine& engine;
         AppSettings& settings;
         juce::AudioDeviceManager deviceManager;
+        juce::Component::SafePointer<juce::DialogWindow> settingsDialog; // null once it is closed
 
         void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
                                                int numInputChannels,
