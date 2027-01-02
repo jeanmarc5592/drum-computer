@@ -6,7 +6,7 @@ export interface TransportSlice {
   /** Mirror of the engine's transport state. */
   transport: TransportState;
   playhead: Playhead;
-  /** The last failed transport action, if any. */
+  /** The last failed action of the top bar (transport, audio settings), if any. */
   transportActionError: string | null;
   transportStateReceived: (state: TransportState) => void;
   playheadReceived: (playhead: Playhead) => void;

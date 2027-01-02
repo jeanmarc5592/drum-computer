@@ -131,16 +131,21 @@ export function chooseGroove(): Promise<void> {
   );
 }
 
-/** Changes the given transport settings; the engine answers with a transport state event. */
-export function updateTransport(update: TransportUpdate): Promise<void> {
+/** Runs an action of the top bar, which shows its error in the LED display. */
+function runTopBarAction(action: (bridge: Bridge) => Promise<string | null>): Promise<void> {
   const store = useAppStore.getState();
   return runAction(
     { succeeded: store.transportActionSucceeded, failed: store.transportActionFailed },
-    async (bridge) => {
-      const result = await bridge.updateTransport(update);
-      return result.ok ? null : result.error;
-    },
+    action,
   );
+}
+
+/** Changes the given transport settings; the engine answers with a transport state event. */
+export function updateTransport(update: TransportUpdate): Promise<void> {
+  return runTopBarAction(async (bridge) => {
+    const result = await bridge.updateTransport(update);
+    return result.ok ? null : result.error;
+  });
 }
 
 /** Starts playback from the beginning, or stops it. */
@@ -181,8 +186,9 @@ export function triggerPad(note: number, velocity: number): Promise<void> {
   });
 }
 
+/** Opens the native audio settings dialog. */
 export function openAudioSettings(): Promise<void> {
-  return runKitAction(async (bridge) => {
+  return runTopBarAction(async (bridge) => {
     await bridge.openAudioSettings();
     return null;
   });

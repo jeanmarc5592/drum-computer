@@ -6,7 +6,7 @@ import { withPadName, type PadNames } from '../features/kit/padNames';
 export interface KitSlice {
   /** Mirror of the engine's kit state. */
   kit: KitState;
-  /** The last failed kit or pad action (dialog, pad hit, audio settings), if any. */
+  /** The last failed kit or pad action (dialog, pad hit), if any. */
   kitActionError: string | null;
   kitStateReceived: (state: KitState) => void;
   kitActionFailed: (error: string) => void;
