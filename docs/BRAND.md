@@ -28,6 +28,7 @@ All colours are Tailwind tokens (see [Tailwind tokens](#tailwind-tokens)). Use a
 | `panel` | `#141417` | Toolbars, inspector, cards inside the work area |
 | `surface-raised` | `#1C1C20` | Buttons, empty grid cells, clips |
 | `line` | `#24242A` | Dividers between areas |
+| `bar-line` | `#45454D` | The thin bar lines in the arranger's lanes |
 | `line-strong` | `#34343B` | Button and input borders |
 | `ink` | `#ECECEE` | Main text and icons |
 | `ink-soft` | `#C4C4CC` | Secondary text, links, bar numbers |
@@ -106,7 +107,7 @@ Minimum window **1280 × 720**. The layout fills larger windows; it does not sca
 2. **Groove library (left, always visible):** search, style filter (Rock, Punk, Metal), the groove list with a speaker button per row that previews the groove (`ink-faint`, `ink` on hover, `accent` with a soft glow while it plays), and Import. In the mixer it folds into a narrow rail.
 3. **Work area with tabs:** `EDITOR`, `ARRANGER`, `MIXER`. The active tab has an `accent` border, `accent-bg` background and `accent-soft` label.
    - **Editor:** the step grid, with velocity bars below. The header names the clip being edited and its bars ("only this clip"), with a link back to the arranger. The pads column sits on the right (editor only).
-   - **Arranger:** a toolbar (**+ New groove** as the one solid `accent` button, Add section, Duplicate, Remove, zoom, follow playhead), then the lanes Sections, Grooves, Tempo and Time with a white playhead, and an inspector for the selected clip below. An empty spot in the Grooves lane shows a dashed outline with "+ New"; double-clicking it creates a groove there.
+   - **Arranger:** a toolbar (**+ New groove** as the one solid `accent` button, Add section, Duplicate, Remove, zoom, follow playhead), then the lanes Sections, Grooves, Tempo and Time with a white playhead, and an inspector for the selected clip below. An empty spot in the Grooves lane shows a dashed outline with "+ New"; double-clicking it creates a groove there. The lanes show the bars as neutral lines behind the clips and sections, never in orange: a 2px `ink-faint` line (5.4:1 on `panel`) at bars 1, 5, 9 and so on, and from 16px per bar a 1px `bar-line` line (1.9:1) at the bars between. Tempo values and time signatures stand on a patch of `panel`, so no line runs through the digits.
    - **Mixer:** one channel strip per kit piece plus the master, each with meter, fader, pan, mute and solo.
 
 ## States and accessibility
@@ -130,6 +131,7 @@ Minimum window **1280 × 720**. The layout fills larger windows; it does not sca
   --color-panel: #141417;
   --color-surface-raised: #1c1c20;
   --color-line: #24242a;
+  --color-bar-line: #45454d;
   --color-line-strong: #34343b;
 
   --color-ink: #ececee;
