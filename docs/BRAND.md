@@ -29,10 +29,12 @@ All colours are Tailwind tokens (see [Tailwind tokens](#tailwind-tokens)). Use a
 | `surface-raised` | `#1C1C20` | Buttons, empty grid cells, clips |
 | `line` | `#24242A` | Dividers between areas |
 | `line-strong` | `#34343B` | Button and input borders |
+| `grid-beat` | `#66666F` | Beat lines in the editor grid and the velocity lane |
+| `grid-shade` | `#26262B` | Empty cells of every other beat in the editor grid |
 | `ink` | `#ECECEE` | Main text and icons |
 | `ink-soft` | `#C4C4CC` | Secondary text, links, bar numbers |
 | `ink-muted` | `#A1A1AA` | Labels, meta text |
-| `ink-faint` | `#8B8B94` | Hints, lowest-priority text. Nothing dimmer is used for text |
+| `ink-faint` | `#8B8B94` | Hints, lowest-priority text. Nothing dimmer is used for text. Also the bar lines in the editor grid and the velocity lane |
 
 ### Accent
 
@@ -85,7 +87,12 @@ Fills are drawn with diagonal stripes (`#2A1A0E` / `#1F150C`) so they stand out 
 - **Radii:** 6px for buttons, clips and grid cells; 8px for inputs and segmented controls; 10px for transport buttons, the LED display and cards.
 - **Control height:** 32px for buttons, tabs and inputs; 34px for the search field.
 - **Fixed sizes:** top bar 104px; transport buttons 52 × 52px; knobs 52px; groove library 260px; pads column 260px; lane labels in the arranger 112px.
-- **Editor grid:** cells 22px wide, 2px gap, 2 bars visible by default; a slightly brighter line every beat.
+- **Editor grid:** cells 22px wide, 2px gap, 2 bars visible by default. Three levels can be told apart at a glance:
+  - **Bar:** a 2px line in `ink-faint` that fills the gap between the cells.
+  - **Beat:** a 1px line in `grid-beat` next to the first cell of the beat. The empty cells of every other beat are `grid-shade` instead of `surface-raised`, starting again at each bar. In 6/8, 9/8 and 12/8 a beat is a group of three eighths, in every other time signature one denominator note.
+  - **Step:** only the gap between the cells.
+
+  The lines continue in the velocity lane. Hits, the selection, the cursor and the playhead are drawn over them.
 - **Arranger:** 20px per bar at the default zoom.
 
 ### Hardware accents
@@ -114,7 +121,7 @@ Minimum window **1280 × 720**. The layout fills larger windows; it does not sca
 - **Selected / active:** `accent` border or fill, `accent-bg` background, optionally a soft glow. Never colour alone: pressed buttons also set `aria-pressed`, the current tab `aria-current`.
 - **Playing:** the white playhead line (`ink` with a soft glow) in the editor and arranger.
 - **Focus:** a 2px `accent` outline on every focusable control. Every control works with the keyboard.
-- **Contrast** (WCAG 2.1, checked for these pairs): `ink` on `base` 16.8:1; `ink-muted` on `surface` 7.4:1; `ink-faint` on `surface` 5.6:1; `accent` on `base` 7.6:1; `on-accent` on `accent` 7.5:1; `led` on `well` 8.6:1. Text stays at 4.5:1 or more; do not use a dimmer grey for text than `ink-faint`.
+- **Contrast** (WCAG 2.1, checked for these pairs): `ink` on `base` 16.8:1; `ink-muted` on `surface` 7.4:1; `ink-faint` on `surface` 5.6:1; `accent` on `base` 7.6:1; `on-accent` on `accent` 7.5:1; `led` on `well` 8.6:1. Grid lines on `canvas` have at least 3:1: `ink-faint` 5.7:1, `grid-beat` 3.4:1. Text stays at 4.5:1 or more; do not use a dimmer grey for text than `ink-faint`.
 - Respect `prefers-reduced-motion`: no glow pulsing or animated transitions then.
 
 ## Tailwind tokens
@@ -131,6 +138,8 @@ Minimum window **1280 × 720**. The layout fills larger windows; it does not sca
   --color-surface-raised: #1c1c20;
   --color-line: #24242a;
   --color-line-strong: #34343b;
+  --color-grid-beat: #66666f;
+  --color-grid-shade: #26262b;
 
   --color-ink: #ececee;
   --color-ink-soft: #c4c4cc;

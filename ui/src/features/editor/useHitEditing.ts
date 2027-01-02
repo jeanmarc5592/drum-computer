@@ -5,7 +5,7 @@ import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { useAppStore } from '../../store/appStore';
 import { hitsInCell, toggleCell, type EditorRow } from './gridModel';
 import { allHits, dragTicks, hitKey, hitsInRect, moveHits, removeHits } from './hitSelection';
-import { cellWidth, rowHeight } from './layout';
+import { cellWidth, gridEdge, rowHeight } from './layout';
 import type { Cell, Marquee } from './PatternGrid';
 
 interface HitEditingOptions {
@@ -110,7 +110,11 @@ export function useHitEditing({
       move: (_dx, _dy, move) => {
         const to = {
           row: clamp(Math.floor((move.clientY - bounds.top) / rowHeight), 0, rows.length - 1),
-          step: clamp(Math.floor((move.clientX - bounds.left) / cellWidth), 0, steps - 1),
+          step: clamp(
+            Math.floor((move.clientX - bounds.left - gridEdge) / cellWidth),
+            0,
+            steps - 1,
+          ),
         };
         const rect = rectBetween(cell, to);
         setMarquee(rect);

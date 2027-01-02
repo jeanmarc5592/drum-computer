@@ -6,7 +6,9 @@ import {
   cellRange,
   defaultVelocity,
   editorRows,
+  gridLines,
   hitsInCell,
+  isShadedBeat,
   newPattern,
   resizePattern,
   resolutions,
@@ -48,6 +50,72 @@ describe('resolutions and steps', () => {
     const sevenEight = pattern([], 1, { numerator: 7, denominator: 8 });
     expect(stepCount(sevenEight, 320)).toBe(11); // 3360 / 320 = 10.5
     expect(cellRange(sevenEight, 10, 320)).toEqual({ start: 3200, end: 3360 });
+  });
+});
+
+describe('gridLines', () => {
+  /** The eighths (from 1) at which the lines of one bar stand. */
+  function eighths(numerator: number): number[] {
+    const oneBar = pattern([], 1, { numerator, denominator: 8 });
+    return gridLines(oneBar, 0, oneBar.lengthInTicks - 1).map(({ tick }) => tick / 480 + 1);
+  }
+
+  it('marks every bar and every beat, including the end of the pattern', () => {
+    expect(gridLines(pattern([], 2), 0, 7680)).toEqual([
+      { tick: 0, bar: true },
+      { tick: 960, bar: false },
+      { tick: 1920, bar: false },
+      { tick: 2880, bar: false },
+      { tick: 3840, bar: true },
+      { tick: 4800, bar: false },
+      { tick: 5760, bar: false },
+      { tick: 6720, bar: false },
+      { tick: 7680, bar: true },
+    ]);
+  });
+
+  it('groups three eighths to a beat in 6/8, 9/8 and 12/8', () => {
+    expect(eighths(6)).toEqual([1, 4]);
+    expect(eighths(9)).toEqual([1, 4, 7]);
+    expect(eighths(12)).toEqual([1, 4, 7, 10]);
+  });
+
+  it('marks every eighth in the other x/8 time signatures', () => {
+    expect(eighths(3)).toEqual([1, 2, 3]);
+    expect(eighths(5)).toEqual([1, 2, 3, 4, 5]);
+    expect(eighths(7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('gives only the lines between two ticks, and none after the pattern', () => {
+    expect(gridLines(pattern([], 2), 1000, 3840)).toEqual([
+      { tick: 1920, bar: false },
+      { tick: 2880, bar: false },
+      { tick: 3840, bar: true },
+    ]);
+    expect(gridLines(pattern([], 1), 2880, 9999).map(({ tick }) => tick)).toEqual([2880, 3840]);
+  });
+});
+
+describe('isShadedBeat', () => {
+  /** One character per step: # for a shaded cell. */
+  function shading(numerator: number, denominator: number, stepTicks: number, bars = 1): string {
+    const signature = { numerator, denominator };
+    const steps = stepCount(pattern([], bars, signature), stepTicks);
+    return Array.from({ length: steps }, (_, step) =>
+      isShadedBeat(signature, step * stepTicks) ? '#' : '.',
+    ).join('');
+  }
+
+  it('shades every other beat', () => {
+    expect(shading(4, 4, 240)).toBe('....####....####');
+    expect(shading(4, 4, 320)).toBe('...###...###');
+    expect(shading(6, 8, 240)).toBe('......######');
+    expect(shading(5, 8, 240)).toBe('..##..##..');
+  });
+
+  it('starts again at each bar, so beat 1 always looks the same', () => {
+    expect(shading(3, 4, 480, 2)).toBe('..##....##..');
+    expect(shading(9, 8, 480, 2)).toBe('...###......###...');
   });
 });
 

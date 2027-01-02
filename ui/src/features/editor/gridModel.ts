@@ -34,6 +34,37 @@ export function barCount(pattern: Pattern): number {
   return Math.round(pattern.lengthInTicks / ticksPerBar(pattern.timeSignature));
 }
 
+/** One beat as the grid shows it: a denominator note, or the group of three eighths that 6/8, 9/8
+    and 12/8 stress. Other x/8 time signatures keep their eighths, as their grouping depends on
+    the groove. */
+function ticksPerBeat({ numerator, denominator }: TimeSignature): number {
+  const note = (4 * quarter) / denominator;
+  return denominator === 8 && [6, 9, 12].includes(numerator) ? 3 * note : note;
+}
+
+export interface GridLine {
+  tick: number;
+  /** The line starts a bar, not only a beat. */
+  bar: boolean;
+}
+
+/** The bar and beat lines from one tick to another, both included. */
+export function gridLines(pattern: Pattern, firstTick: number, lastTick: number): GridLine[] {
+  const barTicks = ticksPerBar(pattern.timeSignature);
+  const beatTicks = ticksPerBeat(pattern.timeSignature);
+  const end = Math.min(lastTick, pattern.lengthInTicks);
+  const lines: GridLine[] = [];
+  for (let tick = Math.ceil(firstTick / beatTicks) * beatTicks; tick <= end; tick += beatTicks)
+    lines.push({ tick, bar: tick % barTicks === 0 });
+  return lines;
+}
+
+/** Every other beat has a second shade, starting again at each bar. */
+export function isShadedBeat(timeSignature: TimeSignature, tick: number): boolean {
+  const tickInBar = tick % ticksPerBar(timeSignature);
+  return Math.floor(tickInBar / ticksPerBeat(timeSignature)) % 2 === 1;
+}
+
 /** Cells of stepTicks each; when they do not divide the pattern, the last cell is shorter. */
 export function stepCount(pattern: Pattern, stepTicks: number): number {
   return Math.ceil(pattern.lengthInTicks / stepTicks);

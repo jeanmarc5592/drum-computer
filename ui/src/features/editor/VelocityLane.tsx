@@ -1,7 +1,15 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { Pattern } from '../../bridge/messages';
+import { GridLines } from './GridLines';
 import { ticksPerBar, type EditorRow } from './gridModel';
-import { cellWidth, laneHeight, velocityFromPosition, type StepRange } from './layout';
+import {
+  cellWidth,
+  gridWidth,
+  laneHeight,
+  velocityFromPosition,
+  xOfTick,
+  type StepRange,
+} from './layout';
 
 interface VelocityLaneProps {
   pattern: Pattern;
@@ -20,7 +28,7 @@ let dragCount = 0;
 /** Velocity bars of the selected row's hits. Drag a bar up or down, or focus it and use the
     arrow keys (Shift for steps of 10). */
 export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: VelocityLaneProps) {
-  const width = (pattern.lengthInTicks / stepTicks) * cellWidth;
+  const width = gridWidth(pattern.lengthInTicks, stepTicks);
   const firstTick = range.first * stepTicks;
   const endTick = range.end * stepTicks;
   const barTicks = ticksPerBar(pattern.timeSignature);
@@ -54,6 +62,7 @@ export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: Vel
       height={laneHeight}
       className="block border-t border-line"
     >
+      <GridLines pattern={pattern} stepTicks={stepTicks} range={range} height={laneHeight} />
       {pattern.hits.map((hit, index) => {
         if (hit.note !== row.note || hit.tick < firstTick || hit.tick >= endTick) return null;
         const barHeight = (hit.velocity / 127) * (laneHeight - 12);
@@ -70,7 +79,7 @@ export function VelocityLane({ pattern, row, stepTicks, range, onVelocity }: Vel
               setFromPointer(event, index);
           },
         };
-        const x = (hit.tick / stepTicks) * cellWidth;
+        const x = xOfTick(hit.tick, stepTicks);
         return (
           // Hits have no identity of their own; their index is stable between edits.
           <g key={index}>

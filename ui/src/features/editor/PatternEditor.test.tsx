@@ -124,6 +124,28 @@ describe('PatternEditor', () => {
     expect((await lastSent(bridge))?.hits.find((hit) => hit.tick === 250)?.velocity).toBe(127);
   });
 
+  it('continues the bar and beat lines of the grid in the velocity lane', () => {
+    renderEditor({
+      ...oneBar,
+      lengthInTicks: 2880,
+      timeSignature: { numerator: 6, denominator: 8 },
+    });
+    const linesIn = (element: HTMLElement) => ({
+      bars: within(element)
+        .getAllByTestId('bar-line')
+        .map((line) => line.getAttribute('x1')),
+      beats: within(element)
+        .getAllByTestId('beat-line')
+        .map((line) => line.getAttribute('x1')),
+    });
+
+    // 12 steps of 24px after 1px for the first line; the second beat starts at the fourth eighth.
+    // Beat lines are 1px wide and start at their tick, so they are drawn around its first half pixel.
+    const expected = { bars: ['1', '289'], beats: ['145.5'] };
+    expect(linesIn(screen.getByRole('grid'))).toEqual(expected);
+    expect(linesIn(screen.getByRole('group', { name: 'Velocity of China' }))).toEqual(expected);
+  });
+
   it('changes the length and undoes it', async () => {
     const bridge = renderEditor();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Length' }), '4 bars');
