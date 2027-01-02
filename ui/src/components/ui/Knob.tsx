@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { blockTextSelection } from '../../lib/blockTextSelection';
 import { cn } from '../../lib/cn';
 
 interface KnobProps {
@@ -29,6 +30,9 @@ interface KnobProps {
   onChange: (value: number) => void;
   /** The arc grows from the centre of the range, for pan. */
   bipolar?: boolean;
+  /** Where the value shows while the knob has the focus: over the knob, or under its label where
+      the window ends above the knob. Default above. */
+  tooltipSide?: 'above' | 'below';
   className?: string;
 }
 
@@ -79,6 +83,7 @@ export function Knob({
   formatValue,
   onChange,
   bipolar = false,
+  tooltipSide = 'above',
   className,
 }: KnobProps) {
   const labelId = useId();
@@ -143,6 +148,7 @@ export function Knob({
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    blockTextSelection();
     drag.current = { pointerId: event.pointerId, lastY: event.clientY, raw: shown };
   };
 
@@ -170,7 +176,7 @@ export function Knob({
   const valueText = formatValue(shown);
 
   return (
-    <div className={cn('flex flex-col items-center gap-1.5', className)}>
+    <div className={cn('relative flex flex-col items-center gap-1.5', className)}>
       <div
         ref={knobRef}
         role="slider"
@@ -192,7 +198,7 @@ export function Knob({
         onDoubleClick={() => {
           commit(defaultValue);
         }}
-        className="group relative size-[52px] cursor-ns-resize touch-none rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="peer size-[52px] cursor-ns-resize touch-none rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <svg
           viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`}
@@ -235,12 +241,6 @@ export function Knob({
             className="stroke-white"
           />
         </svg>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none invisible absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-sm border border-hardware-line bg-well px-1.5 py-0.5 font-mono text-[10px] whitespace-nowrap text-led group-focus:visible"
-        >
-          {valueText}
-        </span>
       </div>
       <span
         id={labelId}
@@ -248,6 +248,15 @@ export function Knob({
         className="text-[10px] tracking-[0.1em] whitespace-nowrap text-ink-muted uppercase"
       >
         {caption ?? label}
+      </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none invisible absolute left-1/2 -translate-x-1/2 rounded-sm border border-hardware-line bg-well px-1.5 py-0.5 font-mono text-[10px] whitespace-nowrap text-led peer-focus:visible',
+          tooltipSide === 'above' ? 'bottom-full mb-1' : 'top-full mt-1',
+        )}
+      >
+        {valueText}
       </span>
     </div>
   );
