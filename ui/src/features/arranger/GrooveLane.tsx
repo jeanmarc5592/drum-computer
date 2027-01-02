@@ -6,7 +6,7 @@ import { useAppStore } from '../../store/appStore';
 import type { SongSelection } from '../../store/songSlice';
 import { barCount } from '../editor/gridModel';
 import { laneAction } from './laneKeys';
-import { grooveLaneHeight } from './layout';
+import { grooveLaneHeight, laneGrid } from './layout';
 import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { fillBackground } from './sectionColors';
 import { clipAt, moveClips, removeClips, resizeClip, type Clip, type Song } from './songModel';
@@ -163,7 +163,7 @@ export function GrooveLane({
       }}
       onDoubleClick={handleDoubleClick}
       className="relative rounded-md bg-panel focus-visible:outline-2 focus-visible:outline-accent"
-      style={{ height: grooveLaneHeight, width: totalBars * zoom }}
+      style={{ height: grooveLaneHeight, width: totalBars * zoom, ...laneGrid(zoom) }}
     >
       {visible.map((clip) => {
         const selected = selectedIds.includes(clip.id);

@@ -48,6 +48,23 @@ describe('Arranger', () => {
     expect(screen.getByRole('region', { name: 'Inspector' })).toHaveTextContent(/Select a clip/);
   });
 
+  it('draws the bar lines in every lane, at the distance of the zoom', () => {
+    setUpSong();
+    renderArranger();
+    const lanes = [
+      screen.getByRole('listbox', { name: 'Sections' }),
+      screen.getByRole('listbox', { name: 'Grooves' }),
+      screen.getByRole('group', { name: 'Tempo' }),
+      screen.getByRole('group', { name: 'Time signature' }),
+    ];
+
+    for (const lane of lanes) expect(lane.style.backgroundSize).toBe('80px 100%, 20px 100%');
+    act(() => {
+      useAppStore.getState().arrangerZoomChanged(8);
+    });
+    for (const lane of lanes) expect(lane.style.backgroundSize).toBe('32px 100%');
+  });
+
   it('selects a clip on click and shows its settings', () => {
     setUpSong();
     renderArranger();
