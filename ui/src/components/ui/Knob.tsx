@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { blockTextSelection } from '../../lib/blockTextSelection';
 import { cn } from '../../lib/cn';
 
 interface KnobProps {
@@ -147,6 +148,7 @@ export function Knob({
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    blockTextSelection();
     drag.current = { pointerId: event.pointerId, lastY: event.clientY, raw: shown };
   };
 

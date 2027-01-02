@@ -191,6 +191,32 @@ describe('Knob', () => {
     expect(knob).toHaveAttribute('aria-valuenow', '30');
   });
 
+  it('selects no text in the window while it is dragged', () => {
+    render(
+      <>
+        <Harness />
+        <p>Groove library</p>
+      </>,
+    );
+    const knob = getKnob();
+    stubPointerCapture(knob);
+    /** What the browser asks when a drag reaches text; false means it must not select it. */
+    const maySelect = () =>
+      fireEvent(
+        screen.getByText('Groove library'),
+        new Event('selectstart', { bubbles: true, cancelable: true }),
+      );
+
+    expect(maySelect()).toBe(true);
+    for (const end of ['pointerUp', 'pointerCancel'] as const) {
+      fireEvent.pointerDown(knob, { pointerId: 1, button: 0, clientY: 300 });
+      fireEvent.pointerMove(knob, { pointerId: 1, clientY: 340 });
+      expect(maySelect()).toBe(false);
+      fireEvent[end](knob, { pointerId: 1, clientY: 340 });
+      expect(maySelect()).toBe(true);
+    }
+  });
+
   it('drags in fine steps while Shift is held', () => {
     render(<Harness initial={50} />);
     const knob = getKnob();
