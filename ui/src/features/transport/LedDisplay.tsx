@@ -39,7 +39,7 @@ export function LedDisplay({
   message,
 }: LedDisplayProps) {
   return (
-    <div className="flex h-[68px] min-w-0 flex-1 items-center gap-6 rounded-lg border border-hardware-line bg-well px-5 inset-shadow-display">
+    <div className="flex h-[68px] min-w-0 flex-1 items-center gap-4 rounded-lg border border-hardware-line bg-well px-5 inset-shadow-display min-[1360px]:gap-6">
       <TempoField bpm={bpm} onChange={onTempoChange} onInvalid={onTempoInvalid} />
 
       <div className="flex shrink-0 flex-col">

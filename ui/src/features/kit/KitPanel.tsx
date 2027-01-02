@@ -1,4 +1,4 @@
-import { chooseKit, openAudioSettings } from '../../bridge/engine';
+import { chooseKit } from '../../bridge/engine';
 import type { KitState } from '../../bridge/messages';
 import { Button } from '../../components/ui/Button';
 import { panelLabelClass } from '../../components/ui/styles';
@@ -69,22 +69,14 @@ export function KitPanel() {
         </details>
       )}
 
-      <div className="flex gap-2">
-        <Button
-          onClick={() => {
-            void chooseKit();
-          }}
-        >
-          Load kit…
-        </Button>
-        <Button
-          onClick={() => {
-            void openAudioSettings();
-          }}
-        >
-          Audio settings…
-        </Button>
-      </div>
+      <Button
+        onClick={() => {
+          void chooseKit();
+        }}
+        className="self-start"
+      >
+        Load kit…
+      </Button>
 
       {actionError !== null && (
         <p role="alert" className="text-xs text-danger">

@@ -47,12 +47,6 @@ describe('KitPanel', () => {
     expect(bridge.chooseKitCalls).toBe(1);
   });
 
-  it('opens the audio settings', async () => {
-    const bridge = renderConnected();
-    await userEvent.click(screen.getByRole('button', { name: /audio settings/i }));
-    expect(bridge.openAudioSettingsCalls).toBe(1);
-  });
-
   it('shows the loading progress', () => {
     const bridge = renderConnected();
     emit(bridge, { ...ready, status: 'loading', progress: 0.42 });

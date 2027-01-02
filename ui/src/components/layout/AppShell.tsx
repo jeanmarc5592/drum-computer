@@ -13,7 +13,8 @@ interface AppShellProps {
 }
 
 /** The window layout of docs/BRAND.md: the top bar over the groove library (left), the work area
-    and the pads column (right). The layout fills the window; it does not scale. */
+    and the pads column (right). The layout fills the window; it does not scale. In narrow windows
+    the top bar closes its gaps, so the LED display keeps its room. */
 export function AppShell({
   topBar,
   library,
@@ -24,7 +25,7 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="flex h-screen flex-col bg-base text-ink">
-      <header className="relative z-10 flex h-[104px] shrink-0 items-center gap-6 border-b border-hardware-line bg-linear-to-b from-hardware-top to-panel px-6 shadow-[inset_0_1px_0_var(--color-hardware-highlight)]">
+      <header className="relative z-10 flex h-[104px] shrink-0 items-center gap-4 border-b border-hardware-line bg-linear-to-b from-hardware-top to-panel px-6 shadow-[inset_0_1px_0_var(--color-hardware-highlight)] min-[1360px]:gap-6">
         {topBar}
       </header>
       <div className="flex min-h-0 flex-1">
