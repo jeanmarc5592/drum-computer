@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import type { SongSelection } from '../../store/songSlice';
 import { laneAction } from './laneKeys';
-import { sectionLaneHeight } from './layout';
+import { laneGrid, sectionLaneHeight } from './layout';
 import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { sectionColors } from './sectionColors';
 import { moveSection, removeSection, type Section, type Song } from './songModel';
@@ -81,7 +81,7 @@ export function SectionLane({ song, zoom, totalBars, first, last, selection }: S
         if (event.button === 0) select(null);
       }}
       className="relative rounded-md bg-panel focus-visible:outline-2 focus-visible:outline-accent"
-      style={{ height: sectionLaneHeight, width: totalBars * zoom }}
+      style={{ height: sectionLaneHeight, width: totalBars * zoom, ...laneGrid(zoom) }}
     >
       {visible.map((section) => {
         const colors = sectionColors[section.type];

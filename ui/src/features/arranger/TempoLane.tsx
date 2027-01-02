@@ -3,7 +3,7 @@ import { editSong } from '../../bridge/engine';
 import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/appStore';
 import type { SongSelection } from '../../store/songSlice';
-import { tempoLaneHeight } from './layout';
+import { laneGrid, tempoLaneHeight } from './layout';
 import { nextDragGroup, trackDrag } from '../../lib/trackDrag';
 import { addTempoChange, moveTempoChange, tempoAt, type Song } from './songModel';
 
@@ -70,11 +70,8 @@ export function TempoLane({ song, zoom, totalBars, selection }: TempoLaneProps) 
       aria-label="Tempo"
       onPointerDown={handleLaneDown}
       className="relative cursor-copy rounded-md bg-panel"
-      style={{ height: tempoLaneHeight, width }}
+      style={{ height: tempoLaneHeight, width, ...laneGrid(zoom) }}
     >
-      <svg width={width} height={tempoLaneHeight} aria-hidden="true" className="absolute inset-0">
-        <path d={`${path} H${String(width)}`} fill="none" stroke="#FF7A1A" strokeWidth={2} />
-      </svg>
       {changes.map((change) => (
         <button
           key={change.bar}
@@ -91,9 +88,22 @@ export function TempoLane({ song, zoom, totalBars, selection }: TempoLaneProps) 
           )}
           style={{ left: change.bar * zoom + 2, top: yOf(change.bpm) > 20 ? 2 : 22 }}
         >
-          {Number.isInteger(change.bpm) ? change.bpm : change.bpm.toFixed(1)}
+          {/* The background keeps the bar lines away from the digits. It has no padding, so it does
+              not cover the value of the bar before. */}
+          <span className={cn(change.bar !== selectedBar && 'bg-panel')}>
+            {Number.isInteger(change.bpm) ? change.bpm : change.bpm.toFixed(1)}
+          </span>
         </button>
       ))}
+      {/* Above the values, so their backgrounds do not cut the line. */}
+      <svg
+        width={width}
+        height={tempoLaneHeight}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+      >
+        <path d={`${path} H${String(width)}`} fill="none" stroke="#FF7A1A" strokeWidth={2} />
+      </svg>
     </div>
   );
 }
