@@ -5,12 +5,14 @@ import {
   barCount,
   cellRange,
   hitsInCell,
+  isShadedBeat,
   stepCount,
   ticksPerBar,
   type EditorRow,
 } from './gridModel';
+import { GridLines } from './GridLines';
 import { hitKey } from './hitSelection';
-import { cellWidth, rowHeight, type StepRange } from './layout';
+import { cellWidth, gridWidth, rowHeight, xOfTick, type StepRange } from './layout';
 
 export interface Cell {
   row: number;
@@ -57,9 +59,10 @@ function cellLabel(row: EditorRow, step: number, stepsPerBar: number): string {
   return `${row.name}, bar ${String(bar)}, step ${String((step % stepsPerBar) + 1)}`;
 }
 
-/** The drum grid: one SVG row per instrument, cells at the grid resolution with a 2px gap and
-    a brighter line every beat, hits drawn where they really are (off-grid ones within their
-    cell), in the accent and brighter for higher velocities. */
+/** The drum grid: one SVG row per instrument, cells at the grid resolution with a 2px gap, a line
+    every beat, a stronger one every bar and a second shade for every other beat. Hits are drawn
+    where they really are (off-grid ones within their cell), in the accent and brighter for
+    higher velocities. */
 export function PatternGrid({
   pattern,
   rows,
@@ -78,11 +81,10 @@ export function PatternGrid({
 }: PatternGridProps) {
   const steps = stepCount(pattern, stepTicks);
   const barTicks = ticksPerBar(pattern.timeSignature);
-  const beatTicks = (4 * 960) / pattern.timeSignature.denominator;
   const stepsPerBar = Math.ceil(barTicks / stepTicks);
-  const width = (pattern.lengthInTicks / stepTicks) * cellWidth;
+  const width = gridWidth(pattern.lengthInTicks, stepTicks);
   const height = rows.length * rowHeight;
-  const xOf = (tick: number) => (tick / stepTicks) * cellWidth;
+  const xOf = (tick: number) => xOfTick(tick, stepTicks);
   const visibleSteps = Array.from(
     { length: range.end - range.first },
     (_, index) => range.first + index,
@@ -115,16 +117,6 @@ export function PatternGrid({
       onToggle(cursor);
     }
   };
-
-  // Beat and bar lines within the rendered range.
-  const lines: { x: number; bar: boolean }[] = [];
-  for (
-    let tick = Math.ceil(firstTick / beatTicks) * beatTicks;
-    tick <= endTick;
-    tick += beatTicks
-  ) {
-    if (tick <= pattern.lengthInTicks) lines.push({ x: xOf(tick), bar: tick % barTicks === 0 });
-  }
 
   const showPlayhead = playhead.playing && !playhead.countingIn;
   const cursorRange =
@@ -170,7 +162,12 @@ export function PatternGrid({
                     onCursorMove({ row: rowIndex, step });
                     onToggle({ row: rowIndex, step });
                   }}
-                  className="cursor-pointer fill-surface-raised hover:fill-line-strong"
+                  className={cn(
+                    'cursor-pointer hover:fill-line-strong',
+                    isShadedBeat(pattern.timeSignature, start)
+                      ? 'fill-grid-shade'
+                      : 'fill-surface-raised',
+                  )}
                 />
               );
             })}
@@ -178,17 +175,7 @@ export function PatternGrid({
         );
       })}
 
-      {lines.map(({ x, bar }) => (
-        <line
-          key={x}
-          x1={x}
-          x2={x}
-          y1={0}
-          y2={height}
-          aria-hidden="true"
-          className={cn('pointer-events-none', bar ? 'stroke-ink-faint' : 'stroke-line-strong')}
-        />
-      ))}
+      <GridLines pattern={pattern} stepTicks={stepTicks} range={range} height={height} />
 
       {pattern.hits.map((hit, index) => {
         if (hit.tick < firstTick || hit.tick >= endTick) return null;
@@ -220,7 +207,7 @@ export function PatternGrid({
           data-testid="selection-rectangle"
           x={xOf(Math.min(marquee.tickFrom, marquee.tickTo))}
           y={Math.min(marquee.rowFrom, marquee.rowTo) * rowHeight}
-          width={xOf(Math.abs(marquee.tickTo - marquee.tickFrom))}
+          width={Math.abs(xOf(marquee.tickTo) - xOf(marquee.tickFrom))}
           height={(Math.abs(marquee.rowTo - marquee.rowFrom) + 1) * rowHeight}
           className="pointer-events-none fill-accent/10 stroke-accent"
         />

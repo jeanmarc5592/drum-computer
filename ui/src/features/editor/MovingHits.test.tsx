@@ -104,6 +104,25 @@ describe('moving hits', () => {
     ]);
   });
 
+  it('ends the rectangle in the cell under the pointer, up to its last pixel', () => {
+    renderEditor();
+    // Cells are 24px wide and start after 1px for the first bar line: step 2 ends at 49px.
+    const selectTo = (clientX: number) => {
+      fireEvent.pointerDown(cell('Hi-hat closed, bar 1, step 1'), {
+        button: 0,
+        clientX: 5,
+        clientY: 150,
+      });
+      fireEvent.pointerMove(window, { clientX, clientY: 330 });
+      const width = screen.getByTestId('selection-rectangle').getAttribute('width');
+      fireEvent.pointerUp(window, { clientX, clientY: 330 });
+      return Number(width) / 24;
+    };
+
+    expect(selectTo(48.5)).toBe(2);
+    expect(selectTo(49.5)).toBe(3);
+  });
+
   it('adds hits to the selection and takes them out with Shift-click', () => {
     renderEditor();
     fireEvent.pointerDown(cell('Kick, bar 1, step 1'), { button: 0, shiftKey: true });
