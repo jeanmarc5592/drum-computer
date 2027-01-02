@@ -102,7 +102,7 @@ Use these only in the top bar and the mixer:
 
 Minimum window **1280 × 720**. The layout fills larger windows; it does not scale.
 
-1. **Top bar (always visible):** name, transport (Stop, Play, Loop, Click), LED display (tempo, position, time signature, what is playing) and the knobs (volume, timing and velocity humanize).
+1. **Top bar (always visible):** name, transport (Stop, Play, Loop, Click), LED display (tempo, position, time signature, what is playing), the knobs (volume, timing and velocity humanize) and, at the right end, a 32px raised button with a cog for the audio settings; its tooltip shows below the line of the knobs' labels. In windows narrower than 1360px the gaps of the top bar and the LED display shrink from 24px to 16px, so the text in the display keeps its room.
 2. **Groove library (left, always visible):** search, style filter (Rock, Punk, Metal), the groove list with a speaker button per row that previews the groove (`ink-faint`, `ink` on hover, `accent` with a soft glow while it plays), and Import. In the mixer it folds into a narrow rail.
 3. **Work area with tabs:** `EDITOR`, `ARRANGER`, `MIXER`. The active tab has an `accent` border, `accent-bg` background and `accent-soft` label.
    - **Editor:** the step grid, with velocity bars below. The header names the clip being edited and its bars ("only this clip"), with a link back to the arranger. The pads column sits on the right (editor only).

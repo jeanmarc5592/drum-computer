@@ -32,6 +32,13 @@ namespace dc::app
 
     void AudioHost::showSettingsDialog()
     {
+        // The dialog is modal, but on macOS clicks still reach the WebView behind it.
+        if (settingsDialog != nullptr)
+        {
+            settingsDialog->toFront (true);
+            return;
+        }
+
         auto selector = std::make_unique<juce::AudioDeviceSelectorComponent> (deviceManager, 0, 0, outputChannels, outputChannels, false, false, true, false);
         selector->setSize (520, 420);
 
@@ -40,7 +47,7 @@ namespace dc::app
         options.dialogTitle = "Audio Settings";
         options.useNativeTitleBar = true;
         options.resizable = false;
-        options.launchAsync();
+        settingsDialog = options.launchAsync();
     }
 
     void AudioHost::audioDeviceIOCallbackWithContext (const float* const*,

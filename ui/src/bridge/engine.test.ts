@@ -237,7 +237,8 @@ describe('openAudioSettings', () => {
     bridge.openAudioSettingsError = new Error('connection lost');
     disconnect = connectEngine(bridge);
     await openAudioSettings();
-    expect(useAppStore.getState().kitActionError).toBe('connection lost');
+    expect(useAppStore.getState().transportActionError).toBe('connection lost');
+    expect(useAppStore.getState().kitActionError).toBeNull();
   });
 });
 

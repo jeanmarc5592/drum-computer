@@ -10,6 +10,7 @@ import {
   tempoAt,
   timeSignatureAt,
 } from '../arranger/songModel';
+import { AudioSettingsButton } from './AudioSettingsButton';
 import { LedDisplay, type DisplayMessage } from './LedDisplay';
 import { TransportButton } from './TransportButton';
 import { useSpaceToTogglePlayback } from './useSpaceToTogglePlayback';
@@ -46,8 +47,8 @@ function StopIcon() {
   );
 }
 
-/** The front of the drum machine: name, transport buttons, LED display and knobs. Space starts
-    and stops playback anywhere outside text fields. */
+/** The front of the drum machine: name, transport buttons, LED display, knobs and the audio
+    settings. Space starts and stops playback anywhere outside text fields. */
 export function TopBar() {
   const transport = useAppStore((state) => state.transport);
   const playhead = useAppStore((state) => state.playhead);
@@ -215,6 +216,8 @@ export function TopBar() {
           }}
         />
       </div>
+
+      <AudioSettingsButton />
     </>
   );
 }

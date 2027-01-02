@@ -202,6 +202,22 @@ describe('TopBar', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('too many transport commands at once');
   });
 
+  it('opens the audio settings', async () => {
+    const bridge = renderConnected();
+    await userEvent.click(screen.getByRole('button', { name: 'Audio settings' }));
+    expect(bridge.openAudioSettingsCalls).toBe(1);
+  });
+
+  it('opens the audio settings with the keyboard and keeps playing', async () => {
+    const bridge = renderConnected({ playing: true });
+    screen.getByRole('slider', { name: /humanize velocity/i }).focus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Audio settings' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(bridge.openAudioSettingsCalls).toBe(1);
+    expect(bridge.transportUpdates).toEqual([]);
+  });
+
   it('sets the humanize amounts', async () => {
     const bridge = renderConnected();
     screen.getByRole('slider', { name: /humanize timing/i }).focus();
