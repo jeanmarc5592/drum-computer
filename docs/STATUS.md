@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-02_
 
 ## Built so far
 
@@ -63,6 +63,7 @@ _Last updated: 2026-12-31_
   - App and bridge: `choosePadSample` (file dialog) and `clearPadSample`; the samples are read one after another on a background thread, and `kitState` lists them with their state (loading, ready, missing, error). Pad samples belong to the project: another kit keeps them, a new project starts without them, a missing one stays on its pad, and changing them counts as unsaved.
   - UI: a ⋯ menu on every pad (also on pads without a sound) with "Load sample…", "Replace sample…" or "Find sample…" and "Back to kit sound". A pad with its own sample shows the file name and a dot for its state; failed samples are listed under the pads, and the project notice names missing ones. A pad shows the user's own name, else its sample's name, else the GM name (then below the new name); "Rename…" in the pad's menu or in the ⋯ menu of its mixer channel changes it. Each mixer channel carries its pad's name (the hi-hat channel the closed hi-hat's) once the pad has one. Pad names are saved in the UI's part of the project.
 - **Add to song from the editor** (JEA-3): "Add to song" in the editor header copies the loose pattern into a new clip at the arranger's playhead, or at the song's end if a clip is there, and opens the arranger with the clip selected. The editor keeps its pattern, undo history and unsaved marker. The button is hidden while a clip is open, and a pattern that does not fit is reported in the editor. The buttons in the header's first row go to a second line when a clip's name and place leave them no room.
+- **Audio settings in the top bar** (DC-7): a button with a cog at the right end of the top bar opens the native audio settings in every tab. It replaces the button in the kit panel. An error shows in the LED display. While the dialog is open, the button brings it to the front instead of opening a second one.
 - Project documentation (`AGENTS.md`, `CLAUDE.md`, `docs/`).
 
 ## How to build and run
